@@ -441,7 +441,7 @@ export default async function Page({
               2 は**名前まで出す**（#841）。「街はあるが掲載が無い」で
               終えると読む側が次に進めない。 */}
               {deadEnd.length > 0 && (
-                <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                <p className="mt-3 rounded-xl border border-amber-200 dark:border-theme-border bg-amber-50/80 dark:bg-theme-gold-soft px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-theme-gold">
                   <b>
                     市区町村が 1 つも無い方位:{" "}
                     {deadEnd
@@ -664,11 +664,11 @@ export default async function Page({
               </p>
             </section>
 
-            <section className="mt-10 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <h2 className="text-sm font-bold text-amber-900">
+            <section className="mt-10 rounded-2xl border border-amber-200 dark:border-theme-border bg-amber-50 dark:bg-theme-gold-soft p-5">
+              <h2 className="text-sm font-bold text-amber-900 dark:text-theme-gold">
                 この表の読み方と限界
               </h2>
-              <ul className="mt-3 text-xs text-amber-900 leading-relaxed list-disc pl-5 space-y-1.5">
+              <ul className="mt-3 text-xs text-amber-900 dark:text-theme-gold leading-relaxed list-disc pl-5 space-y-1.5">
                 <li>
                   方位は市区町村の<b>中心どうし</b>
                   で計算しています。同じ市の中でも端のほうは方位が変わることがあります。実際の物件で確認してください。
@@ -684,13 +684,13 @@ export default async function Page({
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link
                   href={`/houi/planner?from=${area.code}`}
-                  className="inline-flex px-5 py-2.5 rounded-full bg-rose-700 hover:bg-rose-800 text-white font-bold text-xs transition-colors"
+                  className="inline-flex px-5 py-2.5 rounded-full bg-accent text-on-accent hover:brightness-110 font-bold text-xs transition-colors"
                 >
                   {area.full}から吉方位取りを計画する
                 </Link>
                 <Link
                   href={`/relocation/arbitrage?baseLat=${area.lat}&baseLon=${area.lon}&radiusKm=all&prefecture=${encodeURIComponent(area.pref)}`}
-                  className="inline-flex px-5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors"
+                  className="inline-flex px-5 py-2.5 rounded-full border border-theme-border bg-theme-surface text-ink hover:bg-theme-subtle font-bold text-xs transition-colors"
                 >
                   {area.full}を出発地にして物件を探す
                 </Link>
