@@ -92,6 +92,8 @@ describe("消した頁の転送", () => {
     // /portfolio は旧サイトの頁で、いまのサイトに対応するものが無い。
     // 消した 9 頁も同じ。/extract は転送せず 410 にする（gonePaths）。
     const noSuccessor = [
+      "/blog/year-stems-and-business-start-dates",
+      "/blog/chuyo-and-workload-allocation",
       "/portfolio",
       "/trends",
       "/visualizer",

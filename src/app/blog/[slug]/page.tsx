@@ -83,8 +83,8 @@ export async function generateMetadata({
       tags: post.tags,
     }),
     /*
-      テーマ外は 200 のまま noindex。robots を書くと layout の索引指定は
-      丸ごと上書きされるので、載せる記事には書かない（画像プレビューを残す）。
+      公開中の記事だけがここへ届く。テーマ外の記事は下書きとして
+      getBlogPost から除外し、頁自体を 404 にする。
     */
     ...(isOffThemeBlogSlug(post.slug) ? { robots: NOINDEX_ROBOTS } : {}),
   };

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { OFF_THEME_BLOG_SLUGS, isOffThemeBlogSlug } from "@/lib/offThemeBlog";
 import { getBlogPost, getBlogPosts } from "@/lib/blog";
+import { GONE_PATHS } from "@/lib/gonePaths";
+import nextConfig from "../next.config";
 
 const require_ = createRequire(import.meta.url);
 
@@ -50,5 +52,51 @@ describe("テーマ外の記事", () => {
         .sort()
         .at(-1),
     );
+  });
+
+  it("年干支と中庸の記事は転送・410にせず、下書きの404を保つ", async () => {
+    const removed = [
+      "year-stems-and-business-start-dates",
+      "chuyo-and-workload-allocation",
+    ];
+    const redirects = (await nextConfig.redirects?.()) ?? [];
+    const sources = redirects.map((redirect) => redirect.source);
+    for (const slug of removed) {
+      expect(getBlogPost(slug), slug).toBeUndefined();
+      expect(sources).not.toContain(`/blog/${slug}`);
+      expect(GONE_PATHS).not.toContain(`/blog/${slug}`);
+    }
+  });
+
+  it("公開中の原稿・src・FAQ は削除済み記事や /extract にリンクしない", () => {
+    const forbidden = [
+      "/blog/year-stems-and-business-start-dates",
+      "/blog/chuyo-and-workload-allocation",
+      "/blog/when-you-cannot-avoid-a-bad-direction",
+      "/blog/taikyoku-where-to-measure-from",
+      "/extract",
+    ];
+    const offTheme = new Set(OFF_THEME_BLOG_SLUGS);
+    const markdown = readdirSync("content/blog")
+      .filter((name) => name.endsWith(".md"))
+      .filter((name) => !offTheme.has(name.slice(0, -3)))
+      .filter((name) => !name.startsWith("agent-"));
+    const publicContent = markdown.map((name) =>
+      readFileSync(join("content/blog", name), "utf8"),
+    );
+    const publicSrc = ["src/app", "src/components"].flatMap((root) =>
+      readdirSync(root, { recursive: true })
+        .filter((name): name is string => typeof name === "string")
+        .filter((name) => /\.(?:ts|tsx|js|jsx)$/.test(name))
+        .map((name) => readFileSync(join(root, name), "utf8")),
+    );
+    const publicSources = [
+      ...publicContent,
+      ...publicSrc,
+      readFileSync("src/data/faq.json", "utf8"),
+    ];
+    for (const source of publicSources) {
+      for (const path of forbidden) expect(source).not.toContain(path);
+    }
   });
 });
