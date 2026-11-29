@@ -86,6 +86,7 @@ import { ShirubeMenu } from "./ShirubeMenu";
 import {
   exceedsDragThreshold,
   getDefaultActorSize,
+  getMobileShirubeRoamLeft,
   placeDroppedShirube,
   type ShirubePosition,
 } from "./shirubeDrag";
@@ -248,10 +249,14 @@ export function getContentLeft(
   win: Window = window,
 ): number {
   const main = doc.querySelector("main");
-  if (!main) return 0;
-  const left = main.getBoundingClientRect().left;
-  if (!Number.isFinite(left) || left <= 0) return 0;
-  return left > win.innerWidth - 240 ? 0 : Math.round(left);
+  const left = main ? main.getBoundingClientRect().left : 0;
+  const contentLeft =
+    Number.isFinite(left) && left > 0 && left <= win.innerWidth - 240
+      ? Math.round(left)
+      : 0;
+  return win.innerWidth < 640
+    ? Math.max(contentLeft, getMobileShirubeRoamLeft(getLayoutWidth(win), 16))
+    : contentLeft;
 }
 
 /** 縦スクロールバーを除いた画面の幅（定位置を右端にぴったり寄せるため） */

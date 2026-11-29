@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Keep the fixed mobile Shirube Wanderer outside every page's text column. */
+.site-main-content {
+  --shirube-mobile-content-gutter: 52px;
+}
+
+@media (max-width: 639px) {
+  .site-main-content {
+    padding-right: var(--shirube-mobile-content-gutter);
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

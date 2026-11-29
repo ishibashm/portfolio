@@ -1,5 +1,18 @@
 import type { BubbleRect } from "./shirubeBubblePlace";
 
+/** Fixed mobile content gutter that keeps the roaming actor outside text columns. */
+export const MOBILE_SHIRUBE_CONTENT_GUTTER_PX = 52;
+
+export function getMobileShirubeRoamLeft(
+  viewportWidth: number,
+  edgeMarginPx: number,
+): number {
+  return Math.max(
+    0,
+    viewportWidth - MOBILE_SHIRUBE_CONTENT_GUTTER_PX - edgeMarginPx,
+  );
+}
+
 export function getDefaultActorSize(isMobile: boolean) {
   return isMobile ? { width: 41, height: 84 } : { width: 82, height: 168 };
 }
