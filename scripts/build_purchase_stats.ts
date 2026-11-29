@@ -21,6 +21,11 @@ import { Pool } from "pg";
 import * as fs from "fs";
 import * as path from "path";
 import * as dotenv from "dotenv";
+import { DatabaseSync } from "node:sqlite";
+import {
+  continuousPercentile,
+  continuousPercentileSorted,
+} from "../src/utils/continuousPercentile";
 import { histogram } from "../src/utils/marketStats";
 import {
   buildingAgeBucket,
@@ -53,6 +58,281 @@ const MIN_ROWS = 30;
 /** ヒストグラム用に引く行の上限。全行は載らない。 */
 const SAMPLE_LIMIT = 400_000;
 
+async function buildFromSqlite(dbPath: string) {
+  type PurchaseInput = {
+    trade_year: number;
+    prefecture: string;
+    property_type: string | null;
+    trade_price: number;
+    unit_price_sqm: number;
+    structure: string | null;
+    building_year: number | null;
+    building_ratio: number | null;
+    lat: number | null;
+    lon: number | null;
+  };
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const rowsData = db
+    .prepare(
+      `SELECT trade_year, prefecture, property_type, trade_price,
+    unit_price_sqm, structure, building_year, building_ratio, lat, lon
+    FROM property_transactions WHERE unit_price_sqm BETWEEN ? AND ? AND trade_price IS NOT NULL`,
+    )
+    .all(UNIT_PRICE_MIN, UNIT_PRICE_MAX) as PurchaseInput[];
+  db.close();
+  const summarize = (values: number[]) => {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    const percentile = (p: number) => continuousPercentileSorted(sorted, p);
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    const sd =
+      values.length < 2
+        ? 0
+        : Math.sqrt(
+            values.reduce((a, b) => a + (b - mean) ** 2, 0) /
+              (values.length - 1),
+          );
+    return {
+      n: values.length,
+      mean,
+      median: percentile(0.5),
+      p10: percentile(0.1),
+      p25: percentile(0.25),
+      p75: percentile(0.75),
+      p90: percentile(0.9),
+      sd,
+      cv: mean ? sd / mean : 0,
+    };
+  };
+  const group = <T>(items: T[], key: (v: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const v of items) {
+      const k = key(v);
+      const values = m.get(k);
+      if (values) values.push(v);
+      else m.set(k, [v]);
+    }
+    return m;
+  };
+  const valid = rowsData.filter((r) =>
+    Number.isFinite(Number(r.unit_price_sqm)),
+  );
+  const byType = [...group(valid, (r) => r.property_type || "不明")]
+    .map(([type, rs]) => ({
+      type,
+      count: rs.length,
+      price: summarize(rs.map((r) => Number(r.trade_price))),
+      unitPrice: summarize(rs.map((r) => Number(r.unit_price_sqm))),
+    }))
+    .filter((x) => x.count >= MIN_ROWS)
+    .sort((a, b) => b.count - a.count);
+  const yearly = [...group(valid, (r) => String(r.trade_year))]
+    .map(([y, rs]) => ({
+      year: Number(y),
+      count: rs.length,
+      medianUnitPrice: Math.round(
+        continuousPercentile(
+          rs.map((r) => Number(r.unit_price_sqm)),
+          0.5,
+        )!,
+      ),
+    }))
+    .filter((x) => x.count >= MIN_ROWS)
+    .sort((a, b) => a.year - b.year);
+  const byStructure = [
+    ...group(
+      valid.filter((r) => r.structure),
+      (r) => r.structure,
+    ),
+  ]
+    .map(([structure, rs]) => ({
+      structure,
+      count: rs.length,
+      medianUnitPrice: Math.round(
+        continuousPercentile(
+          rs.map((r) => Number(r.unit_price_sqm)),
+          0.5,
+        )!,
+      ),
+    }))
+    .filter((x) => x.count >= MIN_ROWS)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
+  const ageGroups = new Map<
+    number,
+    { label: string; n: number; sum: number }
+  >();
+  for (const [year, rs] of group(
+    valid.filter((r) => r.building_year),
+    (r) => `${r.trade_year}/${r.building_year}`,
+  )) {
+    const [y, b] = year.split("/").map(Number);
+    const bucket = buildingAgeBucket(y, b);
+    if (!bucket) continue;
+    const v = ageGroups.get(bucket.order) ?? {
+      label: bucket.label,
+      n: 0,
+      sum: 0,
+    };
+    v.n += rs.length;
+    v.sum +=
+      continuousPercentile(
+        rs.map((r) => Number(r.unit_price_sqm)),
+        0.5,
+      )! * rs.length;
+    ageGroups.set(bucket.order, v);
+  }
+  const byAge = [...ageGroups]
+    .map(([order, v]) => ({
+      order,
+      label: v.label,
+      count: v.n,
+      medianUnitPrice: Math.round(v.sum / v.n),
+    }))
+    .sort((a, b) => a.order - b.order);
+  const ratioGroups = new Map<
+    number,
+    { label: string; n: number; sum: number }
+  >();
+  for (const [ratio, rs] of group(
+    valid.filter((r) => r.building_ratio !== null),
+    (r) => String(r.building_ratio),
+  )) {
+    const bucket = buildingRatioBand(Number(ratio));
+    if (!bucket) continue;
+    const v = ratioGroups.get(bucket.order) ?? {
+      label: bucket.label,
+      n: 0,
+      sum: 0,
+    };
+    v.n += rs.length;
+    v.sum +=
+      continuousPercentile(
+        rs.map((r) => Number(r.trade_price)),
+        0.5,
+      )! * rs.length;
+    ratioGroups.set(bucket.order, v);
+  }
+  const byRatioBand = [...ratioGroups]
+    .map(([order, v]) => ({
+      order,
+      label: v.label,
+      count: v.n,
+      medianPrice: Math.round(v.sum / v.n),
+    }))
+    .sort((a, b) => a.order - b.order);
+  const landByPref = new Map<string, number>();
+  const landSnapshot =
+    process.env.LAND_PRICE_JSON ||
+    path.resolve(process.cwd(), ".data/land_price_medians.json");
+  if (fs.existsSync(landSnapshot)) {
+    const payload = JSON.parse(fs.readFileSync(landSnapshot, "utf8")) as {
+      rows?: { prefecture: string; p50: number }[];
+    };
+    for (const r of payload.rows ?? []) {
+      landByPref.set(String(r.prefecture), Number(r.p50));
+    }
+    console.log(
+      `地価公示の中央値をローカルスナップショットから読みました（${landByPref.size} 県）。`,
+    );
+  } else {
+    const connectionString = process.env.DATABASE_URL;
+    if (connectionString) {
+      const pool = new Pool({
+        connectionString,
+        max: 1,
+        connectionTimeoutMillis: 10_000,
+      });
+      try {
+        await pool.query("SET default_transaction_read_only = on");
+        const land = await pool.query(
+          `SELECT prefecture, percentile_cont(0.5) WITHIN GROUP (ORDER BY price_per_sqm)::float8 AS p50 FROM land_price_points WHERE price_per_sqm IS NOT NULL GROUP BY prefecture`,
+        );
+        for (const r of land.rows)
+          landByPref.set(String(r.prefecture), Number(r.p50));
+      } catch {
+        console.log("地価公示の照合を省略（読み取り接続を利用できません）。");
+      } finally {
+        await pool.end();
+      }
+    }
+  }
+  const prefectures = [...group(valid, (r) => r.prefecture)]
+    .map(([prefecture, rs]) => {
+      const median = Math.round(
+        continuousPercentile(
+          rs.map((r) => Number(r.unit_price_sqm)),
+          0.5,
+        )!,
+      );
+      const land = landByPref.get(prefecture) ?? null;
+      return {
+        prefecture,
+        count: rs.length,
+        medianUnitPrice: median,
+        medianBuildingRatio: continuousPercentile(
+          rs
+            .filter((r) => r.building_ratio !== null)
+            .map((r) => Number(r.building_ratio)),
+          0.5,
+        ),
+        landPriceMedian: land === null ? null : Math.round(land),
+        vsLandPrice:
+          land && land > 0 ? Math.round((median / land) * 100) / 100 : null,
+      };
+    })
+    .filter((x) => x.count >= MIN_ROWS)
+    .sort((a, b) => b.count - a.count);
+  const sample = valid.filter(
+    (_, i) => i % Math.max(1, Math.floor(valid.length / SAMPLE_LIMIT)) === 0,
+  );
+  const minYear = valid.reduce(
+    (v, r) => Math.min(v, Number(r.trade_year)),
+    Infinity,
+  );
+  const maxYear = valid.reduce(
+    (v, r) => Math.max(v, Number(r.trade_year)),
+    -Infinity,
+  );
+  const out: PurchaseStats = {
+    generatedAt: new Date().toISOString(),
+    source: {
+      rows: valid.length,
+      withCoords: valid.filter((r) => r.lat !== null && r.lon !== null).length,
+      withBuildingRatio: valid.filter((r) => r.building_ratio !== null).length,
+      yearFrom: Number.isFinite(minYear) ? minYear : null,
+      yearTo: Number.isFinite(maxYear) ? maxYear : null,
+    },
+    national: {
+      byType,
+      unitPriceHist: histogram(
+        sample.map((r) => Number(r.unit_price_sqm)),
+        0,
+        1_500_000,
+        30,
+      ),
+      buildingRatioHist: histogram(
+        sample
+          .filter((r) => r.building_ratio !== null)
+          .map((r) => Number(r.building_ratio)),
+        0,
+        1,
+        20,
+      ),
+      byAge,
+      byRatioBand,
+      byStructure,
+    },
+    prefectures,
+    yearly,
+  };
+  const outPath = path.join(process.cwd(), "src", "data", "purchaseStats.json");
+  fs.writeFileSync(outPath, JSON.stringify(out) + "\n");
+  console.log(
+    `SQLite ${valid.length} 件を集計。地価公示との照合: ${landByPref.size} 県。${outPath}`,
+  );
+}
+
 /** 単一の数値を返す問い合わせ。 */
 async function scalar(
   pool: Pool,
@@ -67,6 +347,10 @@ async function scalar(
 }
 
 async function main() {
+  if (process.env.TX_SQLITE_PATH) {
+    await buildFromSqlite(process.env.TX_SQLITE_PATH);
+    return;
+  }
   const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set.");
   const pool = new Pool({ connectionString, max: 1 });

@@ -5,7 +5,7 @@ import purchaseStats from "@/data/purchaseStats.json";
 
 /**
  * 公開記事 how-to-choose-land の数字を、購入の相場の集計
- * （src/data/purchaseStats.json）と照合する（2026-10-01 の監査。
+ * （src/data/purchaseStats.json）と照合する（2026-11-29 の更新。
  * どのテストからも参照されていなかった）。
  *
  * 数え直したら全部一致した（全国の 3 種の件数と㎡単価の中央値、
@@ -13,9 +13,8 @@ import purchaseStats from "@/data/purchaseStats.json";
  *
  * ## 完全一致ではなく幅で見る
  *
- * 集計は bot が毎週作り直して master に直接載せる（chore(data):
- * 購入の相場を更新する）。記事は「2026 年 8 月時点」の数字なので、
- * 完全一致にすると**データの更新だけで master が赤くなる。**記事が
+ * 公表後に手動更新する。記事は「2026 年 11 月時点」の数字なので、
+ * 完全一致にすると**データの更新だけでテストが赤くなる。**記事が
  * 言っているのは**順序と桁**（土地のみ < 土地と建物 < マンション、
  * 東京は建物比率が低く秋田は半々）なので、順序は厳密に、値は幅で見る。
  * 幅を超えて動いたら記事の数字が古くなったしるしなので、そのとき
@@ -48,18 +47,18 @@ function near(actual: number, stated: number, tol = 0.1) {
 
 describe("記事: 土地の選び方", () => {
   const ROWS = [
-    { label: "宅地（土地のみ）", type: "宅地(土地)", count: 45.0, unit: 5.7 },
+    { label: "宅地（土地のみ）", type: "宅地(土地)", count: 47.1, unit: 5.7 },
     {
       label: "宅地（土地と建物）",
       type: "宅地(土地と建物)",
-      count: 89.7,
-      unit: 16.5,
+      count: 97.4,
+      unit: 16.7,
     },
     {
       label: "中古マンション等",
       type: "中古マンション等",
-      count: 70.9,
-      unit: 45.0,
+      count: 77.4,
+      unit: 45.3,
     },
   ];
 

@@ -3,16 +3,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * 地価の地点（land_price_points）は、購入の相場の集計が**読む DB と
- * 同じ DB** へ入れること。
+ * 地価の地点（land_price_points）の取り込み先。
  *
- * ## 何が起きていたか
+ * 購入相場の集計は成約をローカル SQLite から読む。地価の照合は
+ * `.data/land_price_medians.json`（または LAND_PRICE_JSON）があればそれを使い、
+ * 無ければ ENV_FILE の DATABASE_URL を読み取り専用で使う。
+ * 旧ホストへ向ける apply-db-override.sh は購入集計では使わない。
  *
- * build-purchase-stats.yml は apply-db-override.sh で db.cloud-palette.com
- * を読む。地点を入れた run-seed.yml は上書きを当てないので、地点は
- * ENV_FILE 側の DB に入った。集計からは 1 件も見えず、/relocation/purchase
- * の「地価公示の㎡単価」が 47 県すべて「—」だった（ログ「地価公示と
- * 突き合わせ 0 県」）。
+ * 地点そのものの取り込み（import-land-prices.yml）は、従来どおり
+ * 上書きを当てて書き先を取り違えない。
  */
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
@@ -21,8 +20,8 @@ const IMPORT = ".github/workflows/import-land-prices.yml";
 const BUILD = ".github/workflows/build-purchase-stats.yml";
 
 describe("地価の地点の取り込み先", () => {
-  it("集計と同じく接続先の上書きを当てる", () => {
-    expect(read(BUILD)).toContain("bash scripts/apply-db-override.sh");
+  it("購入の集計は旧ホスト上書きを使わず、地点の取り込みは上書きを当てる", () => {
+    expect(read(BUILD)).not.toContain("bash scripts/apply-db-override.sh");
     expect(read(IMPORT)).toContain("bash scripts/apply-db-override.sh");
   });
 
