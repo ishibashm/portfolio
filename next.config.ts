@@ -88,6 +88,18 @@ const nextConfig: NextConfig = {
         statusCode: 301,
       },
       {
+        // 事業開始の判断自体の後継ではないが、年干支を扱う公開記事として最も近い。
+        source: "/blog/year-stems-and-business-start-dates",
+        destination: "/blog/sixty-kanshi-and-history",
+        statusCode: 301,
+      },
+      {
+        // 仕事量配分自体の後継ではないが、陰陽の比喩と実務を分ける記事として最も近い。
+        source: "/blog/chuyo-and-workload-allocation",
+        destination: "/blog/ten-stems-yin-yang-metaphors",
+        statusCode: 301,
+      },
+      {
         // RSS 集約の直接の後継はない。不動産関連記事も読める記事一覧が最も近い。
         source: "/news",
         destination: "/blog",

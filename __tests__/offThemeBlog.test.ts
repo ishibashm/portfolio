@@ -54,16 +54,19 @@ describe("テーマ外の記事", () => {
     );
   });
 
-  it("年干支と中庸の記事は転送・410にせず、下書きの404を保つ", async () => {
+  it("年干支と中庸の記事は下書きのまま、個別の301を持ち410にしない", async () => {
     const removed = [
-      "year-stems-and-business-start-dates",
-      "chuyo-and-workload-allocation",
+      ["year-stems-and-business-start-dates", "/blog/sixty-kanshi-and-history"],
+      ["chuyo-and-workload-allocation", "/blog/ten-stems-yin-yang-metaphors"],
     ];
     const redirects = (await nextConfig.redirects?.()) ?? [];
-    const sources = redirects.map((redirect) => redirect.source);
-    for (const slug of removed) {
+    for (const [slug, destination] of removed) {
       expect(getBlogPost(slug), slug).toBeUndefined();
-      expect(sources).not.toContain(`/blog/${slug}`);
+      expect(redirects).toContainEqual({
+        source: `/blog/${slug}`,
+        destination,
+        statusCode: 301,
+      });
       expect(GONE_PATHS).not.toContain(`/blog/${slug}`);
     }
   });

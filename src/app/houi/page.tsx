@@ -23,7 +23,7 @@ import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
 
-// 頁に出ている文言（リード文・用語について）だけで組む。
+// FAQPage と頁に表示する質問・回答を同じ配列から組み立てる。
 const SHARED_BAD_LABELS = ["五黄殺", "暗剣殺", "歳破"];
 
 const HOUI_FAQ = [
@@ -543,6 +543,23 @@ export default function Page() {
             </div>
           </dl>
         </details>
+
+        <section aria-labelledby="houi-faq-heading" className="mt-10">
+          <h2
+            id="houi-faq-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border dark:border-theme-border pb-2"
+          >
+            よくある質問
+          </h2>
+          <dl className="mt-4 divide-y divide-theme-border text-sm text-ink">
+            {HOUI_FAQ.map(({ question, answer }) => (
+              <div key={question} className="py-4">
+                <dt className="font-bold font-serif">{question}</dt>
+                <dd className="mt-2 leading-relaxed">{answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
         <div className="mt-10 rounded-2xl border border-amber-200 dark:border-theme-border bg-amber-50 dark:bg-theme-gold-soft p-5">
           <p className="text-xs text-amber-900 dark:text-theme-gold leading-relaxed">
