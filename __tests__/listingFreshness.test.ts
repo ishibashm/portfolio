@@ -201,6 +201,18 @@ describe("静止した数字の断り", () => {
     );
   });
 
+  it("家賃市場の metadata は集計日と更新停止を示し、毎晩とは言わない", () => {
+    const layout = readFileSync(
+      join(process.cwd(), "src/app/relocation/market/layout.tsx"),
+      "utf8",
+    );
+    expect(layout).toContain("LISTING_CRAWL_STOPPED_ON");
+    expect(layout).toContain("ヘドニック回帰・分布分析・生存分析");
+    expect(layout).toContain("以降は更新していません");
+    expect(layout).not.toContain("毎晩");
+    expect(layout).not.toContain("毎日更新");
+  });
+
   it("県ページももう掲載の数字を出していない", () => {
     /* 市区町村ページ（#1454）に続けて、県ページも公開統計へ移した
        （2026-09-20）。凍結した数字を出さなくなったので断りも要らない。 */

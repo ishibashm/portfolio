@@ -50,6 +50,14 @@ describe("消した頁の転送", () => {
       "/blog/taikyoku-where-to-measure-from",
       "/blog/direction-seen-from-the-original-home",
     ],
+    [
+      "/blog/year-stems-and-business-start-dates",
+      "/blog/sixty-kanshi-and-history",
+    ],
+    [
+      "/blog/chuyo-and-workload-allocation",
+      "/blog/ten-stems-yin-yang-metaphors",
+    ],
     ["/news", "/blog"],
   ])("%s を %s へ 301 で送る", async (source, destination) => {
     const redirect = find(await redirects(), source);
