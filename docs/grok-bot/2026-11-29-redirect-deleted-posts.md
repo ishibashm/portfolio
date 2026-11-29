@@ -2,7 +2,7 @@
 
 - 確認日: 2026-11-29（Asia/Tokyo）
 - 対象ブランチ: `grok-bot/redirect-deleted-posts`
-- PR: 作成前
+- PR: https://github.com/ishibashm/portfolio/pull/1937 （未マージ）
 
 ## サイトマップの状態
 
