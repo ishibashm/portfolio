@@ -1,6 +1,8 @@
 import {
   exceedsDragThreshold,
   getDefaultActorSize,
+  getMobileShirubeRoamLeft,
+  MOBILE_SHIRUBE_CONTENT_GUTTER_PX,
   placeDroppedShirube,
 } from "@/components/guide/shirubeDrag";
 import { describe, expect, it } from "vitest";
@@ -873,6 +875,26 @@ describe("定位置は画面右下の端（離れても 10〜20 秒で戻る）"
       );
       expect(init.x).toBe(homeX);
     }
+  });
+
+  it("スマホの定位置は本文カラムの右端から離れ、PC の定位置とサイズは従来どおり", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(MOBILE_SHIRUBE_CONTENT_GUTTER_PX).toBeGreaterThanOrEqual(
+      getDefaultActorSize(true).width + getHomeRightMarginPx(390) + 8,
+    );
+    expect(css).toContain(
+      "padding-right: var(--shirube-mobile-content-gutter)",
+    );
+
+    const mobileSize = getDefaultActorSize(true);
+    const mobileHomeLeft = 390 - getHomeRightMarginPx(390) - mobileSize.width;
+    const mobileContentRight = 390 - MOBILE_SHIRUBE_CONTENT_GUTTER_PX;
+    expect(mobileHomeLeft).toBeGreaterThan(mobileContentRight);
+    expect(getMobileShirubeRoamLeft(390, 16) + 16).toBe(mobileContentRight);
+
+    expect(getDefaultActorSize(false)).toEqual({ width: 82, height: 168 });
+    expect(getHomeRightMarginPx(1280)).toBe(4);
   });
 
   async function simulateHome(seed: number, seconds: number, dtMs: number) {
