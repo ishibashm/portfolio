@@ -15,7 +15,9 @@
  *
  * `src/data/municipalityCoords.json`（生成は
  * `scripts/build_municipality_coords.ts`。出典は geolonia/japanese-addresses）。
- * 市区町村コードごとに、大字・町丁目の緯度経度を平均したもの。
+ * 市区町村コードごとに、大字・町丁目の緯度経度を平均したもの。浜松市の
+ * 新 3 区と利島村・湯前町の追加分 5 件は、国土地理院 住所検索の
+ * dataSource 3・団体コード付きの役所・区役所地点。
  *
  * areaDirections 側は**掲載のある物件の緯度経度の平均**なので、同じ
  * 市区町村でも点がずれる。実測で中央 1.0km・95% 4.9km・最大 13.7km
@@ -65,8 +67,8 @@ export const MUNICIPALITY_POINTS: MunicipalityPoint[] = dataset.areas;
  * 海岸線ぜんぶの平均なので北へ伸びる）。出典側を優先すると、一覧に
  * 北西として出ている街を根拠に「北にも街がある」と言うことになる。
  *
- * 加わるのは掲載の無い町村（実測 793 件）と、出典に無い浜松市の 3 区
- * （2024 年の再編）。
+ * 加わるのは掲載の無い町村（実測 793 件）と、今回追加した利島村・湯前町、
+ * 浜松市の新 3 区（2024 年の再編）。
  *
  * **AREAS をここから import しない。**areaContent がこの module を
  * 読むので、逆向きに読むと循環参照になる（実際に

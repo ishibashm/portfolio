@@ -20,12 +20,11 @@ const jisAll = Object.values(
 describe("全国の市区町村の代表点", () => {
   it("JIS の一覧をほぼ覆っている", () => {
     /* 覆えないのは政令市の親コード 20（01100 札幌市など。区の側が
-       入っているので二重に数えないためむしろ正しい）・北方領土 6・
-       出典に地点が無い 2（利島村・湯前町）の計 28。それ以外が落ちたら
+       入っているので二重に数えないためむしろ正しい）・北方領土 6。それ以外が落ちたら
        出典か生成が壊れている */
     const codes = new Set(ALL_MUNICIPALITIES.map((a) => a.code));
     const missing = jisAll.filter((x) => !codes.has(x.code));
-    expect(missing.length).toBeLessThanOrEqual(28);
+    expect(missing.length).toBeLessThanOrEqual(26);
     expect(ALL_MUNICIPALITIES.length).toBeGreaterThan(1880);
   });
 
@@ -81,6 +80,18 @@ describe("全国の市区町村の代表点", () => {
       "島尻郡久米島町",
     ]) {
       expect(byCity.get(city), city).toBeDefined();
+    }
+  });
+
+  it("新区とこれまで欠けていた町村が引け、廃止区は残らない", () => {
+    const byCode = new Map(ALL_MUNICIPALITIES.map((a) => [a.code, a]));
+    expect(byCode.get("13362")?.city).toBe("利島村");
+    expect(byCode.get("43506")?.city).toBe("湯前町");
+    expect(byCode.get("22138")?.city).toBe("浜松市中央区");
+    expect(byCode.get("22139")?.city).toBe("浜松市浜名区");
+    expect(byCode.get("22140")?.city).toBe("浜松市天竜区");
+    for (let code = 22131; code <= 22137; code++) {
+      expect(byCode.has(String(code))).toBe(false);
     }
   });
 });
