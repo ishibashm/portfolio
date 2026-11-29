@@ -2,6 +2,10 @@
 
 **版**: v2（2026-11-29 改訂）
 
+**関連文書（2026-11-29 追加）**:
+- 各指標の再計算できる定義: [2026-11-29-indicator-definitions.md](./2026-11-29-indicator-definitions.md)（本書の指標の節と食い違う点は、その第 6 節「v2 からの訂正」が優先する。例: `CP-SPI` の集合は 421 件ではなく ja.wikipedia 記事が対応づいた 385 件、消費者態度指数は二人以上の世帯）
+- 論文形式の方法論ページの設計: [2026-11-29-methodology-page-design.md](./2026-11-29-methodology-page-design.md)
+
 ## v1 からの変更点
 
 - **本物の恐怖指数（VIX・日経VI 等）の非掲載と代用指標の正式設計**: VIX・日経VI・CNN Fear & Greed・Put/Call・JPX 各種・J-Quants Free・Stooq・Alpha Vantage をすべて「載せられない」と明示し、規約「○」の公開データだけで作る代用指標 **「不安のものさし」**（識別子 `CP-ANX`）を定義した。「VIX そのものではない」旨を全画面・全レポートに常時表示する。
