@@ -104,7 +104,7 @@ describe("記事: 天中殺という言葉の来歴", () => {
 
   it("サイトの扱いは 5 通りで、名前が記事の表と同じ。初期設定は弱める", () => {
     expect(TENCHUSATSU_MODES).toHaveLength(5);
-    expect(md).toContain("Cloud Palette では5通りから選べる");
+    expect(md).toContain("このサイトでは5通りから選べる");
     for (const m of TENCHUSATSU_MODES) {
       expect(row(m.label)[0], m.id).toBe(m.label);
     }
