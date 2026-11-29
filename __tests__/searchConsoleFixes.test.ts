@@ -4,6 +4,7 @@ import path from "path";
 import { metadata as loginMetadata } from "@/app/login/layout";
 import { NON_CORE_DISALLOW } from "@/lib/siteStructure";
 import nextConfig from "../next.config";
+import municipalityCoords from "@/data/municipalityCoords.json";
 
 /**
  * Search Console の指摘に対する手当ての固定（2026-08-16 の書き出し）。
@@ -86,5 +87,12 @@ describe("Search Console が 404 と報告した実在頁", () => {
     // #969 で索引へ戻した頁。転送も 410 も付けない。
     const paths: string[] = sitemapConfig.additionalPathsSource ?? [];
     expect(paths).toContain("/houi/area/47348");
+    expect(municipalityCoords.areas).toContainEqual(
+      expect.objectContaining({
+        code: "47348",
+        pref: "沖縄県",
+        city: "島尻郡与那原町",
+      }),
+    );
   });
 });
