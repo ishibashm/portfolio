@@ -86,7 +86,7 @@ describe("全国の市区町村の代表点", () => {
   it("新区とこれまで欠けていた町村が引け、廃止区は残らない", () => {
     const byCode = new Map(ALL_MUNICIPALITIES.map((a) => [a.code, a]));
     expect(byCode.get("13362")?.city).toBe("利島村");
-    expect(byCode.get("43506")?.city).toBe("湯前町");
+    expect(byCode.get("43506")?.city).toBe("球磨郡湯前町");
     expect(byCode.get("22138")?.city).toBe("浜松市中央区");
     expect(byCode.get("22139")?.city).toBe("浜松市浜名区");
     expect(byCode.get("22140")?.city).toBe("浜松市天竜区");
