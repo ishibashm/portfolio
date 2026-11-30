@@ -63,7 +63,8 @@ export const TenchusatsuVisualizer: React.FC<TenchusatsuVisualizerProps> = ({
     */
     <div className="bg-theme-surface rounded-sm shadow-lg border border-theme-border p-4 mt-4 w-full h-full">
       <h3 className="text-xs tracking-widest text-ink-muted mb-4 border-b border-theme-border pb-2 flex items-center gap-2">
-        <span className="text-red-700 blur-[0.5px]">◆</span> 天中殺の周期
+        <span className="text-red-700 blur-[0.5px] dark:text-theme-bad">◆</span>{" "}
+        天中殺の周期
       </h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -102,7 +103,7 @@ export const TenchusatsuVisualizer: React.FC<TenchusatsuVisualizerProps> = ({
               <dt className="text-ink-muted text-xs whitespace-nowrap">
                 天中殺（空亡）
               </dt>
-              <dd className="text-red-700 font-bold tracking-widest ml-auto whitespace-nowrap">
+              <dd className="text-red-700 font-bold tracking-widest ml-auto whitespace-nowrap dark:text-theme-bad">
                 {data.tenchusatsu.name}
               </dd>
             </div>
@@ -117,28 +118,28 @@ export const TenchusatsuVisualizer: React.FC<TenchusatsuVisualizerProps> = ({
         {/* Status */}
         <div className="flex flex-col justify-center">
           <div
-            className={`p-4 rounded-sm border ${data.isYearTenchusatsu ? "bg-red-50 border-red-200" : "bg-emerald-50 border-emerald-200"} text-center flex flex-col justify-center gap-2 h-full`}
+            className={`p-4 rounded-sm border ${data.isYearTenchusatsu ? "bg-red-50 border-red-200 dark:bg-theme-bad-soft dark:border-theme-border" : "bg-emerald-50 border-emerald-200 dark:bg-theme-good-soft dark:border-theme-border"} text-center flex flex-col justify-center gap-2 h-full`}
           >
             <span className="text-xs tracking-widest font-bold text-ink-muted">
               今年（{currentYear} 年・立春から）
             </span>
             {data.isYearTenchusatsu ? (
               <>
-                <span className="text-xl md:text-2xl font-bold tracking-[0.2em] text-red-700">
+                <span className="text-xl md:text-2xl font-bold tracking-[0.2em] text-red-700 dark:text-theme-bad">
                   年の天中殺
                 </span>
                 {/* 以前は red-400/80。赤地（red-50）に対して約 1.9:1 で
                     読めなかった。red-700 で 5.9:1。 */}
-                <span className="text-xs text-red-700">
+                <span className="text-xs text-red-700 dark:text-theme-bad">
                   今年はあなたの天中殺の年です。伝統的に、引越しや大きな決断は避けるとされます。
                 </span>
               </>
             ) : (
               <>
-                <span className="text-xl md:text-2xl font-bold tracking-[0.2em] text-emerald-700">
+                <span className="text-xl md:text-2xl font-bold tracking-[0.2em] text-emerald-700 dark:text-theme-good">
                   天中殺ではない
                 </span>
-                <span className="text-xs text-emerald-700">
+                <span className="text-xs text-emerald-700 dark:text-theme-good">
                   今年はあなたの天中殺の年ではありません。
                 </span>
               </>
@@ -155,13 +156,13 @@ export const TenchusatsuVisualizer: React.FC<TenchusatsuVisualizerProps> = ({
         {years.map((y) => (
           <li
             key={y.year}
-            className={`rounded-sm border px-1 py-1.5 text-center text-[11px] ${
+            className={`rounded-sm border px-0.5 py-1.5 text-center text-[11px] ${
               y.status === "VOID"
-                ? "border-red-200 bg-red-50 text-red-700 font-bold"
+                ? "border-red-200 bg-red-50 text-red-700 font-bold dark:border-theme-border dark:bg-theme-bad-soft dark:text-theme-bad"
                 : "border-theme-border bg-theme-surface/70 text-ink-muted"
             } ${y.year === currentYear ? "ring-1 ring-stone-400" : ""}`}
           >
-            <div>{y.year}</div>
+            <div className="tabular-nums tracking-tighter">{y.year}</div>
             <div>{y.status === "VOID" ? "天中殺" : "—"}</div>
           </li>
         ))}
