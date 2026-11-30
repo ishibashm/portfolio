@@ -160,7 +160,7 @@ export async function GET(request: Request) {
     const lonDelta =
       radiusKm / (111 * Math.max(Math.cos((lat * Math.PI) / 180), 0.5));
 
-    const [rows, pendingCoords] = await Promise.all([
+    const [rows, pendingCoords, totalStored] = await Promise.all([
       prisma.property_transactions.findMany({
         where: {
           lat: { not: null, gte: lat - latDelta, lte: lat + latDelta },
@@ -181,6 +181,7 @@ export async function GET(request: Request) {
         take: SCAN_CAP,
       }),
       prisma.property_transactions.count({ where: { lat: null } }),
+      prisma.property_transactions.count(),
     ]);
 
     const withDirection = rows.flatMap((r) => {
@@ -258,6 +259,7 @@ export async function GET(request: Request) {
         */
         scanCapped: rows.length >= SCAN_CAP,
         pendingCoords,
+        dataAvailable: totalStored > 0,
         byDirection: [...byDirection.entries()].map(([direction, v]) => ({
           direction,
           count: v.count,

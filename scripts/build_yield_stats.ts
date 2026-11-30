@@ -32,6 +32,7 @@
  * SQL 側の floor(lat/CELL) は cellIdFor と同じ丸めであること。
  */
 import { Pool } from "pg";
+import { DatabaseSync } from "node:sqlite";
 import * as fs from "fs";
 import * as path from "path";
 import * as dotenv from "dotenv";
@@ -39,6 +40,7 @@ import { summarizeDistribution } from "../src/utils/marketStats";
 import type { PriceSummary } from "../src/utils/purchaseStats";
 import {
   CELL_DEGREES,
+  cellIdFor,
   MIN_SAMPLES_PER_SIDE,
   grossYield,
   type YieldCell,
@@ -126,6 +128,10 @@ function toPriceSummary(values: number[]): PriceSummary | null {
 }
 
 async function main() {
+  if (process.env.TX_SQLITE_PATH) {
+    await buildWithSqlite(process.env.TX_SQLITE_PATH);
+    return;
+  }
   const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set.");
   const pool = new Pool({ connectionString, max: 1 });
@@ -341,6 +347,182 @@ async function main() {
   } finally {
     await pool.end();
   }
+}
+
+async function buildWithSqlite(dbPath: string) {
+  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const maxYear = Number(
+    db
+      .prepare(
+        `SELECT max(trade_year) y FROM property_transactions WHERE property_type=? AND unit_price_sqm BETWEEN ? AND ?`,
+      )
+      .get(MANSION_TYPE, UNIT_PRICE_MIN, UNIT_PRICE_MAX)?.y ?? 0,
+  );
+  if (!maxYear) {
+    const empty = {
+      generatedAt: new Date().toISOString(),
+      source: {
+        rentalRows: 0,
+        purchaseRows: 0,
+        cells: 0,
+        yearFrom: null,
+        yearTo: null,
+      },
+      distribution: null,
+      cells: [],
+      byPrefecture: [],
+    };
+    fs.writeFileSync(
+      path.join(process.cwd(), "src/data/yieldStats.json"),
+      JSON.stringify(empty) + "\n",
+    );
+    console.log(
+      "SQLite の中古マンション成約が 0 件のため、空の利回り JSON を出力しました。",
+    );
+    db.close();
+    return;
+  }
+  const yearFrom = maxYear - YEARS_BACK + 1;
+  const purchases = db
+    .prepare(
+      `SELECT lat,lon,unit_price_sqm,prefecture FROM property_transactions WHERE lat IS NOT NULL AND lon IS NOT NULL AND property_type=? AND unit_price_sqm BETWEEN ? AND ? AND trade_year BETWEEN ? AND ?`,
+    )
+    .all(MANSION_TYPE, UNIT_PRICE_MIN, UNIT_PRICE_MAX, yearFrom, maxYear) as {
+    lat: number;
+    lon: number;
+    unit_price_sqm: number;
+    prefecture: string;
+  }[];
+  db.close();
+  const pMap = new Map<string, { values: number[]; prefs: string[] }>();
+  for (const r of purchases) {
+    const c = cellIdFor(Number(r.lat), Number(r.lon));
+    const v = pMap.get(c) ?? { values: [], prefs: [] };
+    v.values.push(Number(r.unit_price_sqm));
+    v.prefs.push(String(r.prefecture));
+    pMap.set(c, v);
+  }
+  let rentalRows = 0;
+  const rMap = new Map<string, { n: number; medianPerSqm: number }>();
+  const rentalSnapshot =
+    process.env.RENTAL_CELLS_JSON ||
+    path.resolve(process.cwd(), ".data/rental_cells.json");
+  if (fs.existsSync(rentalSnapshot)) {
+    const payload = JSON.parse(fs.readFileSync(rentalSnapshot, "utf8")) as {
+      rentalUsable?: number;
+      rentalFiltered?: number;
+      rentalAll?: number;
+      cells: { y: number; x: number; n: number; med: number }[];
+    };
+    rentalRows = Number(
+      payload.rentalUsable ?? payload.rentalFiltered ?? payload.rentalAll ?? 0,
+    );
+    for (const r of payload.cells) {
+      const c = cellIdFor(
+        (Number(r.y) + 0.1) * CELL_DEGREES,
+        (Number(r.x) + 0.1) * CELL_DEGREES,
+      );
+      rMap.set(c, { n: Number(r.n), medianPerSqm: Number(r.med) });
+    }
+    console.log(
+      `賃貸の区画集計をローカルスナップショットから読みました（${rMap.size} 区画、対象 ${rentalRows} 件）。`,
+    );
+  } else {
+    const poolUrl = process.env.DATABASE_URL;
+    if (poolUrl) {
+      const pool = new Pool({
+        connectionString: poolUrl,
+        max: 1,
+        connectionTimeoutMillis: 10_000,
+      });
+      try {
+        await pool.query("SET default_transaction_read_only = on");
+        await pool.query("SET statement_timeout = 300000");
+        const rentCount = await pool.query(
+          `SELECT count(*) AS n FROM rental_properties WHERE lat IS NOT NULL AND lon IS NOT NULL AND rent>0 AND size_sqm>0`,
+        );
+        rentalRows = Number(rentCount.rows[0]?.n ?? 0);
+        const rents = await pool.query(
+          `SELECT floor(lat/$1)::int AS y,floor(lon/$1)::int AS x,count(*) AS n,percentile_cont(0.5) WITHIN GROUP (ORDER BY rent::numeric/size_sqm) AS med FROM rental_properties WHERE lat IS NOT NULL AND lon IS NOT NULL AND rent>0 AND size_sqm>0 AND rent::numeric/size_sqm BETWEEN $2 AND $3 GROUP BY 1,2 HAVING count(*) >= $4`,
+          [
+            CELL_DEGREES,
+            RENT_PER_SQM_MIN,
+            RENT_PER_SQM_MAX,
+            MIN_SAMPLES_PER_SIDE,
+          ],
+        );
+        for (const r of rents.rows) {
+          const c = cellIdFor(
+            (Number(r.y) + 0.1) * CELL_DEGREES,
+            (Number(r.x) + 0.1) * CELL_DEGREES,
+          );
+          rMap.set(c, { n: Number(r.n), medianPerSqm: Number(r.med) });
+        }
+      } catch {
+        console.log("賃貸の読み取りを利用できないため、利回りを空にします。");
+      } finally {
+        await pool.end();
+      }
+    } else {
+      console.log(
+        "DATABASE_URL がないため賃貸側を読み取らず、利回りは空で出力します。",
+      );
+    }
+  }
+  const cells: YieldCell[] = [];
+  const byPref = new Map<string, number[]>();
+  for (const [cell, p] of pMap) {
+    const rents = rMap.get(cell);
+    if (!rents || p.values.length < MIN_SAMPLES_PER_SIDE) continue;
+    const med = (a: number[]) => {
+      a.sort((x, y) => x - y);
+      const i = Math.floor(a.length / 2);
+      return a.length % 2 ? a[i] : (a[i - 1] + a[i]) / 2;
+    };
+    const [y, x] = cell.split(":").map(Number);
+    const rental = rents;
+    const purchase = { n: p.values.length, medianPerSqm: med(p.values) };
+    const gross = grossYield(rental, purchase);
+    if (gross === null || gross < YIELD_MIN || gross > YIELD_MAX) continue;
+    cells.push({
+      cell,
+      lat: (y + 0.5) * CELL_DEGREES,
+      lon: (x + 0.5) * CELL_DEGREES,
+      rental,
+      purchase,
+      grossYield: gross,
+    });
+    const pref = p.prefs[0];
+    const a = byPref.get(pref) ?? [];
+    a.push(gross);
+    byPref.set(pref, a);
+  }
+  const out: YieldStats = {
+    generatedAt: new Date().toISOString(),
+    source: {
+      rentalRows,
+      purchaseRows: purchases.length,
+      cells: cells.length,
+      yearFrom,
+      yearTo: maxYear,
+    },
+    distribution: toPriceSummary(cells.map((c) => c.grossYield!)),
+    cells,
+    byPrefecture: [...byPref]
+      .map(([prefecture, v]) => ({
+        prefecture,
+        cells: v.length,
+        medianYield: v.sort((a, b) => a - b)[Math.floor(v.length / 2)],
+      }))
+      .sort((a, b) => b.medianYield - a.medianYield),
+  };
+  fs.writeFileSync(
+    path.join(process.cwd(), "src/data/yieldStats.json"),
+    JSON.stringify(out) + "\n",
+  );
+  console.log(
+    `SQLite 成約 ${purchases.length} 件 / 利回り区画 ${cells.length}。`,
+  );
 }
 
 main().catch((e) => {
