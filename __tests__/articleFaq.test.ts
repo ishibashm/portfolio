@@ -672,8 +672,12 @@ describe("本物の記事に題を渡す", () => {
       題は「…何を見ているのか」で問いだが、題だけの 1 組では 2 組に届かな
       かったので、題を含めた側でも +1
     */
-    expect(count(false)).toBe(64);
-    expect(count(true)).toBe(64);
+    /*
+      2026-11-30: 引越しのおすすめ時期は何月か（what-month-is-best-for-moving）
+      を足して +1。本文の問い見出し（安い月・6月・いけない月）で 2 組以上ある
+    */
+    expect(count(false)).toBe(65);
+    expect(count(true)).toBe(65);
   });
 
   it("題から作った問いは、記事の題そのもの（言い換えない）", () => {
