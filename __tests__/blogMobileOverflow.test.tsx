@@ -40,6 +40,21 @@ describe("記事本文がスマホで横にはみ出さない", () => {
     expect(wrap.className).toContain("[overflow-wrap:normal]");
   });
 
+  it("表の見出しは折り返し、長い列名で表の最小幅を広げない", () => {
+    const { container } = render(
+      <BlogArticleBody
+        body={[
+          "| 月 | 市区町村間移動者数（人） |",
+          "| --- | ---: |",
+          "| 1月 | 327,312 |",
+        ].join("\n")}
+      />,
+    );
+    const heading = container.querySelector("th")!;
+    expect(heading.className).not.toContain("whitespace-nowrap");
+    expect(heading.className).not.toContain("min-w-32");
+  });
+
   it("コードの塊は折り返さず、塊の中で横スクロールする", () => {
     const { container } = render(<BlogArticleBody body={body} />);
     const pre = container.querySelector("pre")!;
