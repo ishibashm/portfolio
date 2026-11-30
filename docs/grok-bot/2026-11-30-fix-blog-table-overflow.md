@@ -33,3 +33,28 @@
 - 本番（修正前、ライト）: `before-prod-article-390-light.png`, `before-prod-article-1280-light.png`
 - ローカル修正前: `before-local-{what-month,bad-direction,tensha}-{390,1280}-{light,dark}.png`
 - ローカル修正後: `after-local-{what-month,bad-direction,tensha}-{390,1280}-{light,dark}.png`
+
+## 本番反映（#1943、2026-11-30 22:22 JST 承認「いいよ」）
+
+- squash マージコミット: `be814ffed5a12acdcc695c85716b0c2dafd5fa84`
+- マージ時刻: 2026-11-30 22:24:15 JST
+- 本番デプロイ: [Deploy 46428043956](https://github.com/ishibashm/portfolio/actions/runs/46428043956) success、2026-11-30 22:30:15 JST。画像 `portfolio-app:be814ffed5a12acdcc695c85716b0c2dafd5fa84`、リビジョン `portfolio-app-01815-mzk` が 100%。smoke test は `/` `/houi` `/blog` `/robots.txt` `/llms.txt` `/sitemap.xml` がすべて 200。
+- master CI: [CI 46428043920](https://github.com/ishibashm/portfolio/actions/runs/46428043920) success、2026-11-30 22:36:54 JST。
+- blog-import はしていない（コードのみの変更）。
+
+### 本番確認（2026-11-30 22:41〜22:50 JST）
+
+対象 URL（いずれも HTTP 200、`<th>` は新しい `px-3` クラス、旧 `min-w-32` は無し）:
+
+- https://cloud-palette.com/blog/what-month-is-best-for-moving
+- https://cloud-palette.com/blog/does-bad-direction-last-60-years
+- https://cloud-palette.com/blog/tensha-and-ichiryumanbai-for-moving-day
+
+幅 390 / 1280、ライト / ダークで開いた。本記事の 390 では、修正前に見切れていた「決める順番」表と料金表が、両テーマとも列が収まり、長い見出しは折り返している。他 2 本の表も崩れなし。
+
+横はみ出しの測定:
+
+- 公式スクショ（Chrome、ビューポート 390×3200 と 1280×3200）12 枚の右端列は一様（内容が右端で途中切れしていない）。ウィンドウ下端に横スクロールバーは見えない。
+- 幅 1280 では、`document.documentElement` の `scrollWidth - clientWidth` が 3 本×ライト/ダークの 6 条件すべてで 0（`sw = cw = 1274`、`innerWidth = 1280`）。表の数はそれぞれ 2 / 3 / 5。
+
+スクショは `/workspace/screens-cp25/prod-after-{what-month,bad-direction,tensha}-{390,1280}-{light,dark}.png`。
