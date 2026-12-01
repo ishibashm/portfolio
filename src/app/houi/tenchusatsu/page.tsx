@@ -43,7 +43,7 @@ export default function TenchusatsuPage() {
       <div className="mx-auto max-w-4xl space-y-8">
         <FaqJsonLd items={FAQ} />
         <header>
-          <Link href="/houi" className="text-sm text-rose-700 underline">
+          <Link href="/houi" className="text-sm text-theme-link underline">
             方位と引越し
           </Link>
           <h1 className="mt-3 text-2xl font-bold">
@@ -96,7 +96,7 @@ export default function TenchusatsuPage() {
                     (b) => JUNISHI.indexOf(b) || 12,
                   );
                   return (
-                    <tr key={g.id} className="border-b border-rose-100">
+                    <tr key={g.id} className="border-b border-theme-border">
                       <th scope="row" className="p-2">
                         {g.name}天中殺
                       </th>
@@ -138,7 +138,7 @@ export default function TenchusatsuPage() {
         </section>
         <nav
           aria-label="関連する解説"
-          className="flex flex-col gap-3 text-rose-700 underline"
+          className="flex flex-col gap-3 text-theme-link underline"
         >
           <Link href="/blog/moving-during-tenchusatsu">
             天中殺の引っ越しは大丈夫？避けられない時の対処法
