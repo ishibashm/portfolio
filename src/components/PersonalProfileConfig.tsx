@@ -203,10 +203,13 @@ export function PersonalProfileConfig({
           </div>
 
           {/* Derived Identity Summary Box */}
-          <div className="bg-blue-50 border border-blue-200 p-2.5 rounded-xl mt-2">
+          <div className="bg-blue-50 border border-blue-200 p-2.5 rounded-xl mt-2 dark:bg-theme-accent-soft dark:border-theme-border">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <Fingerprint size={12} className="text-blue-700" />
-              <span className="text-[10px] text-blue-700 font-bold uppercase tracking-widest">
+              <Fingerprint
+                size={12}
+                className="text-blue-700 dark:text-theme-link"
+              />
+              <span className="text-[10px] text-blue-700 font-bold uppercase tracking-widest dark:text-theme-link">
                 あなたの星（生年月日から自動算出）
               </span>
             </div>
@@ -215,7 +218,7 @@ export function PersonalProfileConfig({
                 <span className="text-[10px] text-ink-muted block mb-0.5">
                   本命星（物理・天体基準）
                 </span>
-                <span className="text-sm text-emerald-700 font-bold">
+                <span className="text-sm text-emerald-700 font-bold dark:text-theme-good">
                   {derivedHonmeiStar?.physical || "---"}
                 </span>
               </div>
@@ -227,11 +230,11 @@ export function PersonalProfileConfig({
                   {derivedHonmeiStar?.classical || "---"}
                 </span>
               </div>
-              <div className="col-span-2 border-t border-blue-200 pt-1 mt-1">
+              <div className="col-span-2 border-t border-blue-200 pt-1 mt-1 dark:border-theme-border">
                 <span className="text-[10px] text-ink-muted block mb-0.5">
                   天中殺
                 </span>
-                <span className="text-xs text-red-700 font-bold tracking-widest">
+                <span className="text-xs text-red-700 font-bold tracking-widest dark:text-theme-bad">
                   {derivedPersonalVoid?.join("・") || "---"}
                 </span>
               </div>
@@ -304,9 +307,12 @@ export function PersonalProfileConfig({
             </span>
           </div>
 
-          <div className="mt-4 p-2 bg-blue-50 border border-blue-200 rounded-xl">
+          <div className="mt-4 p-2 bg-blue-50 border border-blue-200 rounded-xl dark:bg-theme-accent-soft dark:border-theme-border">
             <div className="flex gap-2 items-start">
-              <MapPin size={10} className="text-blue-700 mt-0.5 min-w-[10px]" />
+              <MapPin
+                size={10}
+                className="text-blue-700 mt-0.5 min-w-[10px] dark:text-theme-link"
+              />
               <p className="text-xs text-ink-muted leading-relaxed text-justify">
                 生年月日・現在地・生まれたところは、
                 <strong className="text-ink">
@@ -449,7 +455,7 @@ export function PersonalProfileConfig({
             <button
               onClick={onSave}
               disabled={isSaving}
-              className="px-6 py-3 rounded-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold text-sm transition-all shadow-md active:scale-95 disabled:cursor-wait cursor-pointer"
+              className="px-6 py-3 rounded-full bg-accent text-on-accent hover:brightness-110 disabled:opacity-60 font-bold text-sm transition-transform shadow-md active:scale-95 disabled:cursor-wait cursor-pointer"
             >
               {isSaving
                 ? "保存中..."
@@ -457,7 +463,7 @@ export function PersonalProfileConfig({
                   ? "この端末に保存"
                   : "設定を保存（クラウド同期）"}
             </button>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-ink-muted">
               {!presetCloudSynced
                 ? "この端末に保存します。サーバー保存の選択は /profile で変更できます"
                 : "他の端末でも同じ設定が使えます"}
