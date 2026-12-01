@@ -414,9 +414,11 @@ export default function HomePortal({
                 </div>
               )}
               {timing.next ? (
-                <div className="text-xs bg-emerald-50 border border-emerald-200 rounded-lg p-2">
-                  <div className="text-[10px] text-emerald-700">次に動ける</div>
-                  <div className="font-bold text-emerald-700">
+                <div className="text-xs bg-emerald-50 border border-emerald-200 rounded-lg p-2 dark:bg-theme-good-soft dark:border-theme-border">
+                  <div className="text-[10px] text-emerald-700 dark:text-theme-good">
+                    次に動ける
+                  </div>
+                  <div className="font-bold text-emerald-700 dark:text-theme-good">
                     {hhmm(timing.next.item.startStandard)}–
                     {hhmm(timing.next.item.endStandard)}{" "}
                     {timing.next.item.japanese}の刻
