@@ -135,6 +135,7 @@ docs/sessions/
 
 
 # Data and Logs
+.data/
 data/
 # ただし src/data はアプリのソースの一部。ビルド時に import しているので
 # 除外すると CI のビルドだけが Module not found で落ちる（実際に起きた）。
@@ -189,3 +190,4 @@ katmer-defuddle/graphify-out/
 katmer-defuddle/knowledge-base/public/analytics_data.json
 eheya_state*.json
 shamaison_state*.json
+scripts/annai-eval/out/

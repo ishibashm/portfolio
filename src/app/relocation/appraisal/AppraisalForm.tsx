@@ -30,6 +30,8 @@ interface Response {
   appraisal: Appraisal | null;
   candidatesNearby: number;
   years: { from: number; to: number };
+  dataAvailable?: boolean;
+  message?: string;
 }
 
 /** 円を「4,250 万円」の形へ。桁を読み違えるのがいちばん怖い。 */
@@ -243,7 +245,9 @@ export function AppraisalForm() {
             この場所では出せませんでした
           </h2>
           <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-ink-muted">
-            条件をいちばん緩めても、比べられる成約が 5 件に届きませんでした。
+            {result.dataAvailable === false
+              ? result.message
+              : "条件をいちばん緩めても、比べられる成約が 5 件に届きませんでした。"}
             <strong>足りないまま出すより、出せないと言うほうがよい</strong>
             と考えています。
           </p>
@@ -253,9 +257,11 @@ export function AppraisalForm() {
             {result.years.to}
           </p>
           <p className="mt-2 max-w-[70ch] text-[12px] leading-relaxed text-ink-muted">
-            {result.candidatesNearby === 0
-              ? "この範囲には中古マンションの成約がありません。郊外や、マンションの少ない地域だとこうなります。"
-              : "成約はありましたが、面積や築年が離れすぎていました。面積の入力を見直すか、別の物件で試してください。"}
+            {result.dataAvailable === false
+              ? "個別事例 API は生データを保持していません。集計済みの相場は購入相場ページで確認できます。"
+              : result.candidatesNearby === 0
+                ? "この範囲には中古マンションの成約がありません。郊外や、マンションの少ない地域だとこうなります。"
+                : "成約はありましたが、面積や築年が離れすぎていました。面積の入力を見直すか、別の物件で試してください。"}
           </p>
         </section>
       )}

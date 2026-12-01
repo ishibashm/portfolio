@@ -61,6 +61,7 @@ interface TxData {
   totalInRadius: number;
   truncated: boolean;
   pendingCoords: number;
+  dataAvailable?: boolean;
   byDirection: {
     direction: CompassDirection;
     count: number;
@@ -389,6 +390,11 @@ export function TransactionsPanel({
 
       {data && !loading && (
         <>
+          {!data.dataAvailable && (
+            <p className="mb-3 text-xs text-ink-muted">
+              個別の成約事例データは現在ありません。集計済みの相場は購入相場ページで確認できます。
+            </p>
+          )}
           {/* 方位別の相場。中央値（外れ値に強い）で出す */}
           <section>
             <h3 className="text-[10px] font-bold uppercase tracking-wider text-ink-muted dark:text-ink-muted mb-2">
