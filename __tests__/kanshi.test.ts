@@ -6,7 +6,11 @@ import {
   parseKanshiBirth,
   solarTermsForYear,
 } from "@/lib/kanshi";
-import { getPersonalVoidZodiac } from "@/utils/ephemerisEngine";
+import {
+  getClassicalMonthStar,
+  getClassicalYearStar,
+  getPersonalVoidZodiac,
+} from "@/utils/ephemerisEngine";
 
 // 国立天文台 暦要項 中央標準時（JST）。実行時にネットワークへ依存しない。
 // https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html
@@ -66,6 +70,49 @@ describe("六十干支と節入り", () => {
         ),
       ).toBeLessThan(180_000);
     }
+  });
+
+  it("2027年の12の節入りは暦要項から3分以内で、盤の月もその瞬間に替わる", () => {
+    /*
+      https://eco.mtk.nao.ac.jp/koyomi/yoko/2027/rekiyou272.html
+      （令和8年2月2日発表）。2027 年は記事とツールが次に向かう年なので、
+      2025・2026 に加えて節（月の替わり目）を 12 個とも固定する。
+
+      solarTermsForYear と盤（getClassicalMonthStar）は同じ太陽黄経から
+      出ているので、互いに比べても証明にならない。外の表（暦要項）に
+      当てたうえで、盤の月がその時刻の前後 2 分で替わることを見る。
+      2026-11-30 の実測では差は最大 35 秒（暦要項は分に丸めてある）。
+    */
+    const NAOJ_2027: Record<string, string> = {
+      小寒: "01-05T23:10",
+      立春: "02-04T10:46",
+      啓蟄: "03-06T04:40",
+      清明: "04-05T09:17",
+      立夏: "05-06T02:25",
+      芒種: "06-06T06:26",
+      小暑: "07-07T16:37",
+      立秋: "08-08T02:27",
+      白露: "09-08T05:28",
+      寒露: "10-08T21:17",
+      立冬: "11-08T00:39",
+      大雪: "12-07T17:38",
+    };
+    const sections = solarTermsForYear(2027).filter((t) => t.changesMonth);
+    expect(sections.map((t) => t.name)).toEqual(Object.keys(NAOJ_2027));
+    for (const term of sections) {
+      const at = Date.parse(term.atJst);
+      expect(
+        Math.abs(at - Date.parse(`2027-${NAOJ_2027[term.name]}:00+09:00`)),
+        term.name,
+      ).toBeLessThan(180_000);
+      const before = getClassicalMonthStar(new Date(at - 120_000));
+      const after = getClassicalMonthStar(new Date(at + 120_000));
+      // 月盤の中宮は節ごとに 1 つずつ減る（1 の次は 9）。
+      expect(after, `${term.name} の月盤`).toBe(before === 1 ? 9 : before - 1);
+    }
+    const risshun = Date.parse(sections.find((t) => t.name === "立春")!.atJst);
+    expect(getClassicalYearStar(new Date(risshun - 120_000))).toBe(1);
+    expect(getClassicalYearStar(new Date(risshun + 120_000))).toBe(9);
   });
 
   it("立春で年と月が同時に切り替わり、中気では月が変わらない", () => {

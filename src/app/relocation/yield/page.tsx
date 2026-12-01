@@ -84,8 +84,19 @@ export default function YieldPage() {
             表面利回りの地図
           </h1>
           <p className="mt-3 text-sm text-ink-muted">
-            集計がまだ走っていません。準備ができ次第ここに出ます。
+            利回りを計算できる区画は現在ありません。0%
+            の相場としては表示しません。
           </p>
+          <p className="mt-2 text-xs font-mono text-ink-muted">
+            対象年 {stats.source.yearFrom ?? "—"}〜{stats.source.yearTo ?? "—"}
+            ／賃貸 {stats.source.rentalRows.toLocaleString()} 件・成約{" "}
+            {stats.source.purchaseRows.toLocaleString()} 件
+          </p>
+          {stats.source.rentalRows === 0 && (
+            <p className="mt-2 max-w-[70ch] text-xs text-ink-muted">
+              賃貸データを読み取れていないため区画を出せません。成約件数は購入相場ページの集計とは別の利回り分母です。
+            </p>
+          )}
         </div>
       </main>
     );

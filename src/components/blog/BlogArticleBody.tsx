@@ -123,7 +123,7 @@ const components: Components = {
   ),
   th: ({ children, ...props }) => (
     <th
-      className="min-w-32 whitespace-nowrap px-4 py-3 text-left text-xs font-bold text-ink dark:text-ink"
+      className="px-3 py-3 text-left text-xs font-bold text-ink dark:text-ink sm:px-4"
       {...props}
     >
       {children}

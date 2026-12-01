@@ -128,10 +128,16 @@ export async function POST(request: Request) {
        WHERE property_type = ${MANSION_TYPE}`;
     const yearTo = latest[0]?.latest ?? null;
     if (yearTo === null) {
-      return NextResponse.json(
-        { success: false, error: "成約価格がまだ取り込まれていません。" },
-        { status: 503 },
-      );
+      return NextResponse.json({
+        success: true,
+        data: {
+          appraisal: null,
+          candidatesNearby: 0,
+          years: { from: 0, to: 0 },
+          dataAvailable: false,
+          message: "成約価格がまだ取り込まれていません。",
+        },
+      });
     }
     const yearFrom = yearTo - (YEARS_BACK - 1);
 
