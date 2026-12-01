@@ -79,14 +79,14 @@ export function TenchusatsuChecker({
         <ul className="mt-3 space-y-2 text-sm">
           <li>
             <b>方位：</b>
-            <Link href="/houi" className="text-rose-700 underline">
+            <Link href="/houi" className="text-theme-link underline">
               移転先の方位を確認
             </Link>
             。五黄殺・暗剣殺は誰にとっても凶方位です。吉方位でも天中殺が消えるわけではありません。
           </li>
           <li>
             <b>日取り：</b>
-            <Link href="/calendar" className="text-rose-700 underline">
+            <Link href="/calendar" className="text-theme-link underline">
               契約日・入居日を検討
             </Link>
             。年・月・日のどこまでを避けるかは流派で異なります。
@@ -135,7 +135,7 @@ export function TenchusatsuChecker({
           日本標準時・日付のみで計算します。生年月日は保存・送信しません。
         </p>
         {birth && !valid && (
-          <p role="alert" className="mt-2 text-rose-700">
+          <p role="alert" className="mt-2 text-theme-bad">
             1900年以降の、今日までの実在する生年月日を入力してください。
           </p>
         )}
@@ -154,7 +154,7 @@ export function TenchusatsuChecker({
               <li key={m.slug}>
                 <Link
                   href={m.href}
-                  className={`block rounded-xl border p-3 text-sm ${branches.includes(m.branch) ? "border-rose-300 bg-theme-gold-soft text-rose-900" : "border-theme-border"}`}
+                  className={`block rounded-xl border p-3 text-sm ${branches.includes(m.branch) ? "border-theme-bad bg-theme-bad-soft text-theme-bad" : "border-theme-border"}`}
                 >
                   <b>
                     {m.year}年{m.month}月・{m.branch}
