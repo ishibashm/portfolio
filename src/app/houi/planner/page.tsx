@@ -201,7 +201,7 @@ export default async function KichihouiPlannerPage({
                 </Link>
               ))}
             </div>
-            <Link href="/houi" className="text-xs text-rose-600 underline">
+            <Link href="/houi" className="text-xs text-theme-link underline">
               本命星が分からない方はこちら
             </Link>
           </div>
@@ -290,16 +290,16 @@ export default async function KichihouiPlannerPage({
         )}
 
         <nav aria-label="関連ページ" className="flex flex-wrap gap-3 text-sm">
-          <Link href="/houi/today" className="text-rose-600 underline">
+          <Link href="/houi/today" className="text-theme-link underline">
             今日の吉方位と時間
           </Link>
           <Link
             href="/houi/relocation-calendar"
-            className="text-rose-600 underline"
+            className="text-theme-link underline"
           >
             引越しできる日の一覧
           </Link>
-          <Link href="/calendar" className="text-rose-600 underline">
+          <Link href="/calendar" className="text-theme-link underline">
             日取りカレンダー
           </Link>
         </nav>
