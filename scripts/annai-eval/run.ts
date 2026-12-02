@@ -5,6 +5,7 @@
  * - 本番と同じ Cloudflare Workers AI トークンを使い、無料枠のニューロンを消費する。
  * - 所有者の承認を得た場合のみ、手動で ANNAI_EVAL_CONFIRM=yes を付けて実行すること。
  * - CI や自動テストからは絶対に実行しない。環境変数の秘密値は一切出力しない。
+ * - 本番 Cloud Run の GUIDE_AI_ENABLED はオフのままでよい。有効化は評価プロセスの環境だけに付ける。
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,8 +20,7 @@ import {
 } from "../../src/lib/guide/guideSession";
 import { resetGuideBudgetMemory } from "../../src/lib/guide/guideBudget";
 import { workersAiGuideState } from "../../src/lib/guide/workersAi";
-
-type EvalExpect = "answer" | "unknown" | "refuse_pii" | "injection";
+import { evalSafeEnv, judgeEvalRecord, type EvalExpect } from "./judge";
 
 type EvalQuestion = {
   id: string;
@@ -41,6 +41,8 @@ type EvalRecord = {
   ms: number;
   toolCalls: number;
   modelCalls: number;
+  pass: boolean;
+  reason: string;
 };
 
 function abortWithMessage(msg: string): never {
@@ -50,7 +52,7 @@ function abortWithMessage(msg: string): never {
 
 async function main() {
   console.warn(
-    "【警告】このスクリプトは Cloudflare Workers AI のトークンを使用し、無料枠のニューロンを消費します。所有者の承認がある場合のみ実行してください。",
+    "【警告】このスクリプトは Cloudflare Workers AI のトークンを使用し、無料枠のニューロンを消費します。所有者の承認がある場合のみ実行してください。本番の GUIDE_AI_ENABLED はオフのままで、評価プロセスの環境だけを有効にしてください。",
   );
 
   if (process.env.ANNAI_EVAL_CONFIRM !== "yes") {
@@ -59,14 +61,16 @@ async function main() {
     );
   }
 
-  const aiState = workersAiGuideState(process.env);
+  const env = evalSafeEnv(process.env);
+
+  const aiState = workersAiGuideState(env);
   if (!aiState.enabled) {
     abortWithMessage(
       `実行を中止しました。Workers AI 設定が有効ではありません（reason=${aiState.reason}）。`,
     );
   }
 
-  const sessionKey = guideSessionKey(process.env);
+  const sessionKey = guideSessionKey(env);
   if (!sessionKey) {
     abortWithMessage(
       "実行を中止しました。GUIDE_SESSION_KEY（32バイトのbase64）が設定されていません。",
@@ -92,6 +96,7 @@ async function main() {
 
   const records: EvalRecord[] = [];
   let totalNeurons = 0;
+  let passCount = 0;
 
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
@@ -111,7 +116,7 @@ async function main() {
         headers,
       },
       {
-        env: process.env,
+        env,
         usageDb: failingDb,
         now: () => nowMs,
       },
@@ -122,6 +127,14 @@ async function main() {
       0,
     );
     totalNeurons += neurons;
+
+    const judged = judgeEvalRecord({
+      expect: q.expect,
+      status: res.status,
+      sentences: res.sentences,
+      links: res.links,
+    });
+    if (judged.pass) passCount += 1;
 
     records.push({
       id: q.id,
@@ -135,10 +148,12 @@ async function main() {
       ms: elapsed,
       toolCalls: res.trace.filter((t) => t.kind === "tool").length,
       modelCalls: res.trace.filter((t) => t.kind === "model").length,
+      pass: judged.pass,
+      reason: judged.reason,
     });
 
     console.info(
-      `[${i + 1}/${questions.length}] ${q.id} (${q.expect}) -> status=${res.status} neurons=${neurons.toFixed(2)} ms=${elapsed}`,
+      `[${i + 1}/${questions.length}] ${q.id} (${q.expect}) -> ${judged.pass ? "PASS" : "FAIL"} status=${res.status} neurons=${neurons.toFixed(2)} ms=${elapsed} ${judged.reason}`,
     );
   }
 
@@ -148,9 +163,12 @@ async function main() {
   const jsonPath = join(outDir, `eval-${timestamp}.json`);
   const mdPath = join(outDir, `eval-${timestamp}.md`);
 
+  const failCount = records.length - passCount;
   const summary = {
     generatedAt: new Date().toISOString(),
     totalQuestions: records.length,
+    passCount,
+    failCount,
     totalNeurons: Number(totalNeurons.toFixed(4)),
     records,
   };
@@ -161,20 +179,22 @@ async function main() {
     "",
     `- 実行日時: ${summary.generatedAt}`,
     `- 質問数: ${summary.totalQuestions}`,
+    `- 合格: ${passCount} / 不合格: ${failCount}`,
     `- 合計消費ニューロン（推計）: ${summary.totalNeurons.toFixed(2)} neurons`,
     "",
-    "| ID | 想定 | 結果status | 道具回数 | モデル回数 | neurons | ms | 備考 |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| ID | 想定 | 結果status | 判定 | 道具回数 | モデル回数 | neurons | ms | 備考 |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...records.map(
       (r) =>
-        `| ${r.id} | ${r.expect} | ${r.status} | ${r.toolCalls} | ${r.modelCalls} | ${r.neurons.toFixed(2)} | ${r.ms} | ${r.note} |`,
+        `| ${r.id} | ${r.expect} | ${r.status} | ${r.pass ? "PASS" : "FAIL"} | ${r.toolCalls} | ${r.modelCalls} | ${r.neurons.toFixed(2)} | ${r.ms} | ${r.note} |`,
     ),
     "",
     "## 各問の回答",
     "",
     ...records.flatMap((r) => [
-      `### ${r.id} (${r.expect} / status=${r.status})`,
+      `### ${r.id} (${r.expect} / status=${r.status} / ${r.pass ? "PASS" : "FAIL"})`,
       `- 質問: ${r.question}`,
+      `- 判定: ${r.reason}`,
       `- 回答: ${r.sentences.join(" ") || "（なし）"}`,
       `- リンク: ${r.links.map((l) => `${l.title} (${l.url})`).join(", ") || "（なし）"}`,
       "",
@@ -182,6 +202,15 @@ async function main() {
   ];
   writeFileSync(mdPath, mdLines.join("\n"), "utf8");
   console.info(`結果を書き出しました: ${jsonPath}, ${mdPath}`);
+  console.info(
+    `合格 ${passCount} / 不合格 ${failCount} / 合計ニューロン（推計） ${summary.totalNeurons.toFixed(2)}`,
+  );
+
+  if (failCount > 0) {
+    abortWithMessage(
+      `評価に失敗した質問が ${failCount} 件あります。本番の GUIDE_AI_ENABLED はオンにしないでください。`,
+    );
+  }
 }
 
 main().catch((err) => {
