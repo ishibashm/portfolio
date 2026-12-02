@@ -140,6 +140,11 @@ jobs:
           GUIDE_AI_DAILY_MAX_CALLS: ${{ vars.GUIDE_AI_DAILY_MAX_CALLS }}
           CLOUDFLARE_WORKERS_AI_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_AI_TOKEN }}
           CLOUDFLARE_WORKERS_AI_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_WORKERS_AI_ACCOUNT_ID }}
+          # 案内役の長期記憶と自由質問セッションの封印。
+          # 旗は vars、鍵は secrets。未設定なら書かない（既定オフのまま。ENV_FILE の値が残る）。
+          GUIDE_MEMORY_ENABLED: ${{ vars.GUIDE_MEMORY_ENABLED }}
+          GUIDE_MEMORY_KEY: ${{ secrets.GUIDE_MEMORY_KEY }}
+          GUIDE_SESSION_KEY: ${{ secrets.GUIDE_SESSION_KEY }}
           # 物件メールの設定も ENV_FILE を再入力せず個別に渡せるようにする。
           # 未設定なら ENV_FILE の値を残す。公開フラグは vars 優先、secrets も許容。
           # Gmail 用 OAuth はログイン用 GOOGLE_CLIENT_ID と分離する。
@@ -254,7 +259,8 @@ jobs:
             echo "GOOGLE_GENERATIVE_AI_API_KEY=$GOOGLE_GENERATIVE_AI_API_KEY" >> .env
           fi
           for name in GUIDE_AI_PROVIDER GUIDE_AI_ENABLED GUIDE_AI_DAILY_MAX_CALLS \
-                      CLOUDFLARE_WORKERS_AI_TOKEN CLOUDFLARE_WORKERS_AI_ACCOUNT_ID; do
+                      CLOUDFLARE_WORKERS_AI_TOKEN CLOUDFLARE_WORKERS_AI_ACCOUNT_ID \
+                      GUIDE_MEMORY_ENABLED GUIDE_MEMORY_KEY GUIDE_SESSION_KEY; do
             if [ -n "${!name}" ]; then
               printf '%s=%s\n' "$name" "${!name}" >> .env
             fi
