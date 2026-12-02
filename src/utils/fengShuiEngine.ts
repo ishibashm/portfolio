@@ -210,18 +210,32 @@ export type Sex = "male" | "female";
  * **男性は 2（坤）、女性は 8（艮）**に振り替える。
  */
 export function honmeiGua(year: number, sex: Sex): Gua {
+  return honmeiGuaSteps(year, sex).gua;
+}
+
+/**
+ * 本命卦を出す途中の数字。頁に「式と 1 例」を出すために、計算の途中を返す。
+ * 判定そのものは honmeiGua と同じ（honmeiGua はこれの gua を返すだけ）。
+ *
+ * - base: 式の左辺（例: 100 − 90 = 10 の 10）
+ * - remainder: base を 9 で割った余り（0 は 9 に読み替えたあと）
+ * - replaced: 余りが 5 で、振り替えた（男性 2・女性 8）
+ */
+export function honmeiGuaSteps(
+  year: number,
+  sex: Sex,
+): { base: number; remainder: number; replaced: boolean; gua: Gua } {
   const yy = year % 100;
   const century2000 = year >= 2000;
-
-  let n: number;
-  if (sex === "male") {
-    n = (((century2000 ? 99 - yy : 100 - yy) % 9) + 9) % 9;
-  } else {
-    n = (((century2000 ? yy + 6 : yy - 4) % 9) + 9) % 9;
-  }
+  const base =
+    sex === "male"
+      ? (century2000 ? 99 : 100) - yy
+      : yy + (century2000 ? 6 : -4);
+  let n = ((base % 9) + 9) % 9;
   if (n === 0) n = 9;
-  if (n === 5) return sex === "male" ? 2 : 8;
-  return n as Gua;
+  if (n === 5)
+    return { base, remainder: 5, replaced: true, gua: sex === "male" ? 2 : 8 };
+  return { base, remainder: n, replaced: false, gua: n as Gua };
 }
 
 export interface FengShuiDirection {
@@ -250,9 +264,8 @@ const ORDER: readonly CompassDirection[] = [
   "NW",
 ];
 
-/** その人にとっての 8 方位の見立て。 */
-export function readFengShui(year: number, sex: Sex): FengShuiReading {
-  const gua = honmeiGua(year, sex);
+/** 本命卦から、その卦の 8 方位の見立てを引く（年と性別は要らない）。 */
+export function readFengShuiByGua(gua: Gua): FengShuiReading {
   const table = YOUXING_TABLE[gua];
   return {
     gua,
@@ -268,6 +281,11 @@ export function readFengShui(year: number, sex: Sex): FengShuiReading {
       };
     }),
   };
+}
+
+/** その人にとっての 8 方位の見立て。 */
+export function readFengShui(year: number, sex: Sex): FengShuiReading {
+  return readFengShuiByGua(honmeiGua(year, sex));
 }
 
 /** 1 方位だけ引く。 */
