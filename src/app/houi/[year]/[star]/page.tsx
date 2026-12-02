@@ -18,7 +18,7 @@ import {
 } from "@/lib/kigakuContent";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
-import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/JsonLd";
+import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
 
@@ -73,6 +73,10 @@ function joinDirections(names: string[]): string {
   return names.join("・");
 }
 
+function yearStarDescription(year: number, name: string): string {
+  return `${year}年 ${name}の吉方位と凶方位を年盤・月盤で確認できます。五黄殺・暗剣殺・歳破・本命殺など避けたい方位と、1月から12月までの月別一覧を比較し、引越しや旅行の方位と時期を検討できます。`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -83,7 +87,7 @@ export async function generateMetadata({
   const { year, star } = parsed;
   const name = STAR_NAMES[star];
   const title = `${year}年 ${name}の吉方位・凶方位｜引越しの方位を月別に確認`;
-  const description = `${year}年 ${name}の吉方位と凶方位を年盤・月盤で確認できます。五黄殺・暗剣殺・歳破・本命殺など避けたい方位と、1月から12月までの月別一覧を比較し、引越しや旅行の方位と時期を検討できます。`;
+  const description = yearStarDescription(year, name);
 
   return {
     title: { absolute: title },
@@ -187,11 +191,15 @@ export default async function Page({
 
   return (
     <div className="min-h-screen bg-background text-ink font-sans">
-      <ArticleJsonLd
-        headline={heading}
-        description={`${year}年 ${name}の吉方位と凶方位（五黄殺・暗剣殺）を月別に確認できます。`}
+      {/*
+        Article ではなく WebPage で申告する。Google の Article は
+        ニュース・ブログ・スポーツ記事向けで、本命星ごとの吉凶の早見表は
+        記事ではない（schema.org の WebPage は「ウェブページ」一般の型）。
+      */}
+      <WebPageJsonLd
+        name={heading}
+        description={yearStarDescription(year, name)}
         path={path}
-        keywords={[`${year}年`, name, "吉方位", "凶方位", "九星気学", "引越し"]}
       />
       <BreadcrumbJsonLd
         items={[

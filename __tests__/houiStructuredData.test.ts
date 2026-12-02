@@ -49,3 +49,44 @@ describe("/houi と /houi/today の構造化データ", () => {
     expect(today).toMatch(/path: "\/houi\/today"/);
   });
 });
+
+const fengshui = readFileSync("src/app/houi/fengshui/page.tsx", "utf8");
+const tenchusatsu = readFileSync("src/app/houi/tenchusatsu/page.tsx", "utf8");
+
+describe("/houi/fengshui と /houi/tenchusatsu のパンくず", () => {
+  it("両方とも BreadcrumbList を出し、見た目の名も引越しの方位に揃える", () => {
+    expect(fengshui).toMatch(/<BreadcrumbJsonLd/);
+    expect(fengshui).toMatch(/path: "\/houi\/fengshui"/);
+    expect(fengshui).toMatch(/\{HOUI_BREADCRUMB_LABEL\}/);
+    expect(fengshui).toMatch(/aria-label="パンくず"/);
+    expect(tenchusatsu).toMatch(/<BreadcrumbJsonLd/);
+    expect(tenchusatsu).toMatch(/path: "\/houi\/tenchusatsu"/);
+    expect(tenchusatsu).toMatch(/\{HOUI_BREADCRUMB_LABEL\}/);
+    expect(tenchusatsu).toMatch(/aria-label="パンくず"/);
+  });
+});
+
+describe("/houi から道具への相互リンク", () => {
+  it("入口からプランナーと天中殺の道具へ辿れる", () => {
+    expect(houi).toMatch(/href="\/houi\/planner"/);
+    expect(houi).toMatch(/href="\/houi\/tenchusatsu"/);
+  });
+});
+
+describe("月ページと年別ページの構造化データの型", () => {
+  const month = readFileSync(
+    "src/app/houi/[year]/[star]/[month]/page.tsx",
+    "utf8",
+  );
+  const yearStar = readFileSync("src/app/houi/[year]/[star]/page.tsx", "utf8");
+  it("noindex の月ページは Article を出さず、BreadcrumbList は残す", () => {
+    expect(month).toMatch(/robots: \{ index: false, follow: true \}/);
+    expect(month).not.toMatch(/<ArticleJsonLd/);
+    expect(month).toMatch(/<BreadcrumbJsonLd/);
+  });
+  it("年別の早見表ページは Article ではなく WebPage を出し、BreadcrumbList は残す", () => {
+    expect(yearStar).not.toMatch(/<ArticleJsonLd/);
+    expect(yearStar).toMatch(/<WebPageJsonLd/);
+    expect(yearStar).toMatch(/<BreadcrumbJsonLd/);
+  });
+});

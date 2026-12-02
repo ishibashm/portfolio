@@ -1,11 +1,11 @@
 import { RelocationStepNavigator } from "@/components/houi/RelocationStepNavigator";
-import { currentYearInJapan } from "@/lib/kigakuContent";
+import { currentYearInJapan, HOUI_BREADCRUMB_LABEL } from "@/lib/kigakuContent";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 import { FengShuiLookup } from "@/components/houi/FengShuiLookup";
 import { AdBanner } from "@/components/ads/AdBanner";
-import { FaqJsonLd } from "@/components/JsonLd";
+import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { ActiveProfileBadge } from "@/components/profile/ActiveProfileBadge";
 import {
@@ -135,12 +135,18 @@ export default function Page() {
   return (
     <div className="wg-page min-h-screen p-4 font-sans md:p-8">
       <div className="mx-auto max-w-[1700px]">
+        <BreadcrumbJsonLd
+          items={[
+            { name: HOUI_BREADCRUMB_LABEL, path: "/houi" },
+            { name: "風水（八宅）", path: "/houi/fengshui" },
+          ]}
+        />
         <FaqJsonLd items={FAQ} />
         {/* 県ページに無くて指摘された（#802）ので、ここには最初から
-            付けておく。検索結果に階層が出る */}
-        <nav className="text-[11px] text-slate-500">
-          <Link href="/houi" className="underline hover:text-rose-600">
-            本命星と吉方位
+            付けておく。検索結果に階層が出る。見た目の名も JSON-LD と揃える。 */}
+        <nav aria-label="パンくず" className="text-[11px] text-slate-500">
+          <Link href="/houi" className="underline hover:text-theme-link">
+            {HOUI_BREADCRUMB_LABEL}
           </Link>
           <span className="mx-1">/</span>
           <span>風水（八宅）</span>
@@ -158,7 +164,7 @@ export default function Page() {
           {groupAuspicious(WEST_GROUP).join("・")}です。
         </p>
         <p className="mt-2 text-xs">
-          <a href="#fengshui-lookup" className="text-rose-600 underline">
+          <a href="#fengshui-lookup" className="text-theme-link underline">
             生まれ年と性別を入れて自動計算する
           </a>
         </p>
@@ -329,7 +335,7 @@ export default function Page() {
             <li>
               <Link
                 href="/houi"
-                className="font-semibold text-rose-600 underline hover:text-rose-700"
+                className="font-semibold text-theme-link underline"
               >
                 本命星と吉方位の早見表
               </Link>
@@ -340,7 +346,7 @@ export default function Page() {
             <li>
               <Link
                 href="/houi/area"
-                className="font-semibold text-rose-600 underline hover:text-rose-700"
+                className="font-semibold text-theme-link underline"
               >
                 吉方位にある街を調べる
               </Link>
@@ -351,7 +357,7 @@ export default function Page() {
             <li>
               <Link
                 href="/relocation/simulator"
-                className="font-semibold text-rose-600 underline hover:text-rose-700"
+                className="font-semibold text-theme-link underline"
               >
                 引越し先を試算する
               </Link>

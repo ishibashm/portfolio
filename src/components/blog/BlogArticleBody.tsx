@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
 import type { ReactNode } from "react";
 import { headingId } from "@/lib/blogToc";
+import { blogInlineWebp } from "@/lib/blogImage";
 
 /**
  * React の子から文字だけを集める。h2 のアンカー id の元。
@@ -170,18 +171,33 @@ const components: Components = {
     スライドは本文の途中にある。先に読むと、先頭の図（WebP）と帯域を
     取り合う。priority は付けない。lazy にすると先読みも止まる。
   */
-  img: ({ node, alt, ...props }) => {
+  img: ({ node, alt, src, ...props }) => {
     // node は DOM に載せない。載せると属性が [object Object] になる。
     // next/image の priority は先読みを足すので、スライドには使わない。
     void node;
-    return (
+    const webp = typeof src === "string" ? blogInlineWebp(src) : null;
+    const image = (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...props}
+        src={src}
         alt={alt ?? ""}
         loading="lazy"
+        width={webp ? 1800 : props.width}
+        height={webp ? 945 : props.height}
         className="h-auto max-w-full"
       />
+    );
+    if (!webp) return image;
+    return (
+      <picture>
+        <source
+          type="image/webp"
+          srcSet={`${webp.small} 900w, ${webp.full} 1800w`}
+          sizes="(max-width: 900px) 100vw, 1800px"
+        />
+        {image}
+      </picture>
     );
   },
 };
