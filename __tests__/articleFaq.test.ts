@@ -700,8 +700,13 @@ describe("本物の記事に題を渡す", () => {
       元から答え。題の問い（命式は60の4乗通りなのか）と同じ文にならない
       よう言い回しを変えた。題は「…検算する」で問いではないので +1
     */
-    expect(count(false)).toBe(68);
-    expect(count(true)).toBe(68);
+    /*
+      2026-12-02: 家族で吉方位が違うときの引っ越しの記事
+      （family-different-lucky-directions-moving、下書き draft: true）を
+      足して +1。本文の問い見出しが 2 組以上ある
+    */
+    expect(count(false)).toBe(69);
+    expect(count(true)).toBe(69);
   });
 
   it("題から作った問いは、記事の題そのもの（言い換えない）", () => {
