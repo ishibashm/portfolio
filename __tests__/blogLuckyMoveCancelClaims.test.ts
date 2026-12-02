@@ -6,6 +6,7 @@ import {
   BASE_STAY_DAYS,
   baseMovesAfter,
   longTravelStayNotice,
+  shortMigrationStayNotice,
 } from "@/lib/stayBase";
 
 /**
@@ -99,5 +100,37 @@ describe("旅行で75日以上のときの注意書きは、計算と食い違�
       "utf8",
     );
     expect(guide).toContain("「短期旅行」は何日いても拠点を動かしません");
+  });
+});
+
+describe("長期移住で75日未満の注意書きは、計算と食い違わない", () => {
+  it("長期移住で基準未満のときだけ出て、残り日数が計算と合う", () => {
+    for (const days of [0, 1, BASE_STAY_DAYS - 1]) {
+      const notice = shortMigrationStayNotice("MIGRATION", days);
+      expect(notice).not.toBeNull();
+      expect(baseMovesAfter("MIGRATION", days)).toBe(false);
+      expect(notice?.stayDays).toBe(days);
+      expect(notice?.remainingDays).toBe(BASE_STAY_DAYS - days);
+      expect(notice?.title).toBe("【拠点未確定アラート】");
+    }
+  });
+
+  it("基準以上の長期移住と、旅行では出ない", () => {
+    expect(shortMigrationStayNotice("MIGRATION", BASE_STAY_DAYS)).toBeNull();
+    expect(baseMovesAfter("MIGRATION", BASE_STAY_DAYS)).toBe(true);
+    expect(shortMigrationStayNotice("TRAVEL", 10)).toBeNull();
+  });
+
+  it("シミュレータの頁は注意書きを stayBase から使い、Markdown の ** を本文に残さない", () => {
+    const page = readFileSync(
+      join(process.cwd(), "src/app/relocation/simulator/page.tsx"),
+      "utf8",
+    );
+    expect(page).toContain("shortMigrationStayNotice(");
+    expect(page).toContain("<strong>");
+    expect(page).toContain("{BASE_STAY_DAYS}日以上");
+    // コメントを除いた本文に、太字の代わりの ** が残っていないこと
+    const code = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\*\*/);
   });
 });

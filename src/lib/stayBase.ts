@@ -40,3 +40,25 @@ export function longTravelStayNotice(
     body: `目的が「短期旅行」で、滞在が${stayDays}日（${BASE_STAY_DAYS}日以上）になっています。旅行として扱っているので、この計算では拠点を動かしていません。次の移動も元の拠点から測ります。${BASE_STAY_DAYS}日以上暮らす予定なら、目的を「長期移住」にして入れ直してください。なお、拠点が移る日数は流派により45・60・75・90日と説が分かれ、この画面は${BASE_STAY_DAYS}日で計算します。`,
   };
 }
+
+/**
+ * 目的が「長期移住」なのに、滞在が {@link BASE_STAY_DAYS} 日に満たない
+ * ステップへの注意書き。
+ *
+ * 計算（{@link baseMovesAfter}）は、この条件では拠点を動かさない。
+ * 文は「この地に移転しません」と、起点にするにはあと何日要るかを言う。
+ * 表示側は日数を <strong> で囲む（Markdown の ** はここでは効かない）。
+ *
+ * 条件は baseMovesAfter と対で、長期移住かつ基準未満のときだけ返す。
+ */
+export function shortMigrationStayNotice(
+  purpose: string,
+  stayDays: number,
+): { title: string; stayDays: number; remainingDays: number } | null {
+  if (purpose !== "MIGRATION" || stayDays >= BASE_STAY_DAYS) return null;
+  return {
+    title: "【拠点未確定アラート】",
+    stayDays,
+    remainingDays: BASE_STAY_DAYS - stayDays,
+  };
+}

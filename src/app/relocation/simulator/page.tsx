@@ -55,7 +55,12 @@ import {
 import { SimulatorStart } from "@/components/relocation/SimulatorStart";
 import { PlaceInput } from "@/components/relocation/PlaceInput";
 import { resolvePlaceName } from "@/lib/placeLabel";
-import { baseMovesAfter, longTravelStayNotice } from "@/lib/stayBase";
+import {
+  BASE_STAY_DAYS,
+  baseMovesAfter,
+  longTravelStayNotice,
+  shortMigrationStayNotice,
+} from "@/lib/stayBase";
 import { ratingForStatus } from "@/lib/verdictRating";
 import { stepDayTier } from "@/lib/stepTier";
 import { TIER_LABELS, TIER_ORDER, type DayTier } from "@/utils/auspiciousDays";
@@ -3151,17 +3156,24 @@ export default function RelocationSimulatorPage() {
                             </div>
                           );
                         }
-                        if (step.purpose === "MIGRATION" && stayDays < 75) {
+                        const migrationNotice = shortMigrationStayNotice(
+                          step.purpose,
+                          stayDays,
+                        );
+                        if (migrationNotice) {
                           return (
                             <div className="p-3.5 rounded-xl border border-amber-500/30 dark:border-theme-border bg-amber-500/10 dark:bg-theme-gold-soft text-amber-300 dark:text-theme-gold text-xs flex gap-2 shadow-inner">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <div className="leading-relaxed">
                                 <strong className="block font-bold mb-1">
-                                  【拠点未確定アラート】
+                                  {migrationNotice.title}
                                 </strong>
-                                目的が「長期移住」ですが、滞在が **{stayDays}
-                                日**（75日未満）のため、太極（拠点）がこの地に移転しません。ここを次の出発地とするには、あと
-                                **{75 - stayDays}日**
+                                目的が「長期移住」ですが、滞在が{" "}
+                                <strong>{migrationNotice.stayDays}日</strong>
+                                {`（${BASE_STAY_DAYS}日未満）のため、太極（拠点）がこの地に移転しません。ここを次の出発地とするには、あと `}
+                                <strong>
+                                  {migrationNotice.remainingDays}日
+                                </strong>
                                 滞在を延ばす必要があります。
                               </div>
                             </div>
@@ -3219,8 +3231,8 @@ export default function RelocationSimulatorPage() {
                               <strong className="block font-bold mb-1">
                                 【吉方位迂回ルート提案 (仮吉方)】
                               </strong>
-                              目的地への直接の移動は凶方位です。以下の候補地に
-                              **75日以上**
+                              目的地への直接の移動は凶方位です。以下の候補地に{" "}
+                              <strong>{BASE_STAY_DAYS}日以上</strong>{" "}
                               滞在（仮吉方）してから移動することで、凶作用を回避できます。
                             </div>
                           </div>
