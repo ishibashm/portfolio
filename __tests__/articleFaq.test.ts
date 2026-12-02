@@ -705,8 +705,15 @@ describe("本物の記事に題を渡す", () => {
       （family-different-lucky-directions-moving、下書き draft: true）を
       足して +1。本文の問い見出しが 2 組以上ある
     */
-    expect(count(false)).toBe(69);
-    expect(count(true)).toBe(69);
+    /*
+      2026-12-02: 命式の五行が欠けるとはの記事（missing-elements-and-counting-
+      rules）の見出し「「ない」と言う前に、数えた範囲を確認する」「個数、強さ、
+      能力は同じ数値ではない」を問いにして 0 → 2 組。どちらも直下の段落が
+      元から答え（五行が見当たらないことと能力がないことは別／欄を数える作業と
+      強弱を評価する作業は別）。題は「…分ける」で問いではないので +1
+    */
+    expect(count(false)).toBe(70);
+    expect(count(true)).toBe(70);
   });
 
   it("題から作った問いは、記事の題そのもの（言い換えない）", () => {
