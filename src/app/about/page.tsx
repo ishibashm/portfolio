@@ -206,17 +206,14 @@ export default function AboutPage() {
             運営者
           </h2>
           <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-ink">
-            運営は{SITE_AUTHOR.name}（{SITE_AUTHOR.alternateName[0]}
-            ）です。このサイトのページ、九星気学の方位と暦の計算、住まいの統計の整理を手がけています。資格や肩書は掲げていません。判定は伝統的な考え方にもとづく参考情報です。
+            {`運営は${SITE_AUTHOR.name}です。このサイトのページ、九星気学の方位と暦の計算、住まいの統計の整理を手がけています。判定は伝統的な考え方にもとづく参考情報です。`}
           </p>
           <dl className="mt-4 text-sm text-ink space-y-2">
             <div className="flex gap-3">
               <dt className="font-bold text-xs text-ink-muted w-24 shrink-0 pt-0.5">
                 運営
               </dt>
-              <dd>
-                {SITE_AUTHOR.name}（{SITE_AUTHOR.alternateName[0]}）
-              </dd>
+              <dd>{SITE_AUTHOR.name}</dd>
             </div>
             <div className="flex gap-3">
               <dt className="font-bold text-xs text-ink-muted w-24 shrink-0 pt-0.5">

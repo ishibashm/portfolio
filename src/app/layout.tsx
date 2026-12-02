@@ -184,13 +184,14 @@ const jsonLdSchema = {
       sameAs: [...SITE_SAME_AS],
     },
     {
-      "@type": "Person",
+      "@type": "Organization",
       "@id": SITE_AUTHOR_ID,
       name: SITE_AUTHOR.name,
-      alternateName: [...SITE_AUTHOR.alternateName],
       url: SITE_AUTHOR.url,
       sameAs: [...SITE_AUTHOR.sameAs],
-      worksFor: { "@id": "https://cloud-palette.com/#organization" },
+      parentOrganization: {
+        "@id": "https://cloud-palette.com/#organization",
+      },
       knowsAbout: [...SITE_AUTHOR.knowsAbout],
     },
     {

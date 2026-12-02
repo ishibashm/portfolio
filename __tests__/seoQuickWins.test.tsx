@@ -68,9 +68,8 @@ describe("ホームの起点は / を動的にしない", () => {
 });
 
 describe("運営者", () => {
-  it("Person は既にあるチャンネルだけを指す", () => {
-    expect(SITE_AUTHOR.name).toBe("石橋 真");
-    expect(SITE_AUTHOR.alternateName).toContain("Makoto Ishibashi");
+  it("編集部は既にあるチャンネルだけを指す", () => {
+    expect(SITE_AUTHOR.name).toBe("Cloud Palette 編集部");
     expect(SITE_AUTHOR.sameAs).toEqual([
       "https://www.youtube.com/@houi-sumai-techo",
       "https://www.youtube.com/@penthouse-focus",
@@ -79,14 +78,15 @@ describe("運営者", () => {
     ]);
     expect(SITE_AUTHOR.knowsAbout).toEqual(["九星気学", "方位", "暦", "Web"]);
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layout).toContain('"@type": "Person"');
+    expect(layout).toContain('"@type": "Organization"');
+    expect(layout).not.toContain('"@type": "Person"');
     expect(layout).toContain("SITE_AUTHOR_ID");
     const about = readFileSync("src/app/about/page.tsx", "utf8");
     expect(about).toContain("SITE_AUTHOR.name");
-    expect(about).not.toMatch(/資格者|鑑定士|監修/);
+    expect(about).not.toMatch(/石橋|Ishibashi|資格者|鑑定士|監修/);
   });
 
-  it("記事の author は Person を指し、バイラインを出す", () => {
+  it("記事の author は編集部を指し、バイラインを出す", () => {
     const html = renderToStaticMarkup(
       <ArticleJsonLd
         type="BlogPosting"

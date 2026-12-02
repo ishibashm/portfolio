@@ -2,14 +2,13 @@ import { YOUTUBE_CHANNELS } from "@/lib/siteChannels";
 import { SITE_URL } from "@/lib/siteUrl";
 
 /**
- * 運営者。/about に書いてある事実と、すでにサイトが指している
- * YouTube・X だけ。資格や経歴は足さない。
+ * 記事の著者。個人名は出さない。すでにサイトが指している
+ * YouTube・X だけを sameAs にする。
  */
 export const SITE_AUTHOR_ID = `${SITE_URL}/#author`;
 
 export const SITE_AUTHOR = {
-  name: "石橋 真",
-  alternateName: ["Makoto Ishibashi", "M. Ishibashi"],
+  name: "Cloud Palette 編集部",
   url: `${SITE_URL}/about`,
   sameAs: [
     ...YOUTUBE_CHANNELS.map((channel) => channel.url),
