@@ -20,6 +20,7 @@ import { AdBanner } from "@/components/ads/AdBanner";
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { OperatorByline } from "@/components/OperatorByline";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
 
 /**
@@ -219,6 +220,7 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {heading}
         </h1>
+        <OperatorByline className="mt-3 block text-sm text-ink-muted" />
 
         <p
           data-testid="houi-answer"

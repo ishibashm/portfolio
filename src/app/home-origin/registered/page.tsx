@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { HomeMain } from "@/components/home/HomeMain";
+import { homeMetadata } from "@/lib/homePage";
+import { resolveOrigin } from "@/lib/todayWeather/origin";
+import { getRegisteredProfile } from "@/lib/todayWeather/registeredOrigin";
+
+/**
+ * ログイン済みのホーム。登録地・生年月日と、あれば `?from=` の都市を読む。
+ * 匿名のホームと匿名の都市切り替えは静的なままにする。
+ */
+export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Metadata {
+  return {
+    ...homeMetadata(),
+    robots: { index: false, follow: true },
+  };
+}
+
+export default async function RegisteredHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
+  const { from: rawFrom } = await searchParams;
+  const from = Array.isArray(rawFrom) ? rawFrom[0] : rawFrom;
+  const profile = await getRegisteredProfile();
+  const registered = profile?.origin ?? null;
+  return (
+    <HomeMain
+      origin={resolveOrigin(from, registered)}
+      registered={registered}
+      birthDate={profile?.birthDate}
+    />
+  );
+}

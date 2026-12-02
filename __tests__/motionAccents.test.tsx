@@ -95,7 +95,10 @@ describe("羅盤の針と線画", () => {
   });
 
   it("h1 には動きを付けない（線画は h1 の外の飾り）", () => {
-    for (const f of ["src/app/page.tsx", "src/app/houi/page.tsx"]) {
+    for (const f of [
+      "src/components/home/HomeMain.tsx",
+      "src/app/houi/page.tsx",
+    ]) {
       const src = readFileSync(f, "utf8");
       expect(src).not.toMatch(/<h1[^>]*motion-/);
       expect(src).toMatch(/<CompassDial[\s\S]*?pointer-events-none absolute/);

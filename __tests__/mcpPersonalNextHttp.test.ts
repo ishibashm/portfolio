@@ -63,6 +63,11 @@ describe.each([false, true])(
       const root = process.cwd();
       for (const path of [
         "src/middleware.ts",
+        // ホームの起点振り分け。middleware が読むので、孤立した Next にも揃える。
+        "src/lib/homeOriginRewrite.ts",
+        "src/lib/todayWeather/origin.ts",
+        "src/lib/todayWeather/mapProjection.ts",
+        "src/lib/todayWeather/prefectures.ts",
         "src/lib/houiCanonicalPath.ts",
         "src/lib/apiGuard.ts",
         "src/lib/gonePaths.ts",

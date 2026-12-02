@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { SITE_AUTHOR } from "@/lib/siteAuthor";
 import { SITE_NAME, SITE_DESCRIPTION, CORE_ROUTES } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { YouTubeChannelLinks } from "@/components/YouTubeChannelLinks";
@@ -204,12 +205,33 @@ export default function AboutPage() {
           <h2 className="text-lg font-bold font-serif border-b border-theme-border pb-2">
             運営者
           </h2>
+          <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-ink">
+            運営は{SITE_AUTHOR.name}（{SITE_AUTHOR.alternateName[0]}
+            ）です。このサイトのページ、九星気学の方位と暦の計算、住まいの統計の整理を手がけています。資格や肩書は掲げていません。判定は伝統的な考え方にもとづく参考情報です。
+          </p>
           <dl className="mt-4 text-sm text-ink space-y-2">
             <div className="flex gap-3">
               <dt className="font-bold text-xs text-ink-muted w-24 shrink-0 pt-0.5">
                 運営
               </dt>
-              <dd>M. Ishibashi</dd>
+              <dd>
+                {SITE_AUTHOR.name}（{SITE_AUTHOR.alternateName[0]}）
+              </dd>
+            </div>
+            <div className="flex gap-3">
+              <dt className="font-bold text-xs text-ink-muted w-24 shrink-0 pt-0.5">
+                X
+              </dt>
+              <dd>
+                <a
+                  href="https://x.com/cloud8wq"
+                  className="font-semibold hover:text-accent underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  @cloud8wq
+                </a>
+              </dd>
             </div>
             <div className="flex gap-3">
               <dt className="font-bold text-xs text-ink-muted w-24 shrink-0 pt-0.5">
