@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuideCharacter from "@/components/guide/GuideCharacter";
-import { FaqJsonLd } from "@/components/JsonLd";
+import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
+import { HOUI_BREADCRUMB_LABEL } from "@/lib/kigakuContent";
 import { TenchusatsuChecker } from "@/components/houi/TenchusatsuChecker";
 import { tenchusatsuTimeline } from "@/lib/tenchusatsuTimeline";
 import { JUNISHI, TENCHUSATSU_GROUPS } from "@/utils/tenchusatsuCore";
@@ -41,11 +42,21 @@ export default function TenchusatsuPage() {
   return (
     <main className="wg-page min-h-screen px-4 py-10">
       <div className="mx-auto max-w-4xl space-y-8">
+        <BreadcrumbJsonLd
+          items={[
+            { name: HOUI_BREADCRUMB_LABEL, path: "/houi" },
+            { name: "天中殺", path: "/houi/tenchusatsu" },
+          ]}
+        />
         <FaqJsonLd items={FAQ} />
         <header>
-          <Link href="/houi" className="text-sm text-theme-link underline">
-            方位と引越し
-          </Link>
+          <nav aria-label="パンくず" className="text-sm">
+            <Link href="/houi" className="text-theme-link underline">
+              {HOUI_BREADCRUMB_LABEL}
+            </Link>
+            <span className="mx-1">/</span>
+            <span>天中殺</span>
+          </nav>
           <h1 className="mt-3 text-2xl font-bold">
             天中殺の引越し・生年月日から時期を確認
           </h1>

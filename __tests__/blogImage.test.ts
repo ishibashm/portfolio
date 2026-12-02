@@ -6,6 +6,7 @@ import {
   DEFAULT_SOCIAL_IMAGE,
   blogHeroWebp,
   blogImagePath,
+  blogInlineWebp,
 } from "@/lib/blogImage";
 
 /**
@@ -96,5 +97,46 @@ describe("記事の図の WebP", () => {
       full: `/blog/${slug}.webp`,
       small: `/blog/${slug}-900.webp`,
     });
+  });
+});
+
+describe("本文中の図の WebP", () => {
+  it("/blog/<name>.png で、1800 と 900 の WebP が揃っているときだけ返す", () => {
+    expect(
+      blogInlineWebp("/blog/moving-during-tenchusatsu-slide-1.png"),
+    ).toEqual({
+      full: "/blog/moving-during-tenchusatsu-slide-1.webp",
+      small: "/blog/moving-during-tenchusatsu-slide-1-900.webp",
+    });
+  });
+
+  it("パスが不正、または WebP が無い図は null（PNG の img だけを出す）", () => {
+    expect(blogInlineWebp("/blog/no-such-slide.png")).toBeNull();
+    expect(
+      blogInlineWebp("/blog/moving-during-tenchusatsu-slide-1.webp"),
+    ).toBeNull();
+    expect(blogInlineWebp("moving-during-tenchusatsu-slide-1.png")).toBeNull();
+    expect(
+      blogInlineWebp("/other/moving-during-tenchusatsu-slide-1.png"),
+    ).toBeNull();
+  });
+
+  it("天中殺の引越し記事のスライド 5 枚は、寸法の正しい WebP が揃っている", async () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      const slug = `moving-during-tenchusatsu-slide-${n}`;
+      expect(blogInlineWebp(`/blog/${slug}.png`), slug).not.toBeNull();
+      const full = await sharp(path.join(DIR, `${slug}.webp`)).metadata();
+      const small = await sharp(path.join(DIR, `${slug}-900.webp`)).metadata();
+      expect([full.format, full.width, full.height]).toEqual([
+        "webp",
+        1800,
+        945,
+      ]);
+      expect([small.format, small.width, small.height]).toEqual([
+        "webp",
+        900,
+        473,
+      ]);
+    }
   });
 });

@@ -21,10 +21,13 @@
  *
  *   node scripts/build_blog_webp.mjs
  *   ONLY=<slug>[,<slug>] node scripts/build_blog_webp.mjs
+ *   SLIDES=1 node scripts/build_blog_webp.mjs
+ *   ONLY=moving-during-tenchusatsu-slide-1 node scripts/build_blog_webp.mjs
  *
  * **リポジトリに入れる**（scripts/build_blog_images.mjs と同じ方針）。
  * 記事の図を作り直したら、このスクリプトも回す。
- * 本文中のスライド（<slug>-slide-N.png）は対象外。
+ * 本文中のスライド（<slug>-slide-N.png）は既定では対象外。SLIDES=1 か、
+ * ONLY にスライドのファイル名（拡張子なし）を書いたときだけ作る。
  */
 import { readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -36,9 +39,16 @@ const SMALL_QUALITY = 82;
 
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
 
+const includeSlides = process.env.SLIDES === "1";
 const files = (await readdir(DIR))
-  .filter((f) => /^[a-z0-9-]+\.png$/.test(f) && !/-slide-\d+\.png$/.test(f))
-  .filter((f) => !only || only.has(f.replace(/\.png$/, "")))
+  .filter((f) => /^[a-z0-9-]+\.png$/.test(f))
+  .filter((f) => {
+    const slug = f.replace(/\.png$/, "");
+    const isSlide = /-slide-\d+\.png$/.test(f);
+    if (only) return only.has(slug);
+    if (isSlide) return includeSlides;
+    return true;
+  })
   .sort();
 
 let pngTotal = 0;

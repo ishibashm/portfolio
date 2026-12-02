@@ -83,7 +83,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
             出発地と目的地を入れて、行き先が今使えるかを確かめるときは
             <Link
               href="/relocation/dashboard"
-              className="text-rose-600 underline"
+              className="text-theme-link underline"
             >
               出発地と目的地で方位を確かめる画面
             </Link>
@@ -93,7 +93,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
             表示対象：<time dateTime={data.date}>{data.date}</time>
             （日本時間）
           </p>
-          <Link href="/houi" className="inline-block text-rose-600 underline">
+          <Link href="/houi" className="inline-block text-theme-link underline">
             本命星が分からない方はこちら
           </Link>
         </header>
@@ -106,7 +106,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
           </h2>
           <p className="text-sm leading-relaxed">
             十二支の時間帯ごとに、全員に避けたい方位と、本命星ごとの吉方位を並べました。本命星が分からない方は
-            <Link href="/houi" className="text-rose-600 underline">
+            <Link href="/houi" className="text-theme-link underline">
               本命星の早見
             </Link>
             で確かめてください。日盤の凶は時盤の吉より優先するため、吉の欄には日盤で凶の方位を入れていません。
@@ -185,7 +185,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
           </p>
           {data.stars.map((star) => (
             <details key={star.star} name="honmei" className="wg-card p-4">
-              <summary className="cursor-pointer font-bold text-rose-700">
+              <summary className="cursor-pointer font-bold">
                 {star.name}
               </summary>
               <div className="mt-4 space-y-4 text-sm">
@@ -249,7 +249,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
                   吉・凶に挙げていない方位は平です。時盤は既存の時計と同じ簡易算出です。場所に合わせた時間帯は
                   <Link
                     href="/relocation/dashboard"
-                    className="text-rose-600 underline"
+                    className="text-theme-link underline"
                   >
                     方位と時刻の画面
                   </Link>
@@ -286,7 +286,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
                           <th scope="row" className="p-2">
                             <Link
                               href={`/houi/${year}/${star.star}/${row.month}`}
-                              className="text-rose-600 underline"
+                              className="text-theme-link underline"
                             >
                               {row.month}月
                             </Link>
@@ -313,7 +313,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
         </section>
         <p className="text-sm text-slate-600">
           引越しなど長期の移動は、年盤・月盤も合わせて
-          <Link href="/houi/planner" className="text-rose-600 underline">
+          <Link href="/houi/planner" className="text-theme-link underline">
             吉方位取りプランナー
           </Link>
           で確認できます。
@@ -322,7 +322,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
           日盤と時間帯の表の関係、刻の境目が地域でずれる理由は
           <Link
             href="/blog/todays-lucky-direction-by-hour"
-            className="text-rose-600 underline"
+            className="text-theme-link underline"
           >
             今日の吉方位と時間帯はどう読むか
           </Link>
@@ -331,7 +331,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
         <AiExportBox markdown={markdown} />
         <nav
           aria-label="日取りと共有"
-          className="wg-card flex flex-wrap gap-4 p-5 text-sm text-rose-700 underline"
+          className="wg-card flex flex-wrap gap-4 p-5 text-sm text-theme-link underline"
         >
           <Link href="/houi/planner">吉方位取りを計画する</Link>
           <Link href="/calendar">カレンダーで日取りを見る</Link>

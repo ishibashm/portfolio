@@ -360,9 +360,12 @@ export default function Page() {
           </ol>
         </section>
 
-        <p className="mt-4">
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
           <Link href="/houi/today" className="text-accent underline">
             今の時間・今日の吉方位を見る
+          </Link>
+          <Link href="/houi/planner" className="text-accent underline">
+            これから行ける吉方位の日と行き先を見る
           </Link>
         </p>
         <HonmeiStarLinks year={year} />
@@ -613,6 +616,12 @@ export default function Page() {
               <dt className="font-bold inline">天中殺　</dt>
               <dd className="inline">
                 生年月日ごとに決まる期間。本命星では決まらないため、この早見表には含まれません。
+                <Link
+                  href="/houi/tenchusatsu"
+                  className="ml-1 underline hover:text-accent"
+                >
+                  生年月日から天中殺の時期を調べる
+                </Link>
                 <Link
                   href="/blog/moving-during-tenchusatsu"
                   className="ml-1 underline hover:text-accent"

@@ -58,3 +58,18 @@ export function blogHeroWebp(slug: string): BlogHeroWebp | null {
   if (!existsSync(full) || !existsSync(small)) return null;
   return { full: `/blog/${slug}.webp`, small: `/blog/${slug}-900.webp` };
 }
+
+/**
+ * 本文中の図（とくに `<slug>-slide-N.png`）用の WebP。
+ *
+ * 代表画像（`blogHeroWebp`）と同じく、1800 幅の可逆と 900 幅の非可逆が
+ * 両方あるときだけ返す。無ければ本文は今までどおり PNG の `<img>` だけ。
+ * og:image には使わない。
+ *
+ * **サーバー側でのみ呼ぶ。**
+ */
+export function blogInlineWebp(src: string): BlogHeroWebp | null {
+  const match = /^\/blog\/([a-z0-9-]+)\.png$/.exec(src);
+  if (!match) return null;
+  return blogHeroWebp(match[1]);
+}

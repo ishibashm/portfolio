@@ -72,6 +72,26 @@ function parse(params: { year: string; star: string; month: string }) {
   return { year, star, month };
 }
 
+function monthPageTitle(year: number, month: number, name: string): string {
+  return `${year}年${month}月 ${name}の吉方位・凶方位｜月盤と節入りを確認`;
+}
+
+function monthPageDescription(
+  year: number,
+  month: number,
+  name: string,
+  start: Date,
+  end: Date,
+  good: readonly string[],
+): string {
+  const span = `${year}年${month}月（${formatDate(start)}〜${formatDate(end)}）`;
+  const head =
+    good.length > 0
+      ? `${span}、${name}の吉方位は${good.join("・")}です。`
+      : `${span}、${name}の月盤の吉方位はありません。`;
+  return `${head}五黄殺・暗剣殺・月破も確認。節入りで切り替わる対象期間と月盤で、引越しの方位を検討できます。`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -84,11 +104,8 @@ export async function generateMetadata({
   const { verdicts, start, end } = getMonthDirections(year, month, star);
   const good = verdicts.filter((v) => v.kind === "good").map((v) => v.jp);
 
-  const title = `${year}年${month}月 ${name}の吉方位・凶方位｜月盤と節入りを確認`;
-  const description =
-    good.length > 0
-      ? `${year}年${month}月（${formatDate(start)}〜${formatDate(end)}）、${name}の吉方位は${good.join("・")}です。五黄殺・暗剣殺・月破も確認。節入りで切り替わる対象期間と月盤で、引越しの方位を検討できます。`
-      : `${year}年${month}月（${formatDate(start)}〜${formatDate(end)}）、${name}の月盤の吉方位はありません。五黄殺・暗剣殺・月破も確認。節入りで切り替わる対象期間と月盤で、引越しの方位を検討できます。`;
+  const title = monthPageTitle(year, month, name);
+  const description = monthPageDescription(year, month, name, start, end, good);
 
   return {
     title,
@@ -142,8 +159,15 @@ export default async function Page({
   return (
     <div className="min-h-screen bg-background text-ink font-sans">
       <ArticleJsonLd
-        headline={`${year}年${month}月 ${name}の吉方位・凶方位｜月盤と節入りを確認`}
-        description={`${formatDate(start)}から${formatDate(end)}までの月盤における${name}の吉方位、五黄殺・暗剣殺・月破の位置。`}
+        headline={monthPageTitle(year, month, name)}
+        description={monthPageDescription(
+          year,
+          month,
+          name,
+          start,
+          end,
+          good.map((v) => v.jp),
+        )}
         path={path}
         keywords={[`${year}年${month}月`, name, "吉方位", "月盤", "引越し"]}
       />

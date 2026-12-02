@@ -49,3 +49,26 @@ describe("/houi と /houi/today の構造化データ", () => {
     expect(today).toMatch(/path: "\/houi\/today"/);
   });
 });
+
+const fengshui = readFileSync("src/app/houi/fengshui/page.tsx", "utf8");
+const tenchusatsu = readFileSync("src/app/houi/tenchusatsu/page.tsx", "utf8");
+
+describe("/houi/fengshui と /houi/tenchusatsu のパンくず", () => {
+  it("両方とも BreadcrumbList を出し、見た目の名も引越しの方位に揃える", () => {
+    expect(fengshui).toMatch(/<BreadcrumbJsonLd/);
+    expect(fengshui).toMatch(/path: "\/houi\/fengshui"/);
+    expect(fengshui).toMatch(/\{HOUI_BREADCRUMB_LABEL\}/);
+    expect(fengshui).toMatch(/aria-label="パンくず"/);
+    expect(tenchusatsu).toMatch(/<BreadcrumbJsonLd/);
+    expect(tenchusatsu).toMatch(/path: "\/houi\/tenchusatsu"/);
+    expect(tenchusatsu).toMatch(/\{HOUI_BREADCRUMB_LABEL\}/);
+    expect(tenchusatsu).toMatch(/aria-label="パンくず"/);
+  });
+});
+
+describe("/houi から道具への相互リンク", () => {
+  it("入口からプランナーと天中殺の道具へ辿れる", () => {
+    expect(houi).toMatch(/href="\/houi\/planner"/);
+    expect(houi).toMatch(/href="\/houi\/tenchusatsu"/);
+  });
+});
