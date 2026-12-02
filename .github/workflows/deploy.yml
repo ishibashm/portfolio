@@ -24,6 +24,26 @@ on:
   # 何かをコミットしなければならない。急いで戻したい場面で余計な手間になる。
   workflow_dispatch:
 
+# ## 本番へ出すデプロイは 1 本ずつ、到着順に流す
+#
+# 2026-12-02 に #1951 と #1952 を続けてマージしたとき、2 本のデプロイが並行して
+# 走り、古い #1951 のほうが 12:52 JST に後から終わって、#1952 を含まない版で
+# 本番を上書きした（13:03 に最新コミットで出し直して直した）。
+#
+# group を固定して直列にする。**cancel-in-progress は false。**
+# true にすると、後から来た push が走行中のデプロイを途中で止める。止まる場所が
+# `gcloud run deploy` の最中だと、新しいリビジョンだけ作られてトラフィックが
+# 移らない、イメージは push 済みで Cloud Run は古いまま、といった中途半端な
+# 状態が残りうる。待たせるだけなら、遅れるのは数分で済む。
+#
+# GitHub の仕様で、待機できるのは 1 本だけ。走行中に 2 本以上が来ると、間の
+# 古い待機は cancelled になり、最新だけが残る。それで足りる（最新が全部を含む）。
+# 待たされた実行が走り出すときは、下の guard ジョブが「まだ最新か」を確かめる。
+# 手動の workflow_dispatch も同じ group に入るので、push と手動が並行しない。
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 env:
   PROJECT_ID: ${{ vars.GCP_PROJECT_ID || 'blog-471319' }}
   # 既定は本番と同じ asia-northeast1。以前は us-central1 で、変数
@@ -39,7 +59,30 @@ env:
   IMAGE_NAME: ${{ vars.GCP_IMAGE_NAME || 'portfolio-app' }}
 
 jobs:
+  # 待たされて走り出した実行が、master の先端より古くないかを見る。
+  # 古ければ deploy ジョブごと飛ばす（ビルドも本番への書き込みもしない）。
+  # 判定の中身と、飛ばしてはいけない場合は scripts/deploy_stale_check.sh を見る。
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: "read"
+    outputs:
+      stale: ${{ steps.check.outputs.stale }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+      - name: Check this commit is not behind master
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/deploy_stale_check.sh
+
   deploy:
+    needs: guard
+    if: needs.guard.outputs.stale != 'true'
     runs-on: ubuntu-latest
 
     permissions:
@@ -460,7 +503,18 @@ jobs:
       # prints every value into the Actions log. This repository is public, so
       # gcloud is invoked directly instead. Actions logs the raw script, not the
       # expanded shell variable, so $ENV_VARS_FLAG keeps the values out of it.
+      # ビルドに数分かかる間に、新しいコミットが master に入っていることがある。
+      # 本番へ書く直前にもう一度見て、古ければここで止める（ビルドしたイメージは
+      # 捨てる。Cloud Run には何も書かない）。後続の deploy と smoke test だけを
+      # この結果で飛ばす。手動実行は stale にならない。
+      - name: Re-check this commit is still the latest before touching production
+        id: recheck
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/deploy_stale_check.sh
+
       - name: Deploy to Cloud Run (Free Tier Optimized)
+        if: steps.recheck.outputs.stale != 'true'
         run: |-
           ENV_VARS_FLAG="$(python3 scripts/env_to_gcloud_flag.py env.json)"
           # 秘密の値は Secret Manager から参照する（scripts/secret_manager_map.json）。
@@ -591,6 +645,7 @@ jobs:
       #   gcloud run revisions list --service=portfolio-app --region=asia-northeast1
       # で分かる。
       - name: Smoke test the deployed revision
+        if: steps.recheck.outputs.stale != 'true'
         run: |-
           FAIL=0
           echo "## デプロイ直後の確認（$SERVICE_URL）" | tee -a "$GITHUB_STEP_SUMMARY"
