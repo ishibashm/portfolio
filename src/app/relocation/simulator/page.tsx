@@ -55,7 +55,7 @@ import {
 import { SimulatorStart } from "@/components/relocation/SimulatorStart";
 import { PlaceInput } from "@/components/relocation/PlaceInput";
 import { resolvePlaceName } from "@/lib/placeLabel";
-import { baseMovesAfter } from "@/lib/stayBase";
+import { baseMovesAfter, longTravelStayNotice } from "@/lib/stayBase";
 import { ratingForStatus } from "@/lib/verdictRating";
 import { stepDayTier } from "@/lib/stepTier";
 import { TIER_LABELS, TIER_ORDER, type DayTier } from "@/utils/auspiciousDays";
@@ -3134,18 +3134,19 @@ export default function RelocationSimulatorPage() {
                             (1000 * 60 * 60 * 24),
                         );
 
-                        if (step.purpose === "TRAVEL" && stayDays >= 75) {
+                        const travelNotice = longTravelStayNotice(
+                          step.purpose,
+                          stayDays,
+                        );
+                        if (travelNotice) {
                           return (
-                            <div className="p-3.5 rounded-xl border border-red-500/30 dark:border-theme-border bg-red-500/10 dark:bg-theme-bad-soft text-red-300 dark:text-theme-bad text-xs flex gap-2 shadow-inner">
+                            <div className="p-3.5 rounded-xl border border-theme-border bg-theme-subtle text-ink-muted text-xs flex gap-2 shadow-inner">
                               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                               <div className="leading-relaxed">
                                 <strong className="block font-bold mb-1">
-                                  【天中殺/拠点定着警告】
+                                  {travelNotice.title}
                                 </strong>
-                                目的が「短期旅行」ですが、滞在期間が **
-                                {stayDays}
-                                日**（75日以上）となっています。気学のルール上、ここに拠点が強制定住してしまいます。帰宅や次の出発を
-                                **74日以内** に早めることを推奨します。
+                                {travelNotice.body}
                               </div>
                             </div>
                           );
