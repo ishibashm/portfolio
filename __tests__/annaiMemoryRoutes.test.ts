@@ -207,6 +207,8 @@ describe("annaiMemoryRoutes (/annai/memory/save, /delete, /export)", () => {
         prefName: "東京都",
         topics: ["kippou"],
         slugs: ["kippou-article"],
+        plansConsentVersion: null,
+        plans: [],
       },
     };
 

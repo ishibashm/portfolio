@@ -587,6 +587,8 @@ describe("guideMemory: 保存・復号・スキーマ検証・AAD・期限・削
         prefName: "東京都",
         topics: ["kippou", "today"],
         slugs: ["kippou-basics"],
+        plansConsentVersion: null,
+        plans: [],
       },
     });
 
