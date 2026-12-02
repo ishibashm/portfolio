@@ -8,6 +8,18 @@ import { AdBanner } from "@/components/ads/AdBanner";
 import { FaqJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { ActiveProfileBadge } from "@/components/profile/ActiveProfileBadge";
+import {
+  AUSPICIOUS_YOUXING,
+  EAST_GROUP,
+  GUA_NAME,
+  WEST_GROUP,
+  honmeiGuaSteps,
+  readFengShuiByGua,
+  type Gua,
+  type Sex,
+  type YouXing,
+} from "@/utils/fengShuiEngine";
+import { DIRECTION_LABELS } from "@/utils/directionGeo";
 
 /**
  * 風水（八宅）の頁。
@@ -62,6 +74,61 @@ export const metadata: Metadata = {
   openGraph: pageOpenGraph("/houi/fengshui", TITLE, DESCRIPTION),
 };
 
+/*
+  冒頭の「計算式と例」「吉方位の表」は、判定と同じ utils/fengShuiEngine から
+  引く（表を手で書かない）。ここの数字が判定と食い違えば、__tests__ が落ちる。
+*/
+const GUAS: readonly Gua[] = [...EAST_GROUP, ...WEST_GROUP];
+const AUSPICIOUS: readonly YouXing[] = AUSPICIOUS_YOUXING;
+const INAUSPICIOUS: readonly YouXing[] = ["絶命", "五鬼", "六殺", "禍害"];
+const SEX_LABEL: Record<Sex, string> = { male: "男性", female: "女性" };
+
+/** 卦の方位を「遊星 → 方位名」で引く。 */
+function directionOf(gua: Gua, youxing: YouXing): string {
+  const found = readFengShuiByGua(gua).directions.find(
+    (d) => d.youxing === youxing,
+  );
+  return found ? DIRECTION_LABELS[found.direction] : "";
+}
+
+/** 東四命・西四命の吉方位（4 卦で同じ 4 方位になる）。 */
+function groupAuspicious(group: readonly Gua[]): string[] {
+  return readFengShuiByGua(group[0])
+    .directions.filter((d) => d.auspicious)
+    .map((d) => DIRECTION_LABELS[d.direction]);
+}
+
+const FORMULA_ROWS: { label: string; formula: string }[] = [
+  { label: "男性・1900年代生まれ", formula: "（100 − 下2桁）÷ 9 の余り" },
+  { label: "男性・2000年代生まれ", formula: "（99 − 下2桁）÷ 9 の余り" },
+  { label: "女性・1900年代生まれ", formula: "（下2桁 − 4）÷ 9 の余り" },
+  { label: "女性・2000年代生まれ", formula: "（下2桁 + 6）÷ 9 の余り" },
+];
+
+const EXAMPLES: { year: number; sex: Sex }[] = [
+  { year: 1990, sex: "male" },
+  { year: 1990, sex: "female" },
+  { year: 2005, sex: "male" },
+];
+
+/** 式の途中を日本語 1 行にする（数字は honmeiGuaSteps の結果）。 */
+function exampleLine(year: number, sex: Sex): string {
+  const { base, remainder, replaced, gua } = honmeiGuaSteps(year, sex);
+  const yy = year % 100;
+  const expr =
+    sex === "male"
+      ? `${year >= 2000 ? 99 : 100} − ${yy} = ${base}`
+      : `${yy} ${year >= 2000 ? "+ 6" : "− 4"} = ${base}`;
+  const tail = replaced
+    ? `余りは5。5は本命卦にならないので、${sex === "male" ? "男性は2（坤）" : "女性は8（艮）"}に振り替えて`
+    : `${base}を9で割った余りは${remainder}で`;
+  return `${year}年生まれの${SEX_LABEL[sex]}：${expr}。${tail}、本命卦は${GUA_NAME[gua]}（${groupOf(gua)}）です。`;
+}
+
+function groupOf(gua: Gua): string {
+  return EAST_GROUP.includes(gua) ? "東四命" : "西四命";
+}
+
 export const revalidate = 60;
 
 export default function Page() {
@@ -80,17 +147,133 @@ export default function Page() {
         </nav>
 
         <h1 className="mt-2 font-serif text-2xl font-bold">{TITLE}</h1>
-        <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-slate-600">
-          {
-            "生まれ年と性別から本命卦を引き、その人にとっての 8 方位を読みます。九星気学とは"
-          }
-          <b>別の流派</b>
-          {
-            "です。当サイトの判定（段階評価）は九星気学で行っていて、八宅は既定では使っていません。"
-          }
+        <p
+          data-testid="fengshui-answer"
+          className="mt-3 max-w-[70ch] text-sm font-bold leading-relaxed text-ink"
+        >
+          八宅風水の吉方位は、生まれ年と性別から出す本命卦で決まります。東四命（
+          {EAST_GROUP.map((g) => GUA_NAME[g]).join("・")}）の吉方位は
+          {groupAuspicious(EAST_GROUP).join("・")}、西四命（
+          {WEST_GROUP.map((g) => GUA_NAME[g]).join("・")}）の吉方位は
+          {groupAuspicious(WEST_GROUP).join("・")}です。
+        </p>
+        <p className="mt-2 text-xs">
+          <a href="#fengshui-lookup" className="text-rose-600 underline">
+            生まれ年と性別を入れて自動計算する
+          </a>
         </p>
 
+        <section
+          aria-labelledby="fengshui-formula-heading"
+          className="mt-6 wg-card p-5"
+        >
+          <h2 id="fengshui-formula-heading" className="text-sm font-bold">
+            本命卦の出し方（計算式と例）
+          </h2>
+          <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink">
+            生まれ年は立春（2月3〜4日ごろ）で切った年を使います。余りが0のときは9とみなします。
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <caption className="sr-only">本命卦の計算式</caption>
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className="p-2">
+                    生まれ
+                  </th>
+                  <th scope="col" className="p-2">
+                    式（余りが本命卦の数字）
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {FORMULA_ROWS.map((row) => (
+                  <tr
+                    key={row.label}
+                    className="border-b border-theme-border align-top"
+                  >
+                    <th scope="row" className="p-2 whitespace-nowrap">
+                      {row.label}
+                    </th>
+                    <td className="p-2">{row.formula}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-ink">
+            余りが5になったときは、5が本命卦にならないため、男性は2（坤）、女性は8（艮）に振り替えます。数字と卦の対応は
+            {GUAS.map((g) => `${g}＝${GUA_NAME[g]}`).join("、")}です。
+          </p>
+          <ul
+            data-testid="fengshui-examples"
+            className="mt-3 max-w-[70ch] list-disc space-y-1 pl-5 text-xs leading-relaxed text-ink"
+          >
+            {EXAMPLES.map(({ year, sex }) => (
+              <li key={`${year}-${sex}`}>{exampleLine(year, sex)}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          aria-labelledby="fengshui-table-heading"
+          className="mt-6 wg-card p-5"
+        >
+          <h2 id="fengshui-table-heading" className="text-sm font-bold">
+            本命卦ごとの吉方位の表
+          </h2>
+          <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink">
+            吉は生気・天医・延年・伏位の4つ、凶は絶命・五鬼・六殺・禍害の4つです。東四命の卦は吉方位が同じ4方位、西四命の卦も同じ4方位になります。
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+              <caption className="sr-only">
+                本命卦ごとの八宅の吉方位と凶方位
+              </caption>
+              <thead>
+                <tr className="border-b">
+                  <th scope="col" className="p-2">
+                    本命卦
+                  </th>
+                  {AUSPICIOUS.map((y) => (
+                    <th key={y} scope="col" className="p-2">
+                      {y}（吉）
+                    </th>
+                  ))}
+                  <th scope="col" className="p-2">
+                    凶（絶命・五鬼・六殺・禍害）
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {GUAS.map((gua) => (
+                  <tr
+                    key={gua}
+                    className="border-b border-theme-border align-top"
+                  >
+                    <th scope="row" className="p-2 whitespace-nowrap">
+                      {GUA_NAME[gua]}（{groupOf(gua)}）
+                    </th>
+                    {AUSPICIOUS.map((y) => (
+                      <td key={y} className="p-2">
+                        {directionOf(gua, y)}
+                      </td>
+                    ))}
+                    <td className="p-2">
+                      {INAUSPICIOUS.map((y) => directionOf(gua, y)).join("・")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <ActiveProfileBadge purpose="本命卦" className="mt-6" />
+
+        <section id="fengshui-lookup" className="mt-6 scroll-mt-6">
+          <FengShuiLookup />
+        </section>
 
         <section className="mt-8 wg-card p-5">
           <h2 className="text-sm font-bold">八宅風水のよくある問い</h2>
@@ -104,10 +287,6 @@ export default function Page() {
           ))}
         </section>
 
-        <section className="mt-8">
-          <FengShuiLookup />
-        </section>
-
         <RelocationStepNavigator year={currentYearInJapan()} />
 
         {/*
@@ -117,7 +296,14 @@ export default function Page() {
         */}
         <section className="mt-10 wg-card p-5">
           <h2 className="text-sm font-bold">九星気学の結果と食い違うとき</h2>
-          <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-ink">
+          <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-slate-600">
+            {"八宅は九星気学とは"}
+            <b>別の流派</b>
+            {
+              "です。当サイトの判定（段階評価）は九星気学で行っていて、八宅は既定では使っていません。"
+            }
+          </p>
+          <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink">
             {
               "方位の良し悪しは流派によって違います。両方が吉の方位もあれば、片方だけの方位もあります。当サイトは"
             }
