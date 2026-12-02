@@ -59,9 +59,10 @@ const HOUI_FAQ = [
   docs/qa/05-houi.md の見出しの記載も合わせる。
 */
 export function generateMetadata(): Metadata {
-  const year = currentYearInJapan();
-  const title = `本命星と吉方位の調べ方｜${year}年の引越し方位早見表`;
-  const description = `生まれ年から本命星を調べ、${year}年の吉方位と避けたい方位を早見表で確認できます。年盤の五黄殺・暗剣殺・歳破・本命殺と月別の方位を比較し、引越しの時期を検討できます。方位の吉凶は占い上の目安です。`;
+  const years = contentYears();
+  const span = `${years.join("・")}年`;
+  const title = `${span}の吉方位早見表｜本命星と吉方位の調べ方`;
+  const description = `${years[0]}〜${years[years.length - 1]}年の吉方位を、本命星9つ×年の早見表で確認できます。生まれ年から本命星を調べ、年盤の五黄殺・暗剣殺・歳破・本命殺と月別の方位を比較し、引越しの時期を検討できます。方位の吉凶は占い上の目安です。`;
   return {
     alternates: { canonical: "/houi" },
     title,
@@ -74,6 +75,16 @@ export const revalidate = 60;
 
 export default function Page() {
   const years = contentYears();
+  // 年×本命星の早見表。吉方位は年別ページと同じ getYearDirections から出す。
+  const quickTable = STARS.map((star) => ({
+    star,
+    cells: years.map((y) => {
+      const good = getYearDirections(y, star, "classical").verdicts.filter(
+        (v) => v.kind === "good",
+      );
+      return { year: y, good: good.map((v) => v.jp) };
+    }),
+  }));
   // このページはISRで再生成されるため、年越し後のリクエストで自動更新される。
   const year = currentYearInJapan();
   const birthYears = birthYearsThrough(year);
@@ -126,12 +137,87 @@ export default function Page() {
           className="pointer-events-none absolute right-5 top-6 hidden h-40 w-40 opacity-70 lg:block"
         />
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
-          {year}年 引越しの方位と吉方位早見表
+          {years[0]}〜{years[years.length - 1]}年 引越しの方位と吉方位早見表
         </h1>
         <p className="mt-5 max-w-[70ch] text-sm leading-relaxed text-ink">
           引越しの方位は、自分の<b>本命星</b>と、その年の<b>年盤</b>
           で決まります。まず生まれ年から本命星を確認し、その年の方位一覧に進んでください。
         </p>
+
+        <section
+          aria-labelledby="houi-quick-table-heading"
+          className="mt-6"
+          data-testid="houi-quick-table"
+        >
+          <h2
+            id="houi-quick-table-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            {years[0]}〜{years[years.length - 1]}年の吉方位 早見表（本命星別）
+          </h2>
+          <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
+            年盤の吉方位です。方位を押すと、その年と本命星の月別の方位・避けたい方位のページに進みます。引越しは年盤と月盤の両方が吉の方位を選びます。
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[420px] border-collapse text-left text-sm">
+              <caption className="sr-only">
+                本命星と年ごとの吉方位の早見表
+              </caption>
+              <thead>
+                <tr className="bg-theme-subtle">
+                  <th
+                    scope="col"
+                    className="border border-theme-border p-2 font-bold"
+                  >
+                    本命星
+                  </th>
+                  {years.map((y) => (
+                    <th
+                      key={y}
+                      scope="col"
+                      className="border border-theme-border p-2 font-bold"
+                    >
+                      <Link
+                        prefetch={false}
+                        href={`/houi/${y}`}
+                        className="text-accent underline"
+                      >
+                        {y}年
+                      </Link>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {quickTable.map((row) => (
+                  <tr key={row.star}>
+                    <th
+                      scope="row"
+                      className="border border-theme-border p-2 whitespace-nowrap font-bold"
+                    >
+                      {STAR_NAMES[row.star]}
+                    </th>
+                    {row.cells.map((cell) => (
+                      <td
+                        key={cell.year}
+                        className="border border-theme-border p-2"
+                      >
+                        <Link
+                          prefetch={false}
+                          href={`/houi/${cell.year}/${row.star}`}
+                          aria-label={`${cell.year}年 ${STAR_NAMES[row.star]}の吉方位：${cell.good.length ? cell.good.join("・") : "なし"}`}
+                          className="text-accent underline"
+                        >
+                          {cell.good.length ? cell.good.join("・") : "なし"}
+                        </Link>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section
           aria-labelledby="houi-intro-heading"
