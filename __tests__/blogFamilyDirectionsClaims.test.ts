@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getYearDirections } from "@/lib/kigakuContent";
@@ -90,6 +90,51 @@ describe("例の表と判定", () => {
       expect(isBad(0, d), `父 ${d}`).toBe(true);
       expect(isBad(2, d), `子 ${d}`).toBe(true);
     }
+  });
+});
+
+describe("本文が「このサイトの判定」について言うこと", () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name);
+      return statSync(full).isDirectory()
+        ? walk(full)
+        : /\.(ts|tsx)$/.test(name)
+          ? [full]
+          : [];
+    });
+
+  it("八白土星の西は「平」。2027 年は同じ土の二黒土星が西に入る（比和は吉に数えない）", () => {
+    const west = getYearDirections(2027, 8).verdicts.find((v) => v.jp === "西");
+    expect(west?.star).toBe(2);
+    expect(west?.kind).toBe("neutral");
+    expect(md).toContain("八白土星の西は「平」");
+    expect(md).toContain("比和");
+  });
+
+  it("例の表（年盤）には月命殺・月命的殺が出ない", () => {
+    for (let star = 1; star <= 9; star++) {
+      for (const v of getYearDirections(2027, star).verdicts) {
+        expect(["月命殺", "月命的殺"]).not.toContain(v.label);
+      }
+    }
+  });
+
+  it("小児殺は src のどこにも無い（本文は「どの判定にも入れていない」と言う）", () => {
+    const hits = walk(join(__dirname, "../src")).filter((f) =>
+      readFileSync(f, "utf-8").includes("小児殺"),
+    );
+    expect(hits).toEqual([]);
+    expect(md).toContain("小児殺は、サイトのどの判定にも入れていません");
+  });
+
+  it("月命殺・月命的殺は、判定の一部（月命星を渡す画面）には入っている", () => {
+    const engine = readFileSync(
+      join(__dirname, "../src/utils/ephemerisEngine.ts"),
+      "utf-8",
+    );
+    expect(engine).toContain('res[dir] = "NOISE_GETSUMEI"');
+    expect(md).toContain("月命星を出す一部の画面では軽い凶として見ています");
   });
 });
 
