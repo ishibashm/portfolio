@@ -24,14 +24,19 @@ import {
   type GuideQueryStep2,
   type GuideQueryStep3,
 } from "@/lib/guide/guideForm";
+import RememberPlanForm from "@/components/guide/RememberPlanForm";
 import {
   GUIDE_MEMORY_COOKIE,
   GUIDE_MEMORY_TOPIC_LABELS,
   GUIDE_PREFECTURES,
+  addIsoDays,
   guideMemoryConfig,
+  memoryPlans,
   readMemory,
   type GuideMemoryPayload,
 } from "@/lib/guide/guideMemory";
+import { resolveCityCode } from "@/lib/guide/guidePlanJudgment";
+import { todayInJapan } from "@/utils/japanDate";
 import { loadGuideAnswer, type GuideAnswerData } from "@/lib/guide/guidePage";
 import { guideSessionKey } from "@/lib/guide/guideSession";
 import { workersAiGuideState } from "@/lib/guide/workersAi";
@@ -421,6 +426,10 @@ function formatRememberedSummary(memory: GuideMemoryPayload): string {
   if (memory.slugs.length > 0) {
     parts.push(`読んだ記事${memory.slugs.length}件`);
   }
+  const planCount = memoryPlans(memory).length;
+  if (planCount > 0) {
+    parts.push(`これからの予定${planCount}件`);
+  }
   return parts.length > 0 ? parts.join("・") : "登録あり";
 }
 
@@ -436,6 +445,14 @@ function Step3View({
     facts.origin?.code ?? (query.kind === "move" ? query.c : undefined);
   const prefCandidate = originCode ? originCode.slice(0, 2) : undefined;
   const saveTopic = query.kind === "read" ? query.t : query.kind;
+  const today = todayInJapan();
+  const planPeriodDays =
+    query.kind === "move" ? (query.p === 90 ? 30 : query.p) : 30;
+  const planEnd = addIsoDays(today, Math.max(0, planPeriodDays - 1));
+  const destOptions = (facts.towns ?? []).map((town) => ({
+    code: town.code,
+    name: town.name,
+  }));
 
   return (
     <div className="mt-8 space-y-6">
@@ -873,6 +890,18 @@ function Step3View({
         />
       )}
 
+      {memoryEnabled && answer.status === "ok" && query.kind === "move" && (
+        <RememberPlanForm
+          today={today}
+          start={today}
+          end={planEnd}
+          purpose="move"
+          destOptions={destOptions.length > 0 ? destOptions : undefined}
+          originCode={originCode}
+          originName={facts.origin?.name}
+        />
+      )}
+
       {/* ⑦ 続けて押すボタン（2〜4個）と入力消去 */}
       <nav
         aria-label="次の操作"
@@ -976,14 +1005,42 @@ export default async function AnnaiPage(props: PageProps) {
         </GuideCharacter>
 
         {query.step === 1 && remembered && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-theme-border bg-theme-surface px-4 py-3 text-xs text-ink">
-            <span>覚えている条件: {formatRememberedSummary(remembered)}</span>
-            <Link
-              href="/annai/memory"
-              className="font-semibold text-accent underline hover:text-ink"
-            >
-              記憶を見る・消す
-            </Link>
+          <div className="mt-5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-theme-border bg-theme-surface px-4 py-3 text-xs text-ink">
+              <span>覚えている条件: {formatRememberedSummary(remembered)}</span>
+              <Link
+                href="/annai/memory"
+                className="font-semibold text-accent underline hover:text-ink"
+              >
+                記憶を見る・消す
+              </Link>
+            </div>
+            {memoryPlans(remembered).length > 0 && (
+              <div className="rounded-2xl border border-theme-border bg-theme-surface px-4 py-3 text-sm text-ink space-y-1">
+                <p className="text-xs font-bold text-ink-muted">
+                  これからの移動予定
+                </p>
+                <ul className="list-disc pl-5 space-y-1">
+                  {memoryPlans(remembered).map((plan) => (
+                    <li key={plan.id}>
+                      {plan.start === plan.end
+                        ? plan.start.replaceAll("-", "/")
+                        : `${plan.start.replaceAll("-", "/")}〜${plan.end.replaceAll("-", "/")}`}
+                      {"　"}
+                      {resolveCityCode(plan.dest)?.name ?? plan.dest}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  <Link
+                    href="/annai/memory"
+                    className="text-xs font-semibold text-accent underline hover:text-ink"
+                  >
+                    判定を見る・予定を消す
+                  </Link>
+                </p>
+              </div>
+            )}
           </div>
         )}
 

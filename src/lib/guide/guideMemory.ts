@@ -16,6 +16,7 @@ import {
 } from "node:crypto";
 import { z } from "zod";
 import { GUIDE_TOPIC_KEYS, GUIDE_TOPICS } from "./guideForm";
+import { toJapanDateString } from "@/utils/japanDate";
 
 export const GUIDE_MEMORY_COOKIE = "annai_mem";
 export const GUIDE_MEMORY_TTL_DAYS = 90;
@@ -25,6 +26,17 @@ export const GUIDE_MEMORY_MAX_SLUGS = 20;
 export const GUIDE_MEMORY_MAX_TOPICS = 5;
 export const GUIDE_MEMORY_CLEANUP_BATCH = 200;
 export const GUIDE_MEMORY_COOKIE_MAX_AGE = GUIDE_MEMORY_TTL_DAYS * 24 * 60 * 60; // 7776000
+export const GUIDE_MEMORY_PLANS_CONSENT_VERSION = "2026-12-02";
+export const GUIDE_MEMORY_MAX_PLANS = 5;
+/** 単日を1日と数え、開始日から終了日まで最大31日（含む）。 */
+export const GUIDE_PLAN_MAX_SPAN_DAYS = 31;
+export const GUIDE_PLAN_PURPOSES = ["move", "travel", "other"] as const;
+export type GuidePlanPurpose = (typeof GUIDE_PLAN_PURPOSES)[number];
+export const GUIDE_PLAN_PURPOSE_LABELS: Record<GuidePlanPurpose, string> = {
+  move: "引越し",
+  travel: "旅行",
+  other: "その他",
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DB_TIMEOUT_MS = 1_500;
@@ -123,6 +135,77 @@ export const guideMemoryTopicSchema = z.enum(GUIDE_MEMORY_TOPIC_KEYS);
 
 export const guideMemorySlugSchema = z.string().regex(SLUG_RE);
 
+export const guideMemoryCityCodeSchema = z.string().regex(/^\d{5}$/);
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PLAN_ID_RE = /^[a-f0-9]{12}$/;
+
+/** 暦として実在する YYYY-MM-DD か（うるう年を含む）。 */
+export function isIsoDate(value: string): boolean {
+  if (!ISO_DATE_RE.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+/** 開始日と終了日の間の日数（両端を含む）。不正なら 0。 */
+export function planSpanDays(start: string, end: string): number {
+  if (!isIsoDate(start) || !isIsoDate(end) || start > end) return 0;
+  const a = Date.parse(`${start}T00:00:00Z`);
+  const b = Date.parse(`${end}T00:00:00Z`);
+  return Math.round((b - a) / DAY_MS) + 1;
+}
+
+export function addIsoDays(iso: string, days: number): string {
+  const t = Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+export const guideMemoryIsoDateSchema = z
+  .string()
+  .refine(isIsoDate, { message: "date must be YYYY-MM-DD" });
+
+export const guideMemoryPlanSchema = z
+  .object({
+    id: z.string().regex(PLAN_ID_RE),
+    start: guideMemoryIsoDateSchema,
+    end: guideMemoryIsoDateSchema,
+    dest: guideMemoryCityCodeSchema,
+    purpose: z.enum(GUIDE_PLAN_PURPOSES),
+    origin: guideMemoryCityCodeSchema.optional(),
+  })
+  .strict()
+  .refine((p) => p.start <= p.end, {
+    message: "start must be on or before end",
+  })
+  .refine((p) => planSpanDays(p.start, p.end) <= GUIDE_PLAN_MAX_SPAN_DAYS, {
+    message: "plan span must be at most 31 days",
+  });
+
+export type GuideMemoryPlan = z.infer<typeof guideMemoryPlanSchema>;
+
+export function memoryPlans(
+  payload: GuideMemoryPayload | null | undefined,
+): GuideMemoryPlan[] {
+  return payload?.plans ? [...payload.plans] : [];
+}
+
+/** 日本時間の今日より前の予定を除く。履歴としては残さない。 */
+export function purgeExpiredPlans(
+  plans: readonly GuideMemoryPlan[],
+  today: string,
+): GuideMemoryPlan[] {
+  return plans.filter((p) => p.end >= today);
+}
+
+export function generatePlanId(): string {
+  return randomBytes(6).toString("hex");
+}
+
 function isUniqueArray<T>(items: readonly T[]): boolean {
   return new Set(items).size === items.length;
 }
@@ -141,6 +224,13 @@ export const guideMemoryPayloadSchema = z
       .array(guideMemorySlugSchema)
       .max(GUIDE_MEMORY_MAX_SLUGS)
       .refine(isUniqueArray, { message: "slugs must be unique" }),
+    plansConsentVersion: z
+      .literal(GUIDE_MEMORY_PLANS_CONSENT_VERSION)
+      .optional(),
+    plans: z
+      .array(guideMemoryPlanSchema)
+      .max(GUIDE_MEMORY_MAX_PLANS)
+      .optional(),
   })
   .strict();
 
@@ -375,22 +465,45 @@ export function mergeMemoryPayload(
     if (mergedSlugs.length >= GUIDE_MEMORY_MAX_SLUGS) break;
   }
 
+  const plans = memoryPlans(existing);
+  const plansConsentVersion = existing?.plansConsentVersion;
+
   return guideMemoryPayloadSchema.parse({
     v: 1,
     ...(star !== undefined ? { star } : {}),
     ...(pref !== undefined ? { pref } : {}),
     topics: mergedTopics,
     slugs: mergedSlugs,
+    ...(plansConsentVersion ? { plansConsentVersion } : {}),
+    ...(plans.length > 0 ? { plans } : {}),
   });
 }
 
 /**
- * 有効期限を計算する: LEAST(now + 90 days, created_at + 365 days)。
+ * 有効期限を計算する。
+ * 既定は LEAST(now + 90 days, created_at + 365 days)。
+ * 未来の予定が残っているときは、「最後の予定の終了の翌日 0:00 JST」と
+ * 「最後の使用+90日」の遅い方まで延ばす（とも作成から1年が上限）。
  */
-export function computeMemoryExpiresAt(createdAt: Date, now: Date): Date {
+export function computeMemoryExpiresAt(
+  createdAt: Date,
+  now: Date,
+  plans?: readonly GuideMemoryPlan[],
+): Date {
   const ttlMs = now.getTime() + GUIDE_MEMORY_TTL_DAYS * DAY_MS;
   const maxMs = createdAt.getTime() + GUIDE_MEMORY_MAX_DAYS * DAY_MS;
-  return new Date(Math.min(ttlMs, maxMs));
+  let later = ttlMs;
+  if (plans && plans.length > 0) {
+    const lastEnd = plans.reduce(
+      (max, p) => (p.end > max ? p.end : max),
+      plans[0].end,
+    );
+    const planMs = Date.parse(`${addIsoDays(lastEnd, 1)}T00:00:00+09:00`);
+    if (Number.isFinite(planMs) && planMs > later) {
+      later = planMs;
+    }
+  }
+  return new Date(Math.min(later, maxMs));
 }
 
 export type GuideMemoryDb = {
@@ -718,11 +831,59 @@ export async function readMemory(
     return { status: "none" };
   }
 
+  const today = toJapanDateString(nowDate);
+  const purgedPlans = purgeExpiredPlans(memoryPlans(memory), today);
+  const plansChanged = purgedPlans.length !== memoryPlans(memory).length;
+  const nextMemory: GuideMemoryPayload = plansChanged
+    ? guideMemoryPayloadSchema.parse({
+        ...memory,
+        ...(purgedPlans.length > 0
+          ? { plans: purgedPlans }
+          : { plans: undefined }),
+      })
+    : memory;
+  // zod の optional は undefined を残しうるので、空になった予定は落とす
+  if (plansChanged && purgedPlans.length === 0) {
+    delete (nextMemory as { plans?: GuideMemoryPlan[] }).plans;
+  }
+
   let lastUsedAt = row.lastUsedAt;
   let expiresAt = row.expiresAt;
 
+  if (plansChanged) {
+    try {
+      const nextExpiresAt = computeMemoryExpiresAt(
+        row.createdAt,
+        nowDate,
+        purgedPlans,
+      );
+      const encrypted = encryptMemoryPayload(
+        nextMemory,
+        config.encKey,
+        row.idHash,
+        config.keyVersion,
+      );
+      const saved = await store.upsert({
+        idHash: row.idHash,
+        payload: encrypted,
+        keyVersion: row.keyVersion,
+        consentVersion: row.consentVersion,
+        createdAt: row.createdAt,
+        lastUsedAt: row.lastUsedAt,
+        expiresAt: nextExpiresAt,
+      });
+      expiresAt = saved.expiresAt;
+    } catch {
+      // 期限切れ予定の掃除に失敗しても読み出し自体は続ける
+    }
+  }
+
   if (opts.touch) {
-    const nextExpiresAt = computeMemoryExpiresAt(row.createdAt, nowDate);
+    const nextExpiresAt = computeMemoryExpiresAt(
+      row.createdAt,
+      nowDate,
+      memoryPlans(nextMemory),
+    );
     try {
       const touched = await store.touch(idHash, nowDate, nextExpiresAt);
       if (touched) {
@@ -739,7 +900,7 @@ export async function readMemory(
 
   return {
     status: "ok",
-    memory,
+    memory: nextMemory,
     idLabel: memoryIdLabel(idHash),
     consentVersion: row.consentVersion,
     createdAt: row.createdAt,
@@ -830,7 +991,11 @@ export async function saveMemory(
     idHash,
     config.keyVersion,
   );
-  const expiresAt = computeMemoryExpiresAt(createdAt, nowDate);
+  const expiresAt = computeMemoryExpiresAt(
+    createdAt,
+    nowDate,
+    memoryPlans(merged),
+  );
 
   const savedRow = await store.upsert({
     idHash,
@@ -891,6 +1056,15 @@ export type GuideMemoryExportJson = {
     prefName: string | null;
     topics: GuideMemoryTopicKey[];
     slugs: string[];
+    plansConsentVersion: string | null;
+    plans: Array<{
+      id: string;
+      start: string;
+      end: string;
+      dest: string;
+      purpose: GuidePlanPurpose;
+      origin: string | null;
+    }>;
   };
 };
 
@@ -912,6 +1086,15 @@ export function formatMemoryExport(
       prefName: pref ? GUIDE_PREFECTURES[pref] : null,
       topics: [...memory.topics],
       slugs: [...memory.slugs],
+      plansConsentVersion: memory.plansConsentVersion ?? null,
+      plans: memoryPlans(memory).map((plan) => ({
+        id: plan.id,
+        start: plan.start,
+        end: plan.end,
+        dest: plan.dest,
+        purpose: plan.purpose,
+        origin: plan.origin ?? null,
+      })),
     },
   };
 }
@@ -943,4 +1126,258 @@ export function memoryCookieHeader(value: string): string {
  */
 export function clearMemoryCookieHeader(): string {
   return `${GUIDE_MEMORY_COOKIE}=; Path=/annai; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export class GuideMemoryPlanError extends Error {
+  readonly code: string;
+  constructor(code: string, message = code) {
+    super(message);
+    this.name = "GuideMemoryPlanError";
+    this.code = code;
+  }
+}
+
+export type PlanInput = {
+  start: string;
+  end: string;
+  dest: string;
+  purpose: GuidePlanPurpose;
+  origin?: string;
+};
+
+export function buildMemoryPlan(
+  input: PlanInput,
+  today: string,
+  id: string = generatePlanId(),
+): GuideMemoryPlan {
+  const start = input.start.trim();
+  const end = (input.end.trim() || start) as string;
+  if (start < today) {
+    throw new GuideMemoryPlanError(
+      "guide_memory_plan_past",
+      "過去の日付は登録できません。",
+    );
+  }
+  const parsed = guideMemoryPlanSchema.safeParse({
+    id,
+    start,
+    end,
+    dest: input.dest.trim(),
+    purpose: input.purpose,
+    ...(input.origin ? { origin: input.origin.trim() } : {}),
+  });
+  if (!parsed.success) {
+    throw new GuideMemoryPlanError(
+      "guide_memory_plan_invalid",
+      "予定の内容を確かめてください。",
+    );
+  }
+  return parsed.data;
+}
+
+function payloadWithPlans(
+  base: GuideMemoryPayload | null,
+  plans: GuideMemoryPlan[],
+  plansConsentVersion?: string,
+): GuideMemoryPayload {
+  const next: Record<string, unknown> = {
+    v: 1 as const,
+    topics: base?.topics ?? [],
+    slugs: base?.slugs ?? [],
+  };
+  if (base?.star !== undefined) next.star = base.star;
+  if (base?.pref !== undefined) next.pref = base.pref;
+  const consent = plansConsentVersion ?? base?.plansConsentVersion;
+  if (consent) next.plansConsentVersion = consent;
+  if (plans.length > 0) next.plans = plans;
+  return guideMemoryPayloadSchema.parse(next);
+}
+
+export type SavePlanInput = {
+  cookieValue?: string | null;
+  consent: boolean;
+  plan: PlanInput;
+  db?: GuideMemoryDb;
+  store?: GuideMemoryStore;
+  env?: Env;
+  now?: Date | number;
+};
+
+/**
+ * 「これからの移動予定を覚える」の別同意で 1 件追加する。
+ * 条件の記憶の同意とは独立。同じ Cookie と行を使う。新しい表は作らない。
+ */
+export async function savePlan(
+  input: SavePlanInput,
+): Promise<SaveMemoryResult> {
+  const env = input.env ?? process.env;
+  const config = guideMemoryConfig(env);
+  if (!config.enabled) {
+    throw new Error("guide_memory_disabled");
+  }
+  if (input.consent !== true) {
+    throw new GuideMemoryPlanError("guide_memory_plans_consent_required");
+  }
+
+  const nowDate = toNowDate(input.now);
+  const today = toJapanDateString(nowDate);
+  const plan = buildMemoryPlan(input.plan, today);
+  const store = resolveStore(input);
+  await cleanupExpired(store, nowDate);
+
+  let cookieId: string | undefined;
+  let idHash: string | undefined;
+  let existingMemory: GuideMemoryPayload | null = null;
+  let createdAt = nowDate;
+  let existingConsentVersion = GUIDE_MEMORY_CONSENT_VERSION;
+
+  if (isValidMemoryCookieId(input.cookieValue)) {
+    const candidateHash = hashMemoryCookieId(config.idKey, input.cookieValue);
+    const existingRow = await store
+      .get(candidateHash, nowDate)
+      .catch(() => null);
+    if (existingRow && existingRow.expiresAt.getTime() > nowDate.getTime()) {
+      const decrypted = decryptMemoryPayload(
+        existingRow.payload,
+        config.encKey,
+        existingRow.idHash,
+        existingRow.keyVersion,
+      );
+      if (decrypted) {
+        cookieId = input.cookieValue;
+        idHash = candidateHash;
+        existingMemory = decrypted;
+        createdAt = existingRow.createdAt;
+        existingConsentVersion = existingRow.consentVersion;
+      }
+    }
+  }
+
+  if (!cookieId || !idHash) {
+    cookieId = generateMemoryCookieId();
+    idHash = hashMemoryCookieId(config.idKey, cookieId);
+    createdAt = nowDate;
+  }
+
+  const kept = purgeExpiredPlans(memoryPlans(existingMemory), today);
+  if (kept.length >= GUIDE_MEMORY_MAX_PLANS) {
+    throw new GuideMemoryPlanError(
+      "guide_memory_plan_full",
+      "予定は5件までです。先に1件消してください。",
+    );
+  }
+  const merged = payloadWithPlans(
+    existingMemory,
+    [...kept, plan],
+    GUIDE_MEMORY_PLANS_CONSENT_VERSION,
+  );
+  const encrypted = encryptMemoryPayload(
+    merged,
+    config.encKey,
+    idHash,
+    config.keyVersion,
+  );
+  const expiresAt = computeMemoryExpiresAt(
+    createdAt,
+    nowDate,
+    memoryPlans(merged),
+  );
+
+  const savedRow = await store.upsert({
+    idHash,
+    payload: encrypted,
+    keyVersion: config.keyVersion,
+    consentVersion: existingConsentVersion,
+    createdAt,
+    lastUsedAt: nowDate,
+    expiresAt,
+  });
+
+  return {
+    cookieValue: cookieId,
+    idLabel: memoryIdLabel(idHash),
+    memory: merged,
+    createdAt: savedRow.createdAt,
+    lastUsedAt: savedRow.lastUsedAt,
+    expiresAt: savedRow.expiresAt,
+  };
+}
+
+export type DeletePlanInput = {
+  cookieValue?: string | null;
+  planId: string;
+  db?: GuideMemoryDb;
+  store?: GuideMemoryStore;
+  env?: Env;
+  now?: Date | number;
+};
+
+/** 予定を 1 件だけ消す。記憶全体と条件の記憶は残す。 */
+export async function deletePlan(
+  input: DeletePlanInput,
+): Promise<SaveMemoryResult | { status: "none" } | { status: "off" }> {
+  const env = input.env ?? process.env;
+  const config = guideMemoryConfig(env);
+  if (!config.enabled) {
+    return { status: "off" };
+  }
+  const nowDate = toNowDate(input.now);
+  const today = toJapanDateString(nowDate);
+  const store = resolveStore(input);
+  await cleanupExpired(store, nowDate);
+
+  if (!isValidMemoryCookieId(input.cookieValue)) {
+    return { status: "none" };
+  }
+  const idHash = hashMemoryCookieId(config.idKey, input.cookieValue);
+  const existingRow = await store.get(idHash, nowDate).catch(() => null);
+  if (!existingRow || existingRow.expiresAt.getTime() <= nowDate.getTime()) {
+    return { status: "none" };
+  }
+  const decrypted = decryptMemoryPayload(
+    existingRow.payload,
+    config.encKey,
+    existingRow.idHash,
+    existingRow.keyVersion,
+  );
+  if (!decrypted) {
+    return { status: "none" };
+  }
+
+  const kept = purgeExpiredPlans(memoryPlans(decrypted), today).filter(
+    (p) => p.id !== input.planId,
+  );
+  const merged = payloadWithPlans(
+    decrypted,
+    kept,
+    decrypted.plansConsentVersion,
+  );
+  const encrypted = encryptMemoryPayload(
+    merged,
+    config.encKey,
+    idHash,
+    config.keyVersion,
+  );
+  const expiresAt = computeMemoryExpiresAt(
+    existingRow.createdAt,
+    nowDate,
+    kept,
+  );
+  const savedRow = await store.upsert({
+    idHash,
+    payload: encrypted,
+    keyVersion: existingRow.keyVersion,
+    consentVersion: existingRow.consentVersion,
+    createdAt: existingRow.createdAt,
+    lastUsedAt: nowDate,
+    expiresAt,
+  });
+  return {
+    cookieValue: input.cookieValue,
+    idLabel: memoryIdLabel(idHash),
+    memory: merged,
+    createdAt: savedRow.createdAt,
+    lastUsedAt: savedRow.lastUsedAt,
+    expiresAt: savedRow.expiresAt,
+  };
 }

@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { STAR_NAMES } from "@/lib/kigakuContent";
+import RememberedPlansPanel from "@/components/guide/RememberedPlansPanel";
 import {
   GUIDE_MEMORY_COOKIE,
   GUIDE_MEMORY_TOPIC_LABELS,
+  GUIDE_PLAN_PURPOSES,
   GUIDE_PREFECTURES,
   guideMemoryConfig,
+  isIsoDate,
   readMemory,
+  type GuidePlanPurpose,
 } from "@/lib/guide/guideMemory";
+import { resolveCityCode } from "@/lib/guide/guidePlanJudgment";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { todayInJapan } from "@/utils/japanDate";
 
 export const dynamic = "force-dynamic";
 
@@ -51,8 +57,68 @@ function formatJstDate(date: Date): string {
 export default async function AnnaiMemoryPage(props: PageProps) {
   const sp = (await props.searchParams) ?? {};
   const savedNotice = readParam(sp, "saved") === "1";
+  const savedPlanNotice = readParam(sp, "saved") === "plan";
   const deletedNotice = readParam(sp, "deleted") === "1";
-  const consentError = readParam(sp, "e") === "consent";
+  const deletedPlanNotice = readParam(sp, "deleted") === "plan";
+  const errorCode = readParam(sp, "e");
+  const consentError = errorCode === "consent";
+  const planErrorMessages: Record<string, string> = {
+    plans_consent:
+      "「これからの移動予定を覚える」にチェックが入っていなかったため、何も保存していません。保存する場合はチェックを入れてから「この予定を覚える」を押してください。",
+    past: "過去の日付は登録できません。今日以降の予定だけを覚えます。",
+    full: "予定は5件までです。先に1件消してください。",
+    invalid: "予定の内容を確かめてください。期間は最長31日です。",
+    dest_none:
+      "行き先の市区町村が見つかりませんでした。名前を確かめてください。",
+    dest_many:
+      "行き先に一致する市区町村が複数あります。下の一覧から1つ選んでください。",
+    origin_none:
+      "「出発地も覚える」がオンですが、出発地の市区町村が見つかりませんでした。",
+    origin_many:
+      "出発地に一致する市区町村が複数あります。下の一覧から1つ選んでください。",
+  };
+  const planNotice =
+    errorCode && planErrorMessages[errorCode]
+      ? planErrorMessages[errorCode]
+      : undefined;
+  const formStartRaw = readParam(sp, "start");
+  const formEndRaw = readParam(sp, "end");
+  const formStart =
+    formStartRaw && isIsoDate(formStartRaw) ? formStartRaw : undefined;
+  const formEnd = formEndRaw && isIsoDate(formEndRaw) ? formEndRaw : undefined;
+  const formPurposeRaw = readParam(sp, "purpose");
+  const formPurpose: GuidePlanPurpose | undefined = (
+    GUIDE_PLAN_PURPOSES as readonly string[]
+  ).includes(formPurposeRaw ?? "")
+    ? (formPurposeRaw as GuidePlanPurpose)
+    : undefined;
+  const formDestName =
+    readParam(sp, "dest_name")?.trim().slice(0, 40) || undefined;
+  const formOriginName =
+    readParam(sp, "origin_name")?.trim().slice(0, 40) || undefined;
+  const formDestCode = /^\d{5}$/.test(readParam(sp, "dest") ?? "")
+    ? readParam(sp, "dest")
+    : undefined;
+  const formOriginCode = /^\d{5}$/.test(readParam(sp, "origin") ?? "")
+    ? readParam(sp, "origin")
+    : undefined;
+  const destCandidateCodes = (readParam(sp, "dc") ?? "")
+    .split(",")
+    .map((c) => c.trim())
+    .filter((c) => /^\d{5}$/.test(c));
+  const originCandidateCodes = (readParam(sp, "oc") ?? "")
+    .split(",")
+    .map((c) => c.trim())
+    .filter((c) => /^\d{5}$/.test(c));
+  const destCandidates = destCandidateCodes
+    .map((code) => resolveCityCode(code))
+    .filter((c): c is NonNullable<typeof c> => c !== null)
+    .map((c) => ({ code: c.code, name: c.name }));
+  const originCandidates = originCandidateCodes
+    .map((code) => resolveCityCode(code))
+    .filter((c): c is NonNullable<typeof c> => c !== null)
+    .map((c) => ({ code: c.code, name: c.name }));
+  const today = todayInJapan();
 
   const config = guideMemoryConfig(process.env);
   let readRes: Awaited<ReturnType<typeof readMemory>> = { status: "off" };
@@ -108,6 +174,24 @@ export default async function AnnaiMemoryPage(props: PageProps) {
           </section>
         )}
 
+        {savedPlanNotice && (
+          <section
+            role="status"
+            className="rounded-2xl border border-theme-border bg-theme-accent-soft p-4 text-sm font-semibold text-ink"
+          >
+            これからの移動予定を記憶しました。
+          </section>
+        )}
+
+        {deletedPlanNotice && (
+          <section
+            role="status"
+            className="rounded-2xl border border-theme-border bg-theme-surface p-4 text-sm font-semibold text-ink"
+          >
+            選んだ予定を削除しました。ほかの記憶はそのまま残しています。
+          </section>
+        )}
+
         {readRes.status === "off" && (
           <section
             role="status"
@@ -154,6 +238,24 @@ export default async function AnnaiMemoryPage(props: PageProps) {
                 「記憶を見る・消す」のページで、いつでも確認・書き出し・削除ができます。覚えなくても、案内役のすべての機能をご利用いただけます。
               </p>
             </div>
+            {config.enabled && (
+              <RememberedPlansPanel
+                memory={null}
+                today={today}
+                formDefaults={{
+                  start: formStart,
+                  end: formEnd,
+                  purpose: formPurpose,
+                  destCode: formDestCode,
+                  destName: formDestName,
+                  originCode: formOriginCode,
+                  originName: formOriginName,
+                }}
+                destCandidates={destCandidates}
+                originCandidates={originCandidates}
+                notice={planNotice}
+              />
+            )}
           </section>
         )}
 
@@ -308,6 +410,23 @@ export default async function AnnaiMemoryPage(props: PageProps) {
                 </button>
               </form>
             </div>
+
+            <RememberedPlansPanel
+              memory={readRes.memory}
+              today={today}
+              formDefaults={{
+                start: formStart,
+                end: formEnd,
+                purpose: formPurpose,
+                destCode: formDestCode,
+                destName: formDestName,
+                originCode: formOriginCode,
+                originName: formOriginName,
+              }}
+              destCandidates={destCandidates}
+              originCandidates={originCandidates}
+              notice={planNotice}
+            />
           </section>
         )}
 
