@@ -139,4 +139,25 @@ describe("本文中の図の WebP", () => {
       ]);
     }
   });
+
+  it("本文のスライド（-slide-N.png）は、すべて寸法の正しい WebP が揃っている（PNG は残す）", async () => {
+    const slides = readdirSync(DIR).filter((f) => /-slide-\d+\.png$/.test(f));
+    expect(slides.length).toBeGreaterThanOrEqual(22);
+    for (const f of slides) {
+      const slug = f.replace(/\.png$/, "");
+      expect(blogInlineWebp(`/blog/${slug}.png`), slug).not.toBeNull();
+      const full = await sharp(path.join(DIR, `${slug}.webp`)).metadata();
+      const small = await sharp(path.join(DIR, `${slug}-900.webp`)).metadata();
+      expect([full.format, full.width, full.height], slug).toEqual([
+        "webp",
+        1800,
+        945,
+      ]);
+      expect([small.format, small.width, small.height], slug).toEqual([
+        "webp",
+        900,
+        473,
+      ]);
+    }
+  });
 });

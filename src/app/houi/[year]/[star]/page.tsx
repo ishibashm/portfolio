@@ -18,7 +18,7 @@ import {
 } from "@/lib/kigakuContent";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
-import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/JsonLd";
+import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
 
@@ -191,11 +191,15 @@ export default async function Page({
 
   return (
     <div className="min-h-screen bg-background text-ink font-sans">
-      <ArticleJsonLd
-        headline={heading}
+      {/*
+        Article ではなく WebPage で申告する。Google の Article は
+        ニュース・ブログ・スポーツ記事向けで、本命星ごとの吉凶の早見表は
+        記事ではない（schema.org の WebPage は「ウェブページ」一般の型）。
+      */}
+      <WebPageJsonLd
+        name={heading}
         description={yearStarDescription(year, name)}
         path={path}
-        keywords={[`${year}年`, name, "吉方位", "凶方位", "九星気学", "引越し"]}
       />
       <BreadcrumbJsonLd
         items={[

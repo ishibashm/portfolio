@@ -72,3 +72,21 @@ describe("/houi から道具への相互リンク", () => {
     expect(houi).toMatch(/href="\/houi\/tenchusatsu"/);
   });
 });
+
+describe("月ページと年別ページの構造化データの型", () => {
+  const month = readFileSync(
+    "src/app/houi/[year]/[star]/[month]/page.tsx",
+    "utf8",
+  );
+  const yearStar = readFileSync("src/app/houi/[year]/[star]/page.tsx", "utf8");
+  it("noindex の月ページは Article を出さず、BreadcrumbList は残す", () => {
+    expect(month).toMatch(/robots: \{ index: false, follow: true \}/);
+    expect(month).not.toMatch(/<ArticleJsonLd/);
+    expect(month).toMatch(/<BreadcrumbJsonLd/);
+  });
+  it("年別の早見表ページは Article ではなく WebPage を出し、BreadcrumbList は残す", () => {
+    expect(yearStar).not.toMatch(/<ArticleJsonLd/);
+    expect(yearStar).toMatch(/<WebPageJsonLd/);
+    expect(yearStar).toMatch(/<BreadcrumbJsonLd/);
+  });
+});

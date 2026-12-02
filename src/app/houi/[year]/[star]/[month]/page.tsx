@@ -14,7 +14,7 @@ import {
   monthContentYears,
 } from "@/lib/kigakuContent";
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
-import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/JsonLd";
+import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
 
@@ -158,19 +158,12 @@ export default async function Page({
 
   return (
     <div className="min-h-screen bg-background text-ink font-sans">
-      <ArticleJsonLd
-        headline={monthPageTitle(year, month, name)}
-        description={monthPageDescription(
-          year,
-          month,
-          name,
-          start,
-          end,
-          good.map((v) => v.jp),
-        )}
-        path={path}
-        keywords={[`${year}年${month}月`, name, "吉方位", "月盤", "引越し"]}
-      />
+      {/*
+        記事の構造化データ（Article）は付けない。この頁は索引に載せない
+        （robots: noindex）ので、構造化データを付けても検索側は使わない。
+        Google の Article は「ニュース・ブログ・スポーツ記事のページ」向けの
+        もので、月盤の数値を並べた早見表は記事ではない。パンくずだけ残す。
+      */}
       <BreadcrumbJsonLd
         items={[
           { name: HOUI_BREADCRUMB_LABEL, path: "/houi" },
