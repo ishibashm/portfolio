@@ -159,6 +159,32 @@ export default async function Page({
     };
   });
 
+  /*
+    前の年・次の年の同じ本命星。年別ページは contentYears() の年だけ作るので、
+    その範囲の外（最初の年の前、最後の年の次）には出さない。吉方位は同じ
+    getYearDirections から出す。
+  */
+  const adjacentYears = (
+    [
+      { year: year - 1, relation: "prev" },
+      { year: year + 1, relation: "next" },
+    ] as const
+  )
+    .filter((item) => contentYears().includes(item.year))
+    .map((item) => {
+      const adjacentGood = getYearDirections(
+        item.year,
+        star,
+        "classical",
+      ).verdicts.filter((v) => v.kind === "good");
+      return {
+        ...item,
+        goodText: adjacentGood.length
+          ? joinDirections(adjacentGood.map((v) => v.jp))
+          : "なし",
+      };
+    });
+
   return (
     <div className="min-h-screen bg-background text-ink font-sans">
       <ArticleJsonLd
@@ -278,6 +304,28 @@ export default async function Page({
             </table>
           </div>
         </section>
+
+        {adjacentYears.length > 0 && (
+          <nav
+            aria-label="前の年・次の年の同じ本命星"
+            data-testid="houi-adjacent-years"
+            className="mt-4 flex flex-wrap gap-3 text-sm"
+          >
+            {adjacentYears.map((item) => (
+              <Link
+                key={item.year}
+                prefetch={false}
+                href={`/houi/${item.year}/${star}`}
+                rel={item.relation === "prev" ? "prev" : "next"}
+                className="rounded-full border border-theme-border bg-theme-surface px-4 py-2 font-bold text-accent hover:underline"
+              >
+                {item.relation === "prev" ? "← 前の年：" : "次の年："}
+                {item.year}年の{name}の吉方位（{item.goodText}）
+                {item.relation === "next" ? " →" : ""}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <p className="mt-5 text-sm leading-relaxed text-ink">
           {year}年の年盤は中宮が{STAR_NAMES[centerStar]}です。
