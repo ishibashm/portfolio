@@ -37,7 +37,8 @@ describe("改稿後の検索結果と本文", () => {
       "description: 天中殺の引っ越しは大丈夫なのか、考えられている影響と避けられない時の対処法を解説。不運になると確かめた資料はなく、避ける期間や転勤・引っ越し後の扱いを具体的にまとめます。\n",
     );
     // 2026-11-15: 停止中の /ask への導線を /houi/tenchusatsu と /annai に替えて更新日を進めた。
-    expect(md).toContain("updatedAt: 2026-11-15\n");
+    // 2026-12-02: 冒頭に答えを置き、大殺界との比較表と期間のFAQを足して更新日を進めた。
+    expect(md).toContain("updatedAt: 2026-12-02\n");
     expect(md).toContain("publishedAt: 2026-09-24\n");
   });
 });
@@ -196,5 +197,33 @@ describe("転勤など（やむを得ない移動）", () => {
     expect(v.blocks).toBe(false);
     expect(v.attenuation).toBeLessThan(1);
     expect(md).toContain("**移転不可にしません**");
+  });
+});
+
+describe("冒頭の答えと FAQ（検索対策 2026-12-02）", () => {
+  it("先に結論の最初の段落が、題の問いへの短い答えになっている", () => {
+    const lead = /## 先に結論\n\n([^\n]+)\n/.exec(md)![1];
+    expect(lead.startsWith("**はい、天中殺だけを理由に")).toBe(true);
+    expect(lead.length).toBeLessThanOrEqual(150);
+  });
+
+  it("大殺界との比較表と、期間の問いが FAQ に出る", async () => {
+    const { extractFaq } = await import("@/lib/articleFaq");
+    const body = md.replace(/^---[\s\S]*?---\n/, "");
+    const questions = extractFaq(body).map((item) => item.question);
+    expect(questions).toContain("大殺界と天中殺の違いは何ですか？");
+    expect(questions).toContain(
+      "天中殺の引っ越しは、いつまで避ければよいですか？",
+    );
+    // 周期と長さは、別の記事（names-and-schools）と同じ 2 年・3 年。
+    expect(md).toMatch(
+      /\| 周期と1回の長さ\s+\| 12年に一度、年は\*\*2年\*\*\s+\| 12年に一度、\*\*3年\*\*\s+\|/,
+    );
+    const other = readFileSync(
+      join(__dirname, "../content/blog/tenchusatsu-names-and-schools.md"),
+      "utf-8",
+    );
+    expect(other).toContain("**2 年**");
+    expect(other).toContain("**3 年**");
   });
 });
