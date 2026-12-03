@@ -399,6 +399,19 @@ export default function RegionalWealthPage() {
       }
     }
 
+    if (!currentBaseLat || !currentBaseLon) {
+      // API は座標未設定を 400 で断るため呼ばない。
+      if (requestId === fetchRequestIdRef.current) {
+        setData([]);
+        setMetadata(null);
+        setError(
+          "出発地（現在のお住まい）の座標が必要です。方位はここからの向きで決まるため、既定値では判定できません。",
+        );
+        setLoading(false);
+      }
+      return;
+    }
+
     try {
       const params = new URLSearchParams();
       params.append("limit", "2000"); // Load all municipalities for the map
@@ -1270,7 +1283,11 @@ export default function RegionalWealthPage() {
               </h2>
               <div className="text-xs text-ink-muted">
                 中心座標:{" "}
-                {metadata ? `${metadata.baseLat}, ${metadata.baseLon}` : "..."}
+                {metadata
+                  ? `${metadata.baseLat}, ${metadata.baseLon}`
+                  : loading
+                    ? "..."
+                    : "未設定"}
               </div>
             </div>
             {metadata?.hasBirthDate === false && (
