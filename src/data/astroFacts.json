@@ -1,0 +1,2897 @@
+{
+  "engine": "astronomy-engine 2.1.19",
+  "range": {
+    "from": "2025-01-01",
+    "to": "2030-12-31"
+  },
+  "retrogrades": [
+    {
+      "id": "retro-uranus-2024-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2024-09-02T00:27+09:00",
+      "endJst": "2025-01-31T01:28+09:00",
+      "startLongitude": 57.26,
+      "endLongitude": 53.26
+    },
+    {
+      "id": "retro-jupiter-2024-10",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "startJst": "2024-10-09T16:04+09:00",
+      "endJst": "2025-02-04T18:39+09:00",
+      "startLongitude": 81.34,
+      "endLongitude": 71.28
+    },
+    {
+      "id": "retro-mars-2024-12",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "startJst": "2024-12-07T08:34+09:00",
+      "endJst": "2025-02-24T11:01+09:00",
+      "startLongitude": 126.17,
+      "endLongitude": 107.01
+    },
+    {
+      "id": "retro-venus-2025-03",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "startJst": "2025-03-02T09:33+09:00",
+      "endJst": "2025-04-13T10:03+09:00",
+      "startLongitude": 10.83,
+      "endLongitude": 354.62
+    },
+    {
+      "id": "retro-mercury-2025-03",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2025-03-15T15:48+09:00",
+      "endJst": "2025-04-07T20:05+09:00",
+      "startLongitude": 9.59,
+      "endLongitude": 356.83
+    },
+    {
+      "id": "retro-pluto-2025-05",
+      "body": "冥王星",
+      "bodyKey": "pluto",
+      "tier": "outer",
+      "startJst": "2025-05-05T00:51+09:00",
+      "endJst": "2025-10-14T11:49+09:00",
+      "startLongitude": 303.82,
+      "endLongitude": 301.37
+    },
+    {
+      "id": "retro-neptune-2025-07",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "startJst": "2025-07-05T06:49+09:00",
+      "endJst": "2025-12-10T21:00+09:00",
+      "startLongitude": 2.18,
+      "endLongitude": 359.38
+    },
+    {
+      "id": "retro-saturn-2025-07",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "startJst": "2025-07-13T13:00+09:00",
+      "endJst": "2025-11-28T12:50+09:00",
+      "startLongitude": 1.93,
+      "endLongitude": 355.16
+    },
+    {
+      "id": "retro-mercury-2025-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2025-07-18T13:39+09:00",
+      "endJst": "2025-08-11T16:33+09:00",
+      "startLongitude": 135.57,
+      "endLongitude": 124.25
+    },
+    {
+      "id": "retro-uranus-2025-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2025-09-06T13:42+09:00",
+      "endJst": "2026-02-04T11:17+09:00",
+      "startLongitude": 61.46,
+      "endLongitude": 57.46
+    },
+    {
+      "id": "retro-mercury-2025-11",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2025-11-10T04:01+09:00",
+      "endJst": "2025-11-30T02:39+09:00",
+      "startLongitude": 246.86,
+      "endLongitude": 230.71
+    },
+    {
+      "id": "retro-jupiter-2025-11",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "startJst": "2025-11-12T01:45+09:00",
+      "endJst": "2026-03-11T12:27+09:00",
+      "startLongitude": 115.15,
+      "endLongitude": 105.09
+    },
+    {
+      "id": "retro-mercury-2026-02",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2026-02-26T15:47+09:00",
+      "endJst": "2026-03-21T04:34+09:00",
+      "startLongitude": 352.57,
+      "endLongitude": 338.49
+    },
+    {
+      "id": "retro-pluto-2026-05",
+      "body": "冥王星",
+      "bodyKey": "pluto",
+      "tier": "outer",
+      "startJst": "2026-05-07T00:45+09:00",
+      "endJst": "2026-10-16T11:23+09:00",
+      "startLongitude": 305.51,
+      "endLongitude": 303.07
+    },
+    {
+      "id": "retro-mercury-2026-06",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2026-06-30T02:37+09:00",
+      "endJst": "2026-07-24T07:57+09:00",
+      "startLongitude": 116.26,
+      "endLongitude": 106.32
+    },
+    {
+      "id": "retro-neptune-2026-07",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "startJst": "2026-07-07T20:21+09:00",
+      "endJst": "2026-12-13T07:14+09:00",
+      "startLongitude": 4.42,
+      "endLongitude": 1.62
+    },
+    {
+      "id": "retro-saturn-2026-07",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "startJst": "2026-07-27T04:58+09:00",
+      "endJst": "2026-12-11T08:23+09:00",
+      "startLongitude": 14.75,
+      "endLongitude": 7.93
+    },
+    {
+      "id": "retro-uranus-2026-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2026-09-11T03:41+09:00",
+      "endJst": "2027-02-08T21:23+09:00",
+      "startLongitude": 65.7,
+      "endLongitude": 61.68
+    },
+    {
+      "id": "retro-venus-2026-10",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "startJst": "2026-10-03T16:10+09:00",
+      "endJst": "2026-11-14T09:21+09:00",
+      "startLongitude": 218.49,
+      "endLongitude": 202.86
+    },
+    {
+      "id": "retro-mercury-2026-10",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2026-10-24T16:15+09:00",
+      "endJst": "2026-11-14T00:52+09:00",
+      "startLongitude": 230.98,
+      "endLongitude": 215.03
+    },
+    {
+      "id": "retro-jupiter-2026-12",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "startJst": "2026-12-13T09:59+09:00",
+      "endJst": "2027-04-13T11:13+09:00",
+      "startLongitude": 147.02,
+      "endLongitude": 137
+    },
+    {
+      "id": "retro-mars-2027-01",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "startJst": "2027-01-10T22:01+09:00",
+      "endJst": "2027-04-01T23:11+09:00",
+      "startLongitude": 160.43,
+      "endLongitude": 140.93
+    },
+    {
+      "id": "retro-mercury-2027-02",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2027-02-10T02:36+09:00",
+      "endJst": "2027-03-03T21:35+09:00",
+      "startLongitude": 335.98,
+      "endLongitude": 320.92
+    },
+    {
+      "id": "retro-pluto-2027-05",
+      "body": "冥王星",
+      "bodyKey": "pluto",
+      "tier": "outer",
+      "startJst": "2027-05-08T21:15+09:00",
+      "endJst": "2027-10-18T12:51+09:00",
+      "startLongitude": 307.18,
+      "endLongitude": 304.75
+    },
+    {
+      "id": "retro-mercury-2027-06",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2027-06-11T03:19+09:00",
+      "endJst": "2027-07-05T04:40+09:00",
+      "startLongitude": 96.36,
+      "endLongitude": 87.47
+    },
+    {
+      "id": "retro-neptune-2027-07",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "startJst": "2027-07-10T07:50+09:00",
+      "endJst": "2027-12-15T18:43+09:00",
+      "startLongitude": 6.66,
+      "endLongitude": 3.86
+    },
+    {
+      "id": "retro-saturn-2027-08",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "startJst": "2027-08-10T02:52+09:00",
+      "endJst": "2027-12-24T11:50+09:00",
+      "startLongitude": 27.88,
+      "endLongitude": 21.02
+    },
+    {
+      "id": "retro-uranus-2027-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2027-09-15T18:15+09:00",
+      "endJst": "2028-02-13T08:40+09:00",
+      "startLongitude": 69.96,
+      "endLongitude": 65.93
+    },
+    {
+      "id": "retro-mercury-2027-10",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2027-10-07T23:40+09:00",
+      "endJst": "2027-10-28T23:11+09:00",
+      "startLongitude": 214.93,
+      "endLongitude": 199.31
+    },
+    {
+      "id": "retro-jupiter-2028-01",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "startJst": "2028-01-12T17:49+09:00",
+      "endJst": "2028-05-14T04:58+09:00",
+      "startLongitude": 177.51,
+      "endLongitude": 167.54
+    },
+    {
+      "id": "retro-mercury-2028-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2028-01-24T20:04+09:00",
+      "endJst": "2028-02-14T21:38+09:00",
+      "startLongitude": 319.7,
+      "endLongitude": 303.99
+    },
+    {
+      "id": "retro-pluto-2028-05",
+      "body": "冥王星",
+      "bodyKey": "pluto",
+      "tier": "outer",
+      "startJst": "2028-05-09T17:49+09:00",
+      "endJst": "2028-10-19T13:20+09:00",
+      "startLongitude": 308.82,
+      "endLongitude": 306.41
+    },
+    {
+      "id": "retro-venus-2028-05",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "startJst": "2028-05-11T08:02+09:00",
+      "endJst": "2028-06-23T07:13+09:00",
+      "startLongitude": 79.69,
+      "endLongitude": 63.18
+    },
+    {
+      "id": "retro-mercury-2028-05",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2028-05-21T17:39+09:00",
+      "endJst": "2028-06-14T15:07+09:00",
+      "startLongitude": 76.31,
+      "endLongitude": 67.76
+    },
+    {
+      "id": "retro-neptune-2028-07",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "startJst": "2028-07-11T22:18+09:00",
+      "endJst": "2028-12-17T05:56+09:00",
+      "startLongitude": 8.9,
+      "endLongitude": 6.09
+    },
+    {
+      "id": "retro-saturn-2028-08",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "startJst": "2028-08-23T07:17+09:00",
+      "endJst": "2029-01-05T21:32+09:00",
+      "startLongitude": 41.31,
+      "endLongitude": 34.41
+    },
+    {
+      "id": "retro-uranus-2028-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2028-09-19T09:06+09:00",
+      "endJst": "2029-02-16T19:50+09:00",
+      "startLongitude": 74.24,
+      "endLongitude": 70.21
+    },
+    {
+      "id": "retro-mercury-2028-09",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2028-09-20T01:31+09:00",
+      "endJst": "2028-10-11T19:30+09:00",
+      "startLongitude": 198.59,
+      "endLongitude": 183.48
+    },
+    {
+      "id": "retro-mercury-2029-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2029-01-07T16:58+09:00",
+      "endJst": "2029-01-28T03:37+09:00",
+      "startLongitude": 303.63,
+      "endLongitude": 287.54
+    },
+    {
+      "id": "retro-jupiter-2029-02",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "startJst": "2029-02-10T22:09+09:00",
+      "endJst": "2029-06-14T06:08+09:00",
+      "startLongitude": 207.42,
+      "endLongitude": 197.51
+    },
+    {
+      "id": "retro-mars-2029-02",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "startJst": "2029-02-14T17:14+09:00",
+      "endJst": "2029-05-06T03:57+09:00",
+      "startLongitude": 193.92,
+      "endLongitude": 174.93
+    },
+    {
+      "id": "retro-mercury-2029-05",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2029-05-02T08:10+09:00",
+      "endJst": "2029-05-26T04:16+09:00",
+      "startLongitude": 56.67,
+      "endLongitude": 47.56
+    },
+    {
+      "id": "retro-pluto-2029-05",
+      "body": "冥王星",
+      "bodyKey": "pluto",
+      "tier": "outer",
+      "startJst": "2029-05-11T13:12+09:00",
+      "endJst": "2029-10-21T12:58+09:00",
+      "startLongitude": 310.45,
+      "endLongitude": 308.05
+    },
+    {
+      "id": "retro-neptune-2029-07",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "startJst": "2029-07-14T11:13+09:00",
+      "endJst": "2029-12-19T17:18+09:00",
+      "startLongitude": 11.14,
+      "endLongitude": 8.33
+    },
+    {
+      "id": "retro-mercury-2029-09",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2029-09-02T21:15+09:00",
+      "endJst": "2029-09-25T11:03+09:00",
+      "startLongitude": 181.83,
+      "endLongitude": 167.45
+    },
+    {
+      "id": "retro-saturn-2029-09",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "startJst": "2029-09-06T17:32+09:00",
+      "endJst": "2030-01-19T12:50+09:00",
+      "startLongitude": 55.02,
+      "endLongitude": 48.09
+    },
+    {
+      "id": "retro-uranus-2029-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2029-09-24T01:16+09:00",
+      "endJst": "2030-02-21T08:24+09:00",
+      "startLongitude": 78.55,
+      "endLongitude": 74.51
+    },
+    {
+      "id": "retro-venus-2029-12",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "startJst": "2029-12-17T08:49+09:00",
+      "endJst": "2030-01-27T06:33+09:00",
+      "startLongitude": 294.03,
+      "endLongitude": 278.63
+    },
+    {
+      "id": "retro-mercury-2029-12",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2029-12-22T14:51+09:00",
+      "endJst": "2030-01-11T14:43+09:00",
+      "startLongitude": 287.71,
+      "endLongitude": 271.44
+    },
+    {
+      "id": "retro-jupiter-2030-03",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "startJst": "2030-03-13T23:37+09:00",
+      "endJst": "2030-07-15T10:26+09:00",
+      "startLongitude": 237.63,
+      "endLongitude": 227.76
+    },
+    {
+      "id": "retro-mercury-2030-04",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2030-04-13T11:27+09:00",
+      "endJst": "2030-05-07T05:18+09:00",
+      "startLongitude": 37.8,
+      "endLongitude": 27.44
+    },
+    {
+      "id": "retro-pluto-2030-05",
+      "body": "冥王星",
+      "bodyKey": "pluto",
+      "tier": "outer",
+      "startJst": "2030-05-13T08:11+09:00",
+      "endJst": "2030-10-23T12:07+09:00",
+      "startLongitude": 312.06,
+      "endLongitude": 309.66
+    },
+    {
+      "id": "retro-neptune-2030-07",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "startJst": "2030-07-17T01:53+09:00",
+      "endJst": "2030-12-22T05:59+09:00",
+      "startLongitude": 13.38,
+      "endLongitude": 10.58
+    },
+    {
+      "id": "retro-mercury-2030-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2030-08-16T10:23+09:00",
+      "endJst": "2030-09-08T18:23+09:00",
+      "startLongitude": 164.49,
+      "endLongitude": 151.11
+    },
+    {
+      "id": "retro-saturn-2030-09",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "startJst": "2030-09-21T06:38+09:00",
+      "endJst": "2031-02-02T11:21+09:00",
+      "startLongitude": 68.95,
+      "endLongitude": 61.99
+    },
+    {
+      "id": "retro-uranus-2030-09",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "startJst": "2030-09-28T17:22+09:00",
+      "endJst": "2031-02-25T20:37+09:00",
+      "startLongitude": 82.89,
+      "endLongitude": 78.84
+    },
+    {
+      "id": "retro-mercury-2030-12",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "startJst": "2030-12-06T11:45+09:00",
+      "endJst": "2030-12-26T06:16+09:00",
+      "startLongitude": 271.86,
+      "endLongitude": 255.56
+    }
+  ],
+  "ingresses": [
+    {
+      "id": "ingress-venus-330-2025-01-03",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-01-03T12:24+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-120-2025-01-06",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-01-06T19:42+09:00",
+      "boundary": 120,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mercury-270-2025-01-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-01-08T19:29+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2025-01-28",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-01-28T11:52+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2025-02-04",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-02-04T16:58+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2025-02-14",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-02-14T21:06+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2025-03-03",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-03-03T18:03+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2025-03-27",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-03-27T17:39+09:00",
+      "boundary": 0,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mercury-0-2025-03-30",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-03-30T11:17+09:00",
+      "boundary": 0,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-neptune-0-2025-03-30",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "atJst": "2025-03-30T18:57+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2025-04-16",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-04-16T15:26+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-120-2025-04-18",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-04-18T13:21+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2025-05-01",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-05-01T02:15+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2025-05-10",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-05-10T21:15+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-saturn-0-2025-05-25",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "atJst": "2025-05-25T13:16+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-60-2025-05-26",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-05-26T09:59+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-30-2025-06-06",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-06-06T13:42+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2025-06-09",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-06-09T07:58+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-jupiter-90-2025-06-10",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "atJst": "2025-06-10T06:05+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-150-2025-06-17",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-06-17T17:35+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-120-2025-06-27",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-06-27T04:09+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-60-2025-07-05",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-07-05T00:30+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-uranus-60-2025-07-07",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "atJst": "2025-07-07T16:58+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-90-2025-07-31",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-07-31T12:56+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-180-2025-08-07",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-08-07T08:23+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-120-2025-08-26",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-08-26T01:26+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-saturn-0-2025-09-01",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "atJst": "2025-09-01T16:14+09:00",
+      "boundary": 0,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mercury-150-2025-09-02",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-09-02T22:23+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2025-09-18",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-09-18T19:06+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-150-2025-09-19",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-09-19T21:39+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-210-2025-09-22",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-09-22T16:55+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2025-10-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-10-07T01:41+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-180-2025-10-14",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-10-14T06:18+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-neptune-0-2025-10-22",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "atJst": "2025-10-22T22:19+09:00",
+      "boundary": 0,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mercury-240-2025-10-29",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-10-29T20:02+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-240-2025-11-04",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-11-04T22:01+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2025-11-07",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-11-07T07:39+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-uranus-60-2025-11-08",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "atJst": "2025-11-08T11:04+09:00",
+      "boundary": 60,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mercury-240-2025-11-19",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-11-19T12:21+09:00",
+      "boundary": 240,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-240-2025-12-01",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-12-01T05:13+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-240-2025-12-12",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2025-12-12T07:40+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-270-2025-12-15",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2025-12-15T16:34+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-270-2025-12-25",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2025-12-25T01:25+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2026-01-02",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-01-02T06:11+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-300-2026-01-17",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-01-17T21:43+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2026-01-21",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-01-21T01:41+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-300-2026-01-23",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-01-23T18:16+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-neptune-0-2026-01-26",
+      "body": "海王星",
+      "bodyKey": "neptune",
+      "tier": "outer",
+      "atJst": "2026-01-26T23:31+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2026-02-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-02-07T07:48+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-330-2026-02-10",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-02-10T19:18+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-saturn-0-2026-02-14",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "atJst": "2026-02-14T09:40+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-330-2026-03-02",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-03-02T23:16+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2026-03-06",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-03-06T19:45+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-30-2026-03-31",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-03-31T01:00+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-0-2026-04-10",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-04-10T04:37+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2026-04-15",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-04-15T12:21+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-60-2026-04-24",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-04-24T13:03+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-uranus-60-2026-04-26",
+      "body": "天王星",
+      "bodyKey": "uranus",
+      "tier": "outer",
+      "atJst": "2026-04-26T10:01+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2026-05-03",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-05-03T11:57+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-60-2026-05-17",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-05-17T19:26+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-30-2026-05-19",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-05-19T07:26+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-90-2026-05-19",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-05-19T10:05+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2026-06-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-06-01T20:56+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-120-2026-06-13",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-06-13T19:47+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-60-2026-06-29",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-06-29T04:29+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-jupiter-120-2026-06-30",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "atJst": "2026-06-30T14:56+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-150-2026-07-10",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-07-10T02:23+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-180-2026-08-07",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-08-07T04:14+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-120-2026-08-10",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-08-10T01:28+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-90-2026-08-11",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-08-11T17:31+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-150-2026-08-25",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-08-25T20:04+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2026-09-10",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-09-10T17:13+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2026-09-11",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-09-11T01:21+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-120-2026-09-28",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-09-28T11:49+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2026-09-30",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-09-30T20:45+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2026-10-25",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-10-25T17:57+09:00",
+      "boundary": 210,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mars-150-2026-11-26",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2026-11-26T08:37+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2026-12-04",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2026-12-04T17:14+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-240-2026-12-06",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-12-06T17:34+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2026-12-26",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2026-12-26T03:23+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-240-2027-01-07",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-01-07T17:53+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2027-01-13",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-01-13T15:07+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2027-02-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-02-01T10:27+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-270-2027-02-03",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-02-03T23:31+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2027-02-18",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-02-18T21:17+09:00",
+      "boundary": 330,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-mars-150-2027-02-21",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2027-02-21T23:16+09:00",
+      "boundary": 150,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-300-2027-03-01",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-03-01T15:32+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2027-03-18",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-03-18T19:02+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-330-2027-03-26",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-03-26T17:16+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2027-04-09",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-04-09T08:20+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2027-04-20",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-04-20T12:57+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2027-04-25",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-04-25T07:19+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-60-2027-05-09",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-05-09T10:58+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-150-2027-05-14",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2027-05-14T23:48+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-30-2027-05-15",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-05-15T06:01+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2027-05-29",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-05-29T02:07+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-60-2027-06-08",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-06-08T21:32+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2027-06-26",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-06-26T16:23+09:00",
+      "boundary": 90,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-90-2027-07-03",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-07-03T11:00+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2027-07-12",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-07-12T22:45+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-180-2027-07-15",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2027-07-15T14:40+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-jupiter-150-2027-07-26",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "atJst": "2027-07-26T13:45+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-120-2027-07-27",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-07-27T21:30+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-120-2027-08-02",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-08-02T19:52+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-150-2027-08-17",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-08-17T13:43+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-150-2027-08-21",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-08-21T04:42+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-210-2027-09-02",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2027-09-02T10:52+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2027-09-03",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-09-03T20:37+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-180-2027-09-14",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-09-14T09:24+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2027-09-27",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-09-27T18:09+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2027-10-08",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-10-08T12:59+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-240-2027-10-16",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2027-10-16T08:13+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2027-10-16",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-10-16T16:38+09:00",
+      "boundary": 210,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-240-2027-11-01",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-11-01T16:34+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2027-11-10",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-11-10T09:27+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-270-2027-11-25",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-11-25T20:59+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-270-2027-11-26",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2027-11-26T03:38+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-240-2027-11-29",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-11-29T19:23+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2027-12-18",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2027-12-18T20:58+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-300-2027-12-20",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2027-12-20T03:40+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-300-2028-01-04",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-01-04T01:01+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2028-01-06",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-01-06T14:58+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-330-2028-01-13",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-01-13T16:20+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2028-02-07",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-02-07T19:01+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-330-2028-02-11",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-02-11T01:31+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-30-2028-03-05",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-03-05T05:00+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2028-03-13",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-03-13T16:07+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-0-2028-03-20",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-03-20T04:36+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2028-03-31",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-03-31T21:28+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-60-2028-04-04",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-04-04T05:28+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-saturn-30-2028-04-13",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "atJst": "2028-04-13T13:05+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2028-04-15",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-04-15T20:49+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-30-2028-04-28",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-04-28T07:21+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-60-2028-05-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-05-01T10:42+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-60-2028-06-08",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-06-08T03:20+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2028-07-09",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-07-09T10:37+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-90-2028-07-21",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-07-21T05:10+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-120-2028-07-24",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-07-24T10:50+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-90-2028-08-08",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-08-08T00:25+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-150-2028-08-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-08-08T14:09+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-jupiter-180-2028-08-24",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "atJst": "2028-08-24T14:04+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2028-08-27",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-08-27T22:08+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-120-2028-09-04",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-09-04T23:36+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-120-2028-09-06",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-09-06T08:18+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-150-2028-10-02",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-10-02T19:08+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-150-2028-10-24",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-10-24T10:11+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-180-2028-10-27",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-10-27T22:51+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2028-11-03",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-11-03T00:03+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2028-11-21",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-11-21T09:58+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-240-2028-11-21",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-11-21T13:00+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2028-12-10",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-12-10T18:12+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-240-2028-12-15",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2028-12-15T12:39+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-180-2028-12-21",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2028-12-21T17:46+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2028-12-31",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2028-12-31T23:50+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-270-2029-01-08",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-01-08T11:47+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2029-01-13",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-01-13T21:13+09:00",
+      "boundary": 300,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-300-2029-02-01",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-02-01T10:03+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2029-02-14",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-02-14T02:52+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-330-2029-02-25",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-02-25T09:03+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2029-03-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-03-07T03:15+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-0-2029-03-21",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-03-21T10:03+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2029-03-23",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-03-23T21:18+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2029-04-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-04-07T17:51+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-180-2029-04-07",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2029-04-07T22:09+09:00",
+      "boundary": 180,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-30-2029-04-14",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-04-14T14:06+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-60-2029-05-08",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-05-08T21:46+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-90-2029-06-02",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-06-02T09:11+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-180-2029-06-05",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2029-06-05T13:47+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-60-2029-06-14",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-06-14T01:46+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-120-2029-06-27",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-06-27T00:37+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2029-07-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-07-01T21:01+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-120-2029-07-15",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-07-15T22:37+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-150-2029-07-21",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-07-21T21:20+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-150-2029-08-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-08-01T08:35+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-210-2029-08-08",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2029-08-08T01:01+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-180-2029-08-16",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-08-16T02:06+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2029-08-27",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-08-27T11:24+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2029-09-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-09-08T19:55+09:00",
+      "boundary": 180,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-210-2029-09-10",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-09-10T19:54+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-240-2029-09-23",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2029-09-23T17:14+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-jupiter-210-2029-09-24",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "atJst": "2029-09-24T15:27+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-240-2029-10-07",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-10-07T13:47+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2029-10-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-10-08T21:40+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2029-10-26",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-10-26T15:03+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-270-2029-11-04",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2029-11-04T09:32+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-270-2029-11-05",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2029-11-05T22:40+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-240-2029-11-14",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-11-14T07:09+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2029-12-04",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2029-12-04T07:47+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-300-2029-12-13",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2029-12-13T14:24+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-330-2030-01-20",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-01-20T19:27+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-300-2030-02-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-02-08T23:03+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-330-2030-02-27",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-02-27T17:59+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-0-2030-02-28",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-02-28T04:07+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-300-2030-03-06",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-03-06T21:49+09:00",
+      "boundary": 300,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-0-2030-03-15",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-03-15T17:41+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2030-04-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-04-01T13:47+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-330-2030-04-05",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-04-05T18:18+09:00",
+      "boundary": 330,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-30-2030-04-08",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-04-08T14:26+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2030-04-28",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-04-28T22:43+09:00",
+      "boundary": 30,
+      "direction": "retrograde"
+    },
+    {
+      "id": "ingress-venus-0-2030-05-02",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-05-02T15:37+09:00",
+      "boundary": 0,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-30-2030-05-15",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-05-15T10:29+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-60-2030-05-19",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-05-19T18:28+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-30-2030-05-28",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-05-28T12:33+09:00",
+      "boundary": 30,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-saturn-60-2030-06-01",
+      "body": "土星",
+      "bodyKey": "saturn",
+      "tier": "major",
+      "atJst": "2030-06-01T11:33+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-60-2030-06-08",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-06-08T15:31+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-60-2030-06-22",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-06-22T21:24+09:00",
+      "boundary": 60,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-90-2030-06-23",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-06-23T08:56+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-90-2030-07-02",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-07-02T00:20+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-120-2030-07-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-07-07T19:22+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-90-2030-07-17",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-07-17T21:47+09:00",
+      "boundary": 90,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-150-2030-07-26",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-07-26T23:54+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-120-2030-08-11",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-08-11T14:25+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-120-2030-08-16",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-08-16T08:56+09:00",
+      "boundary": 120,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-150-2030-09-04",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-09-04T23:51+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-180-2030-09-29",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-09-29T03:34+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-180-2030-10-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-10-01T19:50+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-150-2030-10-02",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-10-02T18:43+09:00",
+      "boundary": 150,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-210-2030-10-19",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-10-19T02:03+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-210-2030-10-23",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-10-23T03:40+09:00",
+      "boundary": 210,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-jupiter-240-2030-10-23",
+      "body": "木星",
+      "bodyKey": "jupiter",
+      "tier": "major",
+      "atJst": "2030-10-23T08:14+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-240-2030-11-07",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-11-07T09:30+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-240-2030-11-16",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-11-16T02:01+09:00",
+      "boundary": 240,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mars-180-2030-11-21",
+      "body": "火星",
+      "bodyKey": "mars",
+      "tier": "major",
+      "atJst": "2030-11-21T16:54+09:00",
+      "boundary": 180,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2030-12-01",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-12-01T11:26+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-venus-270-2030-12-09",
+      "body": "金星",
+      "bodyKey": "venus",
+      "tier": "major",
+      "atJst": "2030-12-09T23:52+09:00",
+      "boundary": 270,
+      "direction": "prograde"
+    },
+    {
+      "id": "ingress-mercury-270-2030-12-11",
+      "body": "水星",
+      "bodyKey": "mercury",
+      "tier": "major",
+      "atJst": "2030-12-11T00:08+09:00",
+      "boundary": 270,
+      "direction": "retrograde"
+    }
+  ],
+  "eclipses": [
+    {
+      "id": "eclipse-lunar-2025-03-14",
+      "kind": "lunar",
+      "type": "total",
+      "peakJst": "2025-03-14T15:59+09:00",
+      "obscuration": 1,
+      "sdPenumMinutes": 181.66,
+      "sdPartialMinutes": 109.48,
+      "sdTotalMinutes": 33.25,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-solar-2025-03-29",
+      "kind": "solar",
+      "type": "partial",
+      "peakJst": "2025-03-29T19:47+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2025-09-08",
+      "kind": "lunar",
+      "type": "total",
+      "peakJst": "2025-09-08T03:12+09:00",
+      "obscuration": 1,
+      "sdPenumMinutes": 163.65,
+      "sdPartialMinutes": 105.02,
+      "sdTotalMinutes": 41.44,
+      "visibleFromTokyo": true
+    },
+    {
+      "id": "eclipse-solar-2025-09-22",
+      "kind": "solar",
+      "type": "partial",
+      "peakJst": "2025-09-22T04:42+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-solar-2026-02-17",
+      "kind": "solar",
+      "type": "annular",
+      "peakJst": "2026-02-17T21:12+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2026-03-03",
+      "kind": "lunar",
+      "type": "total",
+      "peakJst": "2026-03-03T20:34+09:00",
+      "obscuration": 1,
+      "sdPenumMinutes": 169.64,
+      "sdPartialMinutes": 103.92,
+      "sdTotalMinutes": 29.71,
+      "visibleFromTokyo": true
+    },
+    {
+      "id": "eclipse-solar-2026-08-13",
+      "kind": "solar",
+      "type": "total",
+      "peakJst": "2026-08-13T02:46+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2026-08-28",
+      "kind": "lunar",
+      "type": "partial",
+      "peakJst": "2026-08-28T13:13+09:00",
+      "obscuration": 0.97,
+      "sdPenumMinutes": 169.22,
+      "sdPartialMinutes": 99.42,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-solar-2027-02-07",
+      "kind": "solar",
+      "type": "annular",
+      "peakJst": "2027-02-07T01:00+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2027-02-21",
+      "kind": "lunar",
+      "type": "penumbral",
+      "peakJst": "2027-02-21T08:13+09:00",
+      "obscuration": 0,
+      "sdPenumMinutes": 120.87,
+      "sdPartialMinutes": 0,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-lunar-2027-07-19",
+      "kind": "lunar",
+      "type": "penumbral",
+      "peakJst": "2027-07-19T01:03+09:00",
+      "obscuration": 0,
+      "sdPenumMinutes": 12.69,
+      "sdPartialMinutes": 0,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": true
+    },
+    {
+      "id": "eclipse-solar-2027-08-02",
+      "kind": "solar",
+      "type": "total",
+      "peakJst": "2027-08-02T19:07+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2027-08-17",
+      "kind": "lunar",
+      "type": "penumbral",
+      "peakJst": "2027-08-17T16:14+09:00",
+      "obscuration": 0,
+      "sdPenumMinutes": 109.77,
+      "sdPartialMinutes": 0,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-lunar-2028-01-12",
+      "kind": "lunar",
+      "type": "partial",
+      "peakJst": "2028-01-12T13:13+09:00",
+      "obscuration": 0.03,
+      "sdPenumMinutes": 125.73,
+      "sdPartialMinutes": 29.13,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-solar-2028-01-27",
+      "kind": "solar",
+      "type": "annular",
+      "peakJst": "2028-01-27T00:08+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2028-07-07",
+      "kind": "lunar",
+      "type": "partial",
+      "peakJst": "2028-07-07T03:20+09:00",
+      "obscuration": 0.33,
+      "sdPenumMinutes": 155.72,
+      "sdPartialMinutes": 71.31,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": true
+    },
+    {
+      "id": "eclipse-solar-2028-07-22",
+      "kind": "solar",
+      "type": "total",
+      "peakJst": "2028-07-22T11:55+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2029-01-01",
+      "kind": "lunar",
+      "type": "total",
+      "peakJst": "2029-01-01T01:52+09:00",
+      "obscuration": 1,
+      "sdPenumMinutes": 168.45,
+      "sdPartialMinutes": 104.75,
+      "sdTotalMinutes": 36.13,
+      "visibleFromTokyo": true
+    },
+    {
+      "id": "eclipse-solar-2029-01-15",
+      "kind": "solar",
+      "type": "partial",
+      "peakJst": "2029-01-15T02:12+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-solar-2029-06-12",
+      "kind": "solar",
+      "type": "partial",
+      "peakJst": "2029-06-12T13:05+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2029-06-26",
+      "kind": "lunar",
+      "type": "total",
+      "peakJst": "2029-06-26T12:22+09:00",
+      "obscuration": 1,
+      "sdPenumMinutes": 167.89,
+      "sdPartialMinutes": 110.08,
+      "sdTotalMinutes": 51.26,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-solar-2029-07-12",
+      "kind": "solar",
+      "type": "partial",
+      "peakJst": "2029-07-12T00:36+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-solar-2029-12-06",
+      "kind": "solar",
+      "type": "partial",
+      "peakJst": "2029-12-06T00:03+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2029-12-21",
+      "kind": "lunar",
+      "type": "total",
+      "peakJst": "2029-12-21T07:42+09:00",
+      "obscuration": 1,
+      "sdPenumMinutes": 179.34,
+      "sdPartialMinutes": 107,
+      "sdTotalMinutes": 27.47,
+      "visibleFromTokyo": false
+    },
+    {
+      "id": "eclipse-solar-2030-06-01",
+      "kind": "solar",
+      "type": "annular",
+      "peakJst": "2030-06-01T15:28+09:00",
+      "visibleFromTokyo": true,
+      "tokyoType": "partial",
+      "tokyoPeakJst": "2030-06-01T17:08+09:00"
+    },
+    {
+      "id": "eclipse-lunar-2030-06-16",
+      "kind": "lunar",
+      "type": "partial",
+      "peakJst": "2030-06-16T03:33+09:00",
+      "obscuration": 0.47,
+      "sdPenumMinutes": 139.44,
+      "sdPartialMinutes": 72.58,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": true
+    },
+    {
+      "id": "eclipse-solar-2030-11-25",
+      "kind": "solar",
+      "type": "total",
+      "peakJst": "2030-11-25T15:50+09:00",
+      "visibleFromTokyo": false,
+      "tokyoType": null,
+      "tokyoPeakJst": null
+    },
+    {
+      "id": "eclipse-lunar-2030-12-10",
+      "kind": "lunar",
+      "type": "penumbral",
+      "peakJst": "2030-12-10T07:28+09:00",
+      "obscuration": 0,
+      "sdPenumMinutes": 140.04,
+      "sdPartialMinutes": 0,
+      "sdTotalMinutes": 0,
+      "visibleFromTokyo": false
+    }
+  ]
+}
