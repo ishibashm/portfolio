@@ -36,10 +36,10 @@ export async function generateMetadata({
 }
 
 const JUDGMENT_CLASS: Record<FortuneJudgment, string> = {
-  吉: "text-emerald-800",
-  凶: "text-red-800",
+  吉: "text-emerald-800 dark:text-emerald-300",
+  凶: "text-red-800 dark:text-red-300",
   平: "text-ink",
-  弱: "text-amber-800",
+  弱: "text-amber-800 dark:text-amber-300",
   未確認: "text-ink-muted",
   情報: "text-ink",
 };
@@ -57,7 +57,7 @@ export default async function FortuneComparePage({
       <article className="mx-auto max-w-[1700px] space-y-8">
         <header className="max-w-[70ch] space-y-3">
           <p className="text-sm">
-            <Link href="/houi" className="text-rose-700 underline">
+            <Link href="/houi" className="text-theme-link underline">
               方位の説明へ戻る
             </Link>
           </p>
@@ -156,13 +156,16 @@ export default async function FortuneComparePage({
           </div>
           <button
             type="submit"
-            className="rounded bg-rose-700 px-4 py-2 text-sm font-bold text-white"
+            className="rounded bg-accent px-4 py-2 text-sm font-bold text-on-accent"
           >
             比べる
           </button>
         </form>
         {compared.status === "error" ? (
-          <p role="alert" className="max-w-[70ch] text-red-800">
+          <p
+            role="alert"
+            className="max-w-[70ch] text-red-800 dark:text-red-300"
+          >
             {compared.message}
           </p>
         ) : null}
