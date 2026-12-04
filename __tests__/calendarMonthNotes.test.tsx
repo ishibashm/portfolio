@@ -158,7 +158,11 @@ function textNodes(html: string): string[] {
   container.innerHTML = html;
   const article = container.querySelector("article");
   if (!article) throw new Error("article が無い");
-  article.querySelectorAll("nav, script, style").forEach((el) => el.remove());
+  // 別パネル（天文の事実・公表日程。2026-12 に足した）は月の説明とは別の
+  // 部品で、ここで測る「月固有の説明」の対象ではないので外す。
+  article
+    .querySelectorAll("nav, script, style, [data-timing-fact-panels]")
+    .forEach((el) => el.remove());
   const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
   const nodes: string[] = [];
   let node: Node | null;

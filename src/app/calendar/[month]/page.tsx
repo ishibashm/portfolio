@@ -16,6 +16,7 @@ import { STAR_NAMES, houiMonthHref } from "@/lib/kigakuContent";
 import { STAR_MEANINGS } from "@/lib/kigakuMeanings";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { TimingFactPanels } from "@/components/timing/TimingFactPanels";
 import { YearCalendarView } from "@/components/calendar/YearCalendarView";
 import { contentYears } from "@/lib/kigakuContent";
 import {
@@ -403,6 +404,8 @@ export default async function Page({
         <div className="mt-10">
           <AdBanner />
         </div>
+
+        <TimingFactPanels year={year} month={month} />
 
         <section className="mt-10">
           <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">

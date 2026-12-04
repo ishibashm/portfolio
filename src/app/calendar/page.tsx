@@ -217,6 +217,34 @@ export default function CalendarPage() {
         <div className="mt-10">
           <CosmicCalendar />
         </div>
+
+        <section className="mt-10 border-t border-theme-border pt-6 space-y-2 text-xs text-ink-muted">
+          <h2 className="text-sm font-bold font-serif text-ink">
+            暦の吉凶とは別の事実の記録
+          </h2>
+          <ul className="space-y-1.5">
+            <li>
+              <Link
+                href="/koyomi-jijitsu"
+                prefetch={false}
+                className="font-bold text-accent underline hover:opacity-80"
+              >
+                年間の事実カレンダー（天文の事実・公表日程）
+              </Link>
+              ：惑星逆行・日食・月食・黄経の入りと、消費者物価指数や地価公示などの公表日程を1年ぶんで見渡せます。
+            </li>
+            <li>
+              <Link
+                href="/rekishi"
+                prefetch={false}
+                className="font-bold text-accent underline hover:opacity-80"
+              >
+                意思決定の歴史観点（参考ライブラリ）
+              </Link>
+              ：占術・暦から共同体の手続き・統計まで、人が決断に使ってきた手がかり19項目を並べています。
+            </li>
+          </ul>
+        </section>
       </main>
     </div>
   );
