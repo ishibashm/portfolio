@@ -657,6 +657,16 @@ export default function MarketAnalyticsPage() {
               </Link>
               で、方位・時期と合わせて行うこと。
             </li>
+            <li>
+              月額だけでなく、初期費用・更新料・通勤を住む期間で割った実質月額と、このモデルで説明できない幅は
+              <Link
+                href="/relocation/total-cost"
+                className="mx-0.5 font-semibold text-accent underline"
+              >
+                引越しの総額と見積もりの幅
+              </Link>
+              で確かめられる。
+            </li>
           </ul>
         </Section>
       </div>
