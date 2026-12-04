@@ -4,7 +4,7 @@ description: 八白土星の2026年12月（12月7日〜）の運勢を、月盤�
 publishedAt: 2026-12-04
 category: 暦とタイミング
 tags: 九星気学,12月の運勢,八白土星,乾宮,月盤,大雪
-draft: true
+draft: false
 ---
 
 ## 八白土星の12月（12/7〜）の運勢を先に

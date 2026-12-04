@@ -4,7 +4,7 @@ description: 三碧木星の2026年12月（12月7日〜）の運勢を、月盤�
 publishedAt: 2026-12-04
 category: 暦とタイミング
 tags: 九星気学,12月の運勢,三碧木星,坎宮,月盤,大雪
-draft: true
+draft: false
 ---
 
 ## 三碧木星の12月（12/7〜）の運勢を先に
