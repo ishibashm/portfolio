@@ -61,7 +61,7 @@ export function SampleProfileNotice({
     >
       <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>
-        <b className="text-indigo-950">これは見本です。</b>
+        <b className="text-ink">これは見本です。</b>
         {`生年月日が未登録のため、${what}は`}
         <b className="mx-1">
           {birthLabel}生まれ{starLabel ? `（${starLabel}）` : ""}
