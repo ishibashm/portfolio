@@ -15,6 +15,7 @@ export type TimelineSeriesId =
   | "usdjpy"
   | "us10y"
   | "jp10y"
+  | "wti"
   | "cot-vix"
   | "cot-es"
   | "cot-jpy"
@@ -78,6 +79,19 @@ export const TIMELINE_SERIES: readonly TimelineSeriesDef[] = [
     sourceName: SERIES_BY_ID["jp10y"].sourceName,
     sourceUrl: SERIES_BY_ID["jp10y"].sourceUrl,
     attribution: SERIES_BY_ID["jp10y"].attribution,
+  },
+  {
+    id: "wti",
+    label: "原油（WTI）",
+    unit: "ドル/バレル",
+    frequency: "daily",
+    changeKind: "pct",
+    changeScale: 1,
+    changeUnit: "%",
+    sourceName: "米エネルギー情報局（EIA）WTI原油スポット価格（FRED経由）",
+    sourceUrl: "https://www.eia.gov/dnav/pet/hist/RWTCD.htm",
+    attribution:
+      "Source: U.S. Energy Information Administration, via FRED（変化率・z スコアに加工して作成）",
   },
   {
     id: "cot-vix",

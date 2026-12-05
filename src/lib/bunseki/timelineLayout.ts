@@ -78,6 +78,14 @@ export const SERIES_STYLES: Record<TimelineSeriesId, SeriesStyle> = {
     strokeWidth: 1.7,
     swatchLabel: "紺・破線",
   },
+  wti: {
+    strokeClass: "text-ink-muted",
+    fillClass: "text-ink-muted",
+    dashArray: "8 3 2 3",
+    strokeOpacity: 0.95,
+    strokeWidth: 1.7,
+    swatchLabel: "灰・一点鎖線",
+  },
   "cot-vix": {
     strokeClass: "text-theme-gold",
     fillClass: "text-theme-gold",

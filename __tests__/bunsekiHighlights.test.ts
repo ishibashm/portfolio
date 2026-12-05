@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { EVENT_DEFS } from "@/lib/bunseki/calendarEvents";
+import type { CorrelationCell } from "@/lib/bunseki/correlation";
+import type {
+  EventComparisonsResult,
+  FlagComparison,
+} from "@/lib/bunseki/eventComparison";
+import {
+  classifyVerdict,
+  topCorrelations,
+  upcomingEvents,
+} from "@/lib/bunseki/highlights";
+
+function makeCell(
+  r: number | null,
+  n: number,
+  p: number | null,
+  basis: "daily" | "weekly" = "daily",
+): CorrelationCell {
+  return {
+    r,
+    n,
+    p,
+    significant: p !== null && p < 0.05,
+    basis,
+  };
+}
+
+function makeComp(
+  n: number,
+  mean: number,
+  upRatio: number,
+  welchP: number | null,
+  permP: number | null,
+): FlagComparison {
+  return {
+    inGroup: { n, mean, median: mean, upRatio },
+    outGroup: { n: 200, mean: 0, median: 0, upRatio: 0.5 },
+    diffMean: mean,
+    welchT: 1.5,
+    welchP,
+    permP,
+  };
+}
+
+describe("highlights", () => {
+  it("ranks topCorrelations by |r|, excludes forbidden pairs, and formats text", () => {
+    const defs = [
+      { id: "usdjpy", label: "ドル円" },
+      { id: "us10y", label: "米10年債" },
+      { id: "cpanxw", label: "CP-ANX-W" },
+      { id: "cot-vix", label: "VIX先物 COT" },
+      { id: "temp", label: "名古屋の平均気温" },
+      { id: "precip", label: "名古屋の降水量" },
+    ];
+    const len = defs.length;
+    const matrix: CorrelationCell[][] = Array.from({ length: len }, () =>
+      Array.from({ length: len }, () => makeCell(0, 100, 0.9)),
+    );
+
+    // usdjpy x us10y: +0.34, n=242, p=0.001 (included)
+    matrix[0][1] = makeCell(0.34, 242, 0.001, "daily");
+    // cpanxw x cot-vix: +0.95 (excluded: cpanxw with cot-*)
+    matrix[2][3] = makeCell(0.95, 52, 0.0001, "weekly");
+    // temp x precip: -0.60 (excluded: temp x precip)
+    matrix[4][5] = makeCell(-0.6, 200, 0.0001, "daily");
+    // cpanxw x precip weekly: -0.70 (excluded: precip with weekly basis)
+    matrix[2][5] = makeCell(-0.7, 50, 0.001, "weekly");
+    // usdjpy x temp: -0.15, n=240, p=0.02 (included, weak)
+    matrix[0][4] = makeCell(-0.15, 240, 0.02, "daily");
+    // us10y x temp: +0.50, n=20, p=0.01 (excluded: n < 30)
+    matrix[1][4] = makeCell(0.5, 20, 0.01, "daily");
+
+    const top = topCorrelations(matrix, defs, "1年", 3);
+    expect(top).toHaveLength(2);
+    expect(top[0].a).toBe("usdjpy");
+    expect(top[0].b).toBe("us10y");
+    expect(top[0].text).toBe(
+      "ドル円と米10年債：同じ向きに動きやすい +0.34（n=242・1年）",
+    );
+    expect(top[1].a).toBe("usdjpy");
+    expect(top[1].b).toBe("temp");
+    expect(top[1].text).toBe(
+      "ドル円と名古屋の平均気温：逆向きに動きやすい −0.15（n=240・1年）（弱い）",
+    );
+  });
+
+  it("classifies all 4 verdicts correctly", () => {
+    expect(classifyVerdict(makeComp(4, 0.1, 0.5, 0.01, 0.01), 0.005)).toBe(
+      "件数不足",
+    );
+    expect(classifyVerdict(makeComp(20, 0.2, 0.7, 0.001, 0.002), 0.005)).toBe(
+      "補正後も差あり",
+    );
+    expect(classifyVerdict(makeComp(20, 0.1, 0.6, 0.02, 0.03), 0.005)).toBe(
+      "補正前のみ差あり（偶然の可能性）",
+    );
+    expect(classifyVerdict(makeComp(20, 0.05, 0.52, 0.4, 0.5), 0.005)).toBe(
+      "差ははっきりしない",
+    );
+  });
+
+  it("prioritizes ongoing events and avoids prediction words", () => {
+    const comparisons: EventComparisonsResult = {
+      testsCount: 10,
+      bonferroniAlpha: 0.005,
+      rows: EVENT_DEFS.map((event) => ({
+        event,
+        available: true,
+        byTarget: {
+          usdjpy: makeComp(24, 0.08, 0.52, 0.4, 0.5),
+          us10y: null,
+          jp10y: null,
+        },
+      })),
+    };
+
+    // 2026-12-28 is inside yearEndRally (ends 2027-01-05)
+    const items = upcomingEvents({
+      today: "2026-12-28",
+      calendarFrom: "2026-12-20",
+      calendarTo: "2027-02-28",
+      comparisons,
+      limit: 5,
+    });
+
+    expect(items.length).toBeGreaterThan(0);
+    const rally = items.find((it) => it.eventId === "yearEndRally");
+    expect(rally).toBeDefined();
+    expect(rally?.ongoing).toBe(true);
+    expect(rally?.daysUntil).toBe(0);
+    expect(rally?.text).toContain("いま〜");
+    expect(rally?.text).toContain("残り");
+
+    const forbidden = ["予測", "上がるでしょう", "下がるでしょう", "目標"];
+    for (const item of items) {
+      for (const word of forbidden) {
+        expect(item.text).not.toContain(word);
+      }
+    }
+  });
+});

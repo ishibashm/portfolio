@@ -200,6 +200,16 @@ function calendarFlag(
       return day.tensha;
     case "taian":
       return day.taian;
+    case "doyou":
+      return day.doyou;
+    case "setsuiri":
+      return day.setsuiri !== null;
+    case "fullMoon":
+      return day.fullMoon;
+    case "newMoon":
+      return day.newMoon;
+    case "mercuryRetro":
+      return day.mercuryRetro;
     case "yearEndRally":
       return day.yearEndRally;
     case "sellInMay":

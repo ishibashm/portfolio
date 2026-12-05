@@ -238,40 +238,7 @@ export const SERIES: readonly SourceInfo[] = [
   },
 ];
 
-export const OMITTED_SERIES: readonly {
-  name: string;
-  reason: string;
-  url: string;
-  urlLabel: string;
-}[] = [
-  {
-    name: "VIX 指数（Cboe）",
-    reason:
-      "Cboe の指数値を再配信するには許諾が必要とされており（Cboe Data Policies）、無償で掲載できる条件を確認できていないため、数値は載せていません。",
-    url: "https://www.cboe.com/tradable_products/vix/",
-    urlLabel: "Cboe VIX 公式ページ",
-  },
-  {
-    name: "日経平均株価",
-    reason:
-      "再配信には日本経済新聞社への許諾が必要です（FRED の系列注記）。許諾がないため載せていません。",
-    url: "https://indexes.nikkei.co.jp/nkave",
-    urlLabel: "日経平均プロフィル",
-  },
-  {
-    name: "S&P 500",
-    reason:
-      "S&P ダウ・ジョーンズ・インデックスの書面許諾なしに複製できないとされています（FRED の系列注記）。許諾がないため載せていません。",
-    url: "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
-    urlLabel: "S&P Dow Jones Indices",
-  },
-  {
-    name: "TOPIX・ダウ平均・ナスダックなど",
-    reason: "指数提供元の許諾条件を確認できていないため載せていません。",
-    url: "https://www.jpx.co.jp/markets/indices/topix/",
-    urlLabel: "JPX TOPIX",
-  },
-];
+export { LICENSE_VERDICTS as OMITTED_SERIES } from "./licenseVerdicts";
 
 export type TileData = {
   info: SourceInfo;
@@ -361,6 +328,64 @@ export async function fetchUs10yHistory(
   return cached("fed:H15:history", () =>
     fetchFedDdpWithRetry(url, FED_H15_UNIQUE_ID, 1000),
   );
+}
+
+export function parseFredGraphCsv(csv: string): Obs[] {
+  const lines = csv.split(/\r?\n/);
+  const obs: Obs[] = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    const comma = line.indexOf(",");
+    if (comma < 0) continue;
+    const date = line.slice(0, comma).trim();
+    const raw = line.slice(comma + 1).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (!raw || raw === ".") continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    obs.push({ date, value });
+  }
+  obs.sort((a, b) => a.date.localeCompare(b.date));
+  return obs;
+}
+
+async function fetchFredCsvOnce(
+  url: string,
+  minObs: number,
+): Promise<{ result: FetchResult<Obs[]>; retryable: boolean }> {
+  try {
+    const res = await marketFetch(url);
+    if (!res.ok) return { result: fail(), retryable: false };
+    const text = await res.text();
+    const obs = parseFredGraphCsv(text);
+    if (obs.length === 0) return { result: fail(), retryable: true };
+    if (obs.length < minObs) return { result: fail(), retryable: false };
+    return { result: { ok: true, data: obs }, retryable: false };
+  } catch {
+    return { result: fail(), retryable: true };
+  }
+}
+
+async function fetchFredCsvWithRetry(
+  url: string,
+  minObs: number,
+): Promise<FetchResult<Obs[]>> {
+  let attempt = await fetchFredCsvOnce(url, minObs);
+  for (const delayMs of RETRY_DELAYS_MS) {
+    if (attempt.result.ok || !attempt.retryable) return attempt.result;
+    await sleep(delayMs);
+    attempt = await fetchFredCsvOnce(url, minObs);
+  }
+  return attempt.result;
+}
+
+export async function fetchWtiHistory(
+  now: Date = new Date(),
+): Promise<FetchResult<Obs[]>> {
+  const fromYear = jstYearOf(now) - 6;
+  const url = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILWTICO&cosd=${fromYear}-01-01`;
+  return cached("fred:DCOILWTICO", () => fetchFredCsvWithRetry(url, 1000));
 }
 
 async function fetchMofFile(url: string): Promise<Obs[] | null> {

@@ -33,16 +33,38 @@ describe("calendarEvents", () => {
     expect(days[0].sellInMayHalf).toBe("may-oct");
   });
 
-  it("exports all 8 EVENT_DEFS", () => {
+  it("flags astro events (fullMoon, newMoon, mercuryRetro, eclipse) and doyou", () => {
+    const days = buildCalendarEvents("2026-01-01", "2026-12-31");
+    expect(days.some((d) => d.fullMoon)).toBe(true);
+    expect(days.some((d) => d.newMoon)).toBe(true);
+    expect(days.some((d) => d.mercuryRetro)).toBe(true);
+    expect(days.some((d) => d.doyou)).toBe(true);
+    expect(days.some((d) => d.eclipse !== null)).toBe(true);
+  });
+
+  it("exports all 13 EVENT_DEFS (excluding eclipse)", () => {
     expect(EVENT_DEFS.map((e) => e.id)).toEqual([
       "ichiryu",
       "tensha",
       "taian",
+      "doyou",
+      "setsuiri",
+      "fullMoon",
+      "newMoon",
+      "mercuryRetro",
       "rain",
       "yearEndRally",
       "sellInMay",
       "turnOfMonth",
       "sqWeek",
     ]);
+    for (const def of EVENT_DEFS) {
+      if (def.kind === "astro") {
+        expect(def.note).toContain("天文の事実");
+      }
+      if (def.kind === "koyomi") {
+        expect(def.note).toContain("暦（占い上の目安）");
+      }
+    }
   });
 });

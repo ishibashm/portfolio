@@ -25,11 +25,15 @@ import {
   type ComparisonTargetId,
 } from "@/lib/bunseki/eventComparison";
 import {
+  LICENSE_CHECKED_AT,
+  LICENSE_VERDICTS,
+} from "@/lib/bunseki/licenseVerdicts";
+import {
   fetchJp10yHistory,
   fetchUs10yHistory,
   fetchUsdJpyHistory,
+  fetchWtiHistory,
   getMarketSnapshot,
-  OMITTED_SERIES,
   SERIES,
   type MarketSnapshot,
 } from "@/lib/bunseki/marketSources";
@@ -105,16 +109,23 @@ export default async function BunsekiDashboardPage({
   const { range, selected } = parseTimelineQuery(resolvedSearchParams);
   const window = rangeWindow(range, today);
 
-  const [snapshot, weather, calendarSummary, jp10yHistRes, weatherHistRes] =
-    await Promise.all([
-      getMarketSnapshot().catch(() => emptyMarketSnapshot()),
-      getNationalWeather().catch(() => null),
-      Promise.resolve().then(() => buildTodayCalendarSummary(now)),
-      fetchJp10yHistory().catch(() => FETCH_FAIL),
-      fetchNagoyaDailyWeather(window.from, window.to, now).catch(
-        () => FETCH_FAIL,
-      ),
-    ]);
+  const [
+    snapshot,
+    weather,
+    calendarSummary,
+    jp10yHistRes,
+    weatherHistRes,
+    wtiHistRes,
+  ] = await Promise.all([
+    getMarketSnapshot().catch(() => emptyMarketSnapshot()),
+    getNationalWeather().catch(() => null),
+    Promise.resolve().then(() => buildTodayCalendarSummary(now)),
+    fetchJp10yHistory().catch(() => FETCH_FAIL),
+    fetchNagoyaDailyWeather(window.from, window.to, now).catch(
+      () => FETCH_FAIL,
+    ),
+    fetchWtiHistory(now).catch(() => FETCH_FAIL),
+  ]);
 
   // FRB は同時アクセスで空応答になることがあるため、H10/H15 の通常取得後に直列で履歴を取得
   const usdJpyHistRes = await fetchUsdJpyHistory(now).catch(() => FETCH_FAIL);
@@ -155,6 +166,12 @@ export default async function BunsekiDashboardPage({
       ? {
           ok: true,
           points: clipToWindow(jp10yHistRes.data, window.from, window.to),
+        }
+      : { ok: false, points: [] },
+    wti: wtiHistRes.ok
+      ? {
+          ok: true,
+          points: clipToWindow(wtiHistRes.data, window.from, window.to),
         }
       : { ok: false, points: [] },
     "cot-vix":
@@ -453,29 +470,35 @@ export default async function BunsekiDashboardPage({
             掲載していない指標
           </h2>
           <p className="text-sm leading-relaxed text-ink-muted">
-            次の指標は、配信元の利用条件で無償の掲載が確認できない、または許諾が必要なため、数値を載せていません。日経平均・S&amp;P500・VIX指数の値や、それを使った統計は載せていません。
+            次の指標は、配信元の利用条件で無償の掲載が確認できない、または許諾が必要なため、数値を載せていません（確認日：
+            {LICENSE_CHECKED_AT}
+            ）。日経平均・S&amp;P500・VIX指数の値や、それを使った統計は載せていません。
           </p>
           <ul className="divide-y divide-theme-border/60 text-sm">
-            {OMITTED_SERIES.map((item) => (
-              <li
-                key={item.name}
-                className="space-y-1 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-semibold">{item.name}</span>
-                  <a
-                    href={item.url}
-                    rel="noopener"
-                    className="text-xs font-medium text-accent hover:underline"
-                  >
-                    {item.urlLabel}
-                  </a>
-                </div>
-                <p className="text-xs leading-relaxed text-ink-muted">
-                  {item.reason}
-                </p>
-              </li>
-            ))}
+            {LICENSE_VERDICTS.filter((item) => item.verdict === "載せない").map(
+              (item) => (
+                <li
+                  key={item.name}
+                  className="space-y-1 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-semibold">{item.name}</span>
+                    {item.basis[0] && (
+                      <a
+                        href={item.basis[0].url}
+                        rel="noopener"
+                        className="text-xs font-medium text-accent hover:underline"
+                      >
+                        {item.basis[0].label}
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink-muted">
+                    {item.condition}
+                  </p>
+                </li>
+              ),
+            )}
           </ul>
         </section>
 

@@ -5,19 +5,30 @@ import {
   sqForMonth,
   turnOfMonthWindow,
 } from "./anomalyRules";
+import {
+  eclipseDays,
+  mercuryRetrogradePeriods,
+  moonPhaseDays,
+} from "./astroCalendar";
 import { solarTermsForYear } from "@/lib/kanshi";
 import {
   buildMonthlyCalendar,
   type MonthlyCalendar,
 } from "@/lib/monthlyCalendar";
+import { ASTRO_INTERPRETATIONS } from "@/lib/timing/astroInterpretations";
 
 export interface CalendarEventDay {
   readonly date: string;
   readonly ichiryu: boolean;
   readonly tensha: boolean;
   readonly taian: boolean;
+  readonly doyou: boolean;
   readonly setsuiri: string | null;
   readonly solarTerm: string | null;
+  readonly fullMoon: boolean;
+  readonly newMoon: boolean;
+  readonly mercuryRetro: boolean;
+  readonly eclipse: string | null;
   readonly yearEndRally: boolean;
   readonly sellInMayHalf: "may-oct" | "nov-apr";
   readonly turnOfMonth: boolean;
@@ -29,6 +40,11 @@ export type EventId =
   | "ichiryu"
   | "tensha"
   | "taian"
+  | "doyou"
+  | "setsuiri"
+  | "fullMoon"
+  | "newMoon"
+  | "mercuryRetro"
   | "rain"
   | "yearEndRally"
   | "sellInMay"
@@ -38,7 +54,7 @@ export type EventId =
 export interface EventDef {
   readonly id: EventId;
   readonly label: string;
-  readonly kind: "koyomi" | "weather" | "anomaly";
+  readonly kind: "koyomi" | "astro" | "weather" | "anomaly";
   readonly note: string;
 }
 
@@ -47,19 +63,49 @@ export const EVENT_DEFS: readonly EventDef[] = [
     id: "ichiryu",
     label: "一粒万倍日",
     kind: "koyomi",
-    note: "暦上の選日のひとつ。月に4〜6日ほど巡ってきます。",
+    note: "暦（占い上の目安）。選日のひとつで、月に4〜6日ほど巡ってきます。",
   },
   {
     id: "tensha",
     label: "天赦日",
     kind: "koyomi",
-    note: "暦上の吉日のひとつ。年に5〜6日程度と日数が限られます。",
+    note: "暦（占い上の目安）。吉日のひとつで、年に5〜6日程度と日数が限られます。",
   },
   {
     id: "taian",
     label: "大安",
     kind: "koyomi",
-    note: "六曜のひとつ。おおむね6日に1回巡ってきます。",
+    note: "暦（占い上の目安）。六曜のひとつで、おおむね6日に1回巡ってきます。",
+  },
+  {
+    id: "doyou",
+    label: "土用",
+    kind: "koyomi",
+    note: "暦（占い上の目安）。立春・立夏・立秋・立冬の前の約18日間です。",
+  },
+  {
+    id: "setsuiri",
+    label: "節入りの日",
+    kind: "koyomi",
+    note: "暦（占い上の目安）。二十四節気のうち月が切り替わる節気の日です。",
+  },
+  {
+    id: "fullMoon",
+    label: "満月の日",
+    kind: "astro",
+    note: "天文の事実。astronomy-engine で計算した望（黄経差180°）の JST 日付です。",
+  },
+  {
+    id: "newMoon",
+    label: "新月の日",
+    kind: "astro",
+    note: "天文の事実。astronomy-engine で計算した朔（黄経差0°）の JST 日付です。",
+  },
+  {
+    id: "mercuryRetro",
+    label: "水星逆行中",
+    kind: "astro",
+    note: `天文の事実。地球から見た水星の見かけの動きが西向きになる期間です。${ASTRO_INTERPRETATIONS["mercury-retrograde"]}`,
   },
   {
     id: "rain",
@@ -159,6 +205,17 @@ export function buildCalendarEvents(
     return v;
   }
 
+  // Precompute astronomical events for range
+  const { newMoon: newMoonSet, fullMoon: fullMoonSet } = moonPhaseDays(
+    from,
+    to,
+  );
+  const mercuryPeriods = mercuryRetrogradePeriods(from, to);
+  const eclipseByDate = new Map<string, string>();
+  for (const e of eclipseDays(from, to)) {
+    eclipseByDate.set(e.date, e.label);
+  }
+
   const out: CalendarEventDay[] = [];
   for (let cur = from; cur <= to; cur = addDays(cur, 1)) {
     const year = Number(cur.slice(0, 4));
@@ -172,6 +229,14 @@ export function buildCalendarEvents(
       : false;
     const tensha = dayEntry ? dayEntry.luckyLabels.includes("天赦日") : false;
     const taian = dayEntry ? dayEntry.rokuyo === "大安" : false;
+    const doyou = dayEntry ? dayEntry.inDoyou : false;
+
+    const fullMoon = fullMoonSet.has(cur);
+    const newMoon = newMoonSet.has(cur);
+    const mercuryRetro = mercuryPeriods.some(
+      (p) => cur >= p.start && cur <= p.end,
+    );
+    const eclipse = eclipseByDate.get(cur) ?? null;
 
     const yearEndRally = santaWindows.some(
       (w) => cur >= w.start && cur <= w.end,
@@ -196,8 +261,13 @@ export function buildCalendarEvents(
       ichiryu,
       tensha,
       taian,
+      doyou,
       setsuiri: setsuiriByDate.get(cur) ?? null,
       solarTerm: solarTermByDate.get(cur) ?? null,
+      fullMoon,
+      newMoon,
+      mercuryRetro,
+      eclipse,
       yearEndRally,
       sellInMayHalf,
       turnOfMonth,

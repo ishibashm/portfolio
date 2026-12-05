@@ -95,8 +95,9 @@ describe("timeline", () => {
     expect(zs[2].z).toBeCloseTo(Math.sqrt(1.5), 10);
   });
 
-  it("defines all 9 series and normalization note", () => {
-    expect(TIMELINE_SERIES).toHaveLength(9);
+  it("defines all 10 series and normalization note", () => {
+    expect(TIMELINE_SERIES).toHaveLength(10);
+    expect(TIMELINE_SERIES.some((s) => s.id === "wti")).toBe(true);
     expect(NORMALIZATION_NOTE).toContain("zスコア");
   });
 });
