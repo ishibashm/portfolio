@@ -78,11 +78,13 @@ describe("highlights", () => {
     expect(top[0].text).toBe(
       "ドル円と米10年債：同じ向きに動きやすい +0.34（n=242・1年）",
     );
+    expect(top[0].short).toBe("ドル円×米10年債 +0.34（n=242）");
     expect(top[1].a).toBe("usdjpy");
     expect(top[1].b).toBe("temp");
     expect(top[1].text).toBe(
       "ドル円と名古屋の平均気温：逆向きに動きやすい −0.15（n=240・1年）（弱い）",
     );
+    expect(top[1].short).toBe("ドル円×名古屋の平均気温 −0.15（n=240）");
   });
 
   it("classifies all 4 verdicts correctly", () => {
@@ -131,12 +133,52 @@ describe("highlights", () => {
     expect(rally?.daysUntil).toBe(0);
     expect(rally?.text).toContain("いま〜");
     expect(rally?.text).toContain("残り");
+    expect(rally?.short).toContain("いま〜");
+    expect(rally?.short).toContain("残り");
+    expect(rally?.short).toContain("｜上昇52%・平均+0.08%・n=24");
+    expect(rally?.short).not.toContain("差ははっきりしない");
+
+    const futureItem = items.find((it) => !it.ongoing);
+    expect(futureItem).toBeDefined();
+    expect(futureItem?.short).toMatch(
+      /^\d+\/\d+（あと\d+日）.+｜上昇52%・平均\+0\.08%・n=24$/,
+    );
 
     const forbidden = ["予測", "上がるでしょう", "下がるでしょう", "目標"];
     for (const item of items) {
       for (const word of forbidden) {
         expect(item.text).not.toContain(word);
+        expect(item.short).not.toContain(word);
       }
+    }
+  });
+
+  it("formats upcomingEvents short with 件数不足 when n < 5", () => {
+    const comparisons: EventComparisonsResult = {
+      testsCount: 10,
+      bonferroniAlpha: 0.005,
+      rows: EVENT_DEFS.map((event) => ({
+        event,
+        available: true,
+        byTarget: {
+          usdjpy: makeComp(3, 0.05, 0.67, 0.4, 0.5),
+          us10y: null,
+          jp10y: null,
+        },
+      })),
+    };
+
+    const items = upcomingEvents({
+      today: "2026-12-05",
+      calendarFrom: "2026-12-05",
+      calendarTo: "2027-02-28",
+      comparisons,
+      limit: 3,
+    });
+
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.short).toContain("｜n=3（件数不足）");
     }
   });
 });

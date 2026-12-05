@@ -15,6 +15,7 @@ export interface CorrelationHighlight {
   readonly n: number;
   readonly p: number;
   readonly rangeLabel: string;
+  readonly short: string;
   readonly text: string;
 }
 
@@ -64,11 +65,13 @@ export function topCorrelations(
       if (isExcludedPair(defA.id, defB.id, cell.basis)) continue;
 
       const absR = Math.abs(cell.r);
+      const sign = cell.r >= 0 ? "+" : "−";
       const dir =
         cell.r >= 0
           ? `同じ向きに動きやすい +${absR.toFixed(2)}`
           : `逆向きに動きやすい −${absR.toFixed(2)}`;
       const weak = absR < 0.2 ? "（弱い）" : "";
+      const short = `${defA.label}×${defB.label} ${sign}${absR.toFixed(2)}（n=${cell.n}）`;
       const text = `${defA.label}と${defB.label}：${dir}（n=${cell.n}・${rangeLabel}）${weak}`;
 
       candidates.push({
@@ -78,6 +81,7 @@ export function topCorrelations(
         n: cell.n,
         p: cell.p,
         rangeLabel,
+        short,
         text,
       });
     }
@@ -109,6 +113,7 @@ export interface UpcomingEventHighlight {
   readonly daysUntil: number;
   readonly daysLeft: number | null;
   readonly past: UpcomingEventPast;
+  readonly short: string;
   readonly text: string;
 }
 
@@ -248,10 +253,14 @@ export function upcomingEvents(params: {
     const daysUntil = span.ongoing ? 0 : diffDays(span.start, today);
     const daysLeft = span.ongoing ? diffDays(span.end, today) : null;
 
-    const pastText =
-      past.n >= 5 && past.upRatio !== null && past.mean !== null
-        ? `過去5年のドル円 上昇${Math.round(past.upRatio * 100)}%・平均${past.mean >= 0 ? "+" : "−"}${Math.abs(past.mean).toFixed(2)}%（n=${past.n}）${past.verdict}`
-        : `過去5年のドル円（n=${past.n}）${past.verdict}`;
+    const hasEnoughPast =
+      past.n >= 5 && past.upRatio !== null && past.mean !== null;
+    const pastText = hasEnoughPast
+      ? `過去5年のドル円 上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%（n=${past.n}）${past.verdict}`
+      : `過去5年のドル円（n=${past.n}）${past.verdict}`;
+    const shortPastText = hasEnoughPast
+      ? `上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%・n=${past.n}`
+      : `n=${past.n}（件数不足）`;
 
     const whenText = span.ongoing
       ? `いま〜${formatMonthDay(span.end)}（残り${daysLeft}日）`
@@ -266,6 +275,7 @@ export function upcomingEvents(params: {
       daysUntil,
       daysLeft,
       past,
+      short: `${whenText}${label}｜${shortPastText}`,
       text: `${whenText}${label}｜${pastText}`,
     });
   }

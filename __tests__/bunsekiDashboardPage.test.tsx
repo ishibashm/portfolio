@@ -246,7 +246,7 @@ afterEach(() => {
 });
 
 describe("BunsekiDashboardPage", () => {
-  it("renders summary card, 12 top-level details with only timeline open, license verdicts, and no forbidden words or duplicate disclaimers", async () => {
+  it("renders compact summary card, 12 closed top-level details, TodayStrip inside details, license verdicts, and no forbidden words or duplicate disclaimers", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
@@ -255,11 +255,22 @@ describe("BunsekiDashboardPage", () => {
     const html = renderToStaticMarkup(element);
     const summaryHtml = extractSummaryCardHtml(html);
 
-    // (a) Summary card sections & line count bounds
+    // (a) Summary card sections, short display, section-level detail links & line count bounds
     expect(summaryHtml).toContain("いまの要点");
     expect(summaryHtml).toContain("いま目立つ相関");
-    expect(summaryHtml).toContain("次に来るイベント");
+    expect(summaryHtml).toContain("次に来るイベント（ドル円の過去5年）");
     expect(summaryHtml).toContain("次に決める時期");
+
+    // No per-row 「詳細」 links; instead 3 section-level 「詳細↓」 links
+    expect(summaryHtml.match(/>詳細<\/a>/g) ?? []).toHaveLength(0);
+    expect(summaryHtml.match(/>詳細↓<\/a>/g) ?? []).toHaveLength(3);
+    expect(summaryHtml).toContain('href="#correlation"');
+    expect(summaryHtml).toContain('href="#events"');
+    expect(summaryHtml).toContain('href="#move"');
+    // Uses short format rather than verbose correlation/event text
+    expect(summaryHtml).not.toContain("同じ向きに動きやすい");
+    expect(summaryHtml).not.toContain("逆向きに動きやすい");
+    expect(summaryHtml).not.toContain("差ははっきりしない");
 
     const corrSectionMatch = /いま目立つ相関[\s\S]*?次に来るイベント/.exec(
       summaryHtml,
@@ -295,7 +306,7 @@ describe("BunsekiDashboardPage", () => {
       expect(summaryHtml).toContain(category);
     }
 
-    // (b) 12 top-level details (6 existing + 6 new decision details), only #timeline open
+    // (b) 12 top-level details (6 existing + 6 new decision details), all closed by default (timeline not open)
     const topDetailsIds = [
       "timeline",
       "move",
@@ -318,8 +329,7 @@ describe("BunsekiDashboardPage", () => {
 
     const openDetailsMatches =
       html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
-    expect(openDetailsMatches).toHaveLength(1);
-    expect(openDetailsMatches[0]).toContain('id="timeline"');
+    expect(openDetailsMatches).toHaveLength(0);
 
     // (c) Forbidden predictive words absent from summary card
     const summaryForbidden = [
@@ -339,8 +349,12 @@ describe("BunsekiDashboardPage", () => {
         `summary card must not contain "${word}"`,
       ).not.toContain(word);
     }
-    // 「占い上の目安」 appears only once in summary card (in the 1-line note)
+    // Disclaimers appear exactly once each in the first card
     expect(summaryHtml.match(/占い上の目安/g) ?? []).toHaveLength(1);
+    expect(summaryHtml.match(/投資助言ではありません/g) ?? []).toHaveLength(1);
+    expect(summaryHtml.match(/相関は因果ではありません/g) ?? []).toHaveLength(
+      1,
+    );
 
     // (d) 「投資助言ではありません」 appears exactly once across the entire page
     expect(html.match(/投資助言ではありません/g) ?? []).toHaveLength(1);
@@ -391,7 +405,12 @@ describe("BunsekiDashboardPage", () => {
     expect(html).toContain("Bonferroni");
     expect(html).toContain("西洋占星術の伝統では");
 
-    // TodayStrip includes WTI & CP-ANX-W
+    // TodayStrip is inside <details id="details"> and includes WTI & CP-ANX-W
+    const detailsSection = /<details id="details"[\s\S]*?<\/details>/.exec(
+      html,
+    );
+    expect(detailsSection).not.toBeNull();
+    const detailsHtml = detailsSection![0];
     const cftcParsed = parseCftcJson(
       JSON.parse(fixtureBuffer("cftc.json").toString("utf8")) as unknown,
     );
@@ -399,9 +418,9 @@ describe("BunsekiDashboardPage", () => {
       cftcParsed["1170E1"][cftcParsed["1170E1"].length - 1].date;
     const expectedCpAnxW = cpAnxW(cftcParsed, latestDate);
     expect(expectedCpAnxW).not.toBeNull();
-    expect(html).toContain(formatOneDecimal(expectedCpAnxW!.value));
-    expect(html).toContain("原油WTI");
-    expect(html).toContain("しるべより");
+    expect(detailsHtml).toContain(formatOneDecimal(expectedCpAnxW!.value));
+    expect(detailsHtml).toContain("原油WTI");
+    expect(summaryHtml).not.toContain("原油WTI");
 
     // Forbidden colors / words across entire page
     expect(html).not.toMatch(

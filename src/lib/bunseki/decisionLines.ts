@@ -229,7 +229,7 @@ export function buildDecisionLines(
       .filter(Boolean)
       .slice(0, 2)
       .join("・");
-    const moveShort = `${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）${moveLabels} あと${movePrimary.daysUntil}日`;
+    const moveShort = `${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）${moveLabels ? `${moveLabels}・` : ""}あと${movePrimary.daysUntil}日`;
     lines.push({
       id: "move",
       group: "move",
@@ -269,7 +269,7 @@ export function buildDecisionLines(
       const sampleCount = moveHints.all[0].stats.n;
       const suffix = moveHints.all.length > 1 ? "ほか" : "";
       movePart = `直近20観測は過去5年の中でいつもの範囲です（上位25%超なし・n=${sampleCount}${suffix}）`;
-      shortMovePart = "直近の動きは通常範囲";
+      shortMovePart = "動きは通常範囲";
     }
     const assetSources = deduplicateSources(
       moveHints.all.map((item) => marketSourceForHint(item.id)),
@@ -307,7 +307,7 @@ export function buildDecisionLines(
         ? `過去5年の${formatRankPosition(loanPercentile5y.percentile)}（n=${loanPercentile5y.n}）`
         : `過去5年の件数不足（n=${clipped.length}）`;
       const shortPosText = loanPercentile5y
-        ? `過去5年で${formatRankPosition(loanPercentile5y.percentile)}`
+        ? `5年で${formatRankPosition(loanPercentile5y.percentile)}`
         : "件数不足";
       lines.push({
         id: "loan",
@@ -379,12 +379,11 @@ export function buildDecisionLines(
 
   // 5. deadline（確定申告など公式で確認できた期限）
   const deadlineStatus = nextDeadlineLine(todayJst);
-  const startY = Number(deadlineStatus.startDate.slice(0, 4));
   const startM = Number(deadlineStatus.startDate.slice(5, 7));
   const startD = Number(deadlineStatus.startDate.slice(8, 10));
   const deadlineShort =
     deadlineStatus.status === "upcoming"
-      ? `確定申告 ${startY}/${startM}/${startD}受付開始まで${deadlineStatus.daysToStart}日`
+      ? `確定申告 ${startM}/${startD}受付開始まで${deadlineStatus.daysToStart}日`
       : deadlineStatus.status === "open"
         ? deadlineStatus.daysToEnd === 0
           ? "確定申告 本日締切"
@@ -473,7 +472,7 @@ export function buildDecisionLines(
           `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}${pos}）`,
         );
         estateShortParts.push(
-          `愛知マンション 前年比${formatSigned(yoy.latestYoyPct, 1, "%")}`,
+          `愛知マンション前年比${formatSigned(yoy.latestYoyPct, 1, "%")}`,
         );
       } else {
         estateParts.push(

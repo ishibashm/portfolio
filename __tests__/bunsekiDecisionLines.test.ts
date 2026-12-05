@@ -195,6 +195,7 @@ describe("decisionLines", () => {
     const moveLine = res.lines.find((l) => l.group === "move")!;
     expect(moveLine.astrology).toBe(true);
     expect(moveLine.text).toContain("占い上の目安");
+    expect(moveLine.short).toContain("・あと");
     expect(res.details.move.secondary).not.toBeNull();
     expect(
       res.details.move.secondary!.date > res.details.move.primary!.date,
@@ -204,6 +205,8 @@ describe("decisionLines", () => {
     const loanLine = res.lines.find((l) => l.group === "loan")!;
     expect(loanLine.text).toContain("フラット35の金利は載せていません");
     expect(loanLine.text).toContain("n=");
+    expect(loanLine.short).toContain("5年で");
+    expect(loanLine.short).not.toContain("過去5年で");
 
     // business never uses 仕入れの目安
     const bizLine = res.lines.find((l) => l.group === "business")!;
@@ -220,6 +223,7 @@ describe("decisionLines", () => {
     // deadline
     const dlLine = res.lines.find((l) => l.group === "deadline")!;
     expect(dlLine.text).toContain("あと73日");
+    expect(dlLine.short).toBe("確定申告 2/16受付開始まで73日");
     expect(res.details.deadline.notShown).toHaveLength(3);
 
     // estate
@@ -227,6 +231,7 @@ describe("decisionLines", () => {
     expect(estateLine.text).toContain("マンション指数");
     expect(estateLine.text).toContain("地価");
     expect(estateLine.text).toContain("地点");
+    expect(estateLine.short).toContain("愛知マンション前年比");
     expect(res.details.estate.housing).not.toBeNull();
     expect(res.details.estate.landPriceYears).toHaveLength(2);
   });

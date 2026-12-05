@@ -395,15 +395,8 @@ export default async function BunsekiDashboardPage({
           decision={decision}
         />
 
-        <TodayStrip
-          calendar={calendarSummary}
-          weather={weather}
-          snapshot={snapshot}
-          wti={wtiHistRes}
-        />
-
-        {/* 詳細1：重ねて見る（グラフ）— 既定で open */}
-        <details id="timeline" open className="wg-card p-4 sm:p-5">
+        {/* 詳細1：重ねて見る（グラフ）— 既定でたたむ */}
+        <details id="timeline" className="wg-card p-4 sm:p-5">
           <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
             重ねて見る（グラフ）
             <span className="ml-2 text-xs font-normal text-ink-muted">
@@ -483,6 +476,13 @@ export default async function BunsekiDashboardPage({
           </summary>
 
           <div className="mt-5 space-y-8">
+            <TodayStrip
+              calendar={calendarSummary}
+              weather={weather}
+              snapshot={snapshot}
+              wti={wtiHistRes}
+            />
+
             <CalendarSection summary={calendarSummary} />
 
             <WeatherSection weather={weather} />

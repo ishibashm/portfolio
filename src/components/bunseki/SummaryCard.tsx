@@ -64,12 +64,12 @@ export function SummaryCard({
     <section
       id="summary"
       aria-labelledby="summary-heading"
-      className="wg-card space-y-2.5 p-3.5 sm:space-y-3 sm:p-5"
+      className="wg-card space-y-2 p-3 sm:space-y-3 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1
           id="summary-heading"
-          className="text-lg font-bold tracking-tight sm:text-xl"
+          className="text-base font-bold tracking-tight sm:text-xl"
         >
           いまの要点
         </h1>
@@ -96,36 +96,38 @@ export function SummaryCard({
 
       {/* ① 注記（1か所のみ） */}
       <p className="text-xs leading-snug text-ink-muted">
-        しるべより：暦・星の動きは占い上の目安、市場の数字は過去の傾向で、投資助言ではありません。相関は因果ではありません。
+        暦・方位・占星術は占い上の目安／市場・統計は投資助言ではありません／相関は因果ではありません
       </p>
 
       {/* ② いま目立つ相関 */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-2">
-        <h2 className="text-xs font-bold text-accent">
-          いま目立つ相関（{rangeLabel}）
-        </h2>
+      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-bold text-accent">
+            いま目立つ相関（{rangeLabel}）
+          </h2>
+          <a
+            href="#correlation"
+            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          >
+            詳細↓
+          </a>
+        </div>
         {allSeriesFailed ? (
-          <p className="text-sm leading-snug text-ink-muted">
+          <p className="text-[13px] leading-snug text-ink-muted">
             取得できませんでした
           </p>
         ) : visibleCorrelations.length === 0 ? (
-          <p className="text-sm leading-snug text-ink-muted">
+          <p className="text-[13px] leading-snug text-ink-muted">
             目立つ相関はありません
           </p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-0.5 sm:space-y-1">
             {visibleCorrelations.map((item) => (
               <li
                 key={`${item.a}-${item.b}`}
-                className="flex items-baseline justify-between gap-2 text-sm leading-snug"
+                className="text-[13px] leading-snug"
               >
-                <span className="min-w-0">{item.text}</span>
-                <a
-                  href="#correlation"
-                  className="shrink-0 text-xs font-medium text-accent hover:underline"
-                >
-                  詳細
-                </a>
+                {item.short}
               </li>
             ))}
           </ul>
@@ -133,26 +135,30 @@ export function SummaryCard({
       </div>
 
       {/* ③ 次に来るイベント */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-2">
-        <h2 className="text-xs font-bold text-accent">次に来るイベント</h2>
+      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-bold text-accent">
+            次に来るイベント（ドル円の過去5年）
+          </h2>
+          <a
+            href="#events"
+            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          >
+            詳細↓
+          </a>
+        </div>
         {visibleUpcoming.length === 0 ? (
-          <p className="text-sm leading-snug text-ink-muted">
+          <p className="text-[13px] leading-snug text-ink-muted">
             該当するイベントはありません
           </p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-0.5 sm:space-y-1">
             {visibleUpcoming.map((ev) => (
               <li
                 key={`${ev.eventId}-${ev.start}`}
-                className={`flex items-baseline justify-between gap-2 text-sm leading-snug ${upcomingRowTone(ev.past.verdict)}`}
+                className={`text-[13px] leading-snug ${upcomingRowTone(ev.past.verdict)}`}
               >
-                <span className="min-w-0">{ev.text}</span>
-                <a
-                  href="#events"
-                  className="shrink-0 text-xs font-medium text-accent hover:underline"
-                >
-                  詳細
-                </a>
+                {ev.short}
               </li>
             ))}
           </ul>
@@ -160,27 +166,27 @@ export function SummaryCard({
       </div>
 
       {/* ④ 次に決める時期 */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-2">
-        <h2 className="text-xs font-bold text-accent">次に決める時期</h2>
+      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-bold text-accent">次に決める時期</h2>
+          <a
+            href="#move"
+            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          >
+            詳細↓
+          </a>
+        </div>
         {visibleDecisions.length > 0 && (
-          <ul className="space-y-1">
+          <ul className="space-y-0.5 sm:space-y-1">
             {visibleDecisions.map((line) => (
               <li
                 key={line.id}
-                className={`flex items-baseline justify-between gap-2 text-sm leading-snug ${decisionRowTone(line)}`}
+                className={`grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-2 ${decisionRowTone(line)}`}
               >
-                <span className="min-w-0">
-                  <span className="mr-1.5 inline-block rounded border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-xs font-semibold text-accent">
-                    {line.title}
-                  </span>
-                  <span>{line.short}</span>
+                <span className="text-xs font-semibold text-accent">
+                  {line.title}
                 </span>
-                <a
-                  href={line.detailAnchor}
-                  className="shrink-0 text-xs font-medium text-accent hover:underline"
-                >
-                  詳細
-                </a>
+                <span className="text-[13px] leading-snug">{line.short}</span>
               </li>
             ))}
           </ul>
