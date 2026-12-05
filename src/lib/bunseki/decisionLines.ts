@@ -50,6 +50,7 @@ export interface DecisionLine {
   readonly id: string;
   readonly group: DecisionGroup;
   readonly title: string;
+  readonly short: string;
   readonly text: string;
   readonly detailAnchor: string;
   readonly astrology?: boolean;
@@ -224,12 +225,18 @@ export function buildDecisionLines(
   const movePrimary = moveCandidates[0] ?? null;
   const moveSecondary = moveCandidates[1] ?? null;
   if (movePrimary) {
+    const moveLabels = [movePrimary.rokuyo, ...movePrimary.luckyLabels]
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("・");
+    const moveShort = `${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）${moveLabels} あと${movePrimary.daysUntil}日`;
     lines.push({
       id: "move",
       group: "move",
       title: "引越し・旅行",
+      short: moveShort,
       text: movePrimary.text,
-      detailAnchor: "#decision-move",
+      detailAnchor: "#move",
       astrology: true,
       sources: MOVEMENT_SOURCES,
     });
@@ -254,12 +261,15 @@ export function buildDecisionLines(
   } else {
     const reviewPart = `次の区切り（${formatMonthDay(reviewDates.nextHalfYear.date)}）まであと${reviewDates.nextHalfYear.daysUntil}日`;
     let movePart: string;
+    let shortMovePart: string;
     if (moveHints.notable.length > 0) {
       movePart = moveHints.notable[0].text;
+      shortMovePart = `${moveHints.notable[0].label}が上位${moveHints.notable[0].topPercentRounded}%の動き`;
     } else {
       const sampleCount = moveHints.all[0].stats.n;
       const suffix = moveHints.all.length > 1 ? "ほか" : "";
       movePart = `直近20観測は過去5年の中でいつもの範囲です（上位25%超なし・n=${sampleCount}${suffix}）`;
+      shortMovePart = "直近の動きは通常範囲";
     }
     const assetSources = deduplicateSources(
       moveHints.all.map((item) => marketSourceForHint(item.id)),
@@ -268,8 +278,9 @@ export function buildDecisionLines(
       id: "asset",
       group: "asset",
       title: "資産の見直し",
+      short: `${formatMonthDay(reviewDates.nextHalfYear.date)}まで${reviewDates.nextHalfYear.daysUntil}日・${shortMovePart}`,
       text: `資産の見直し：${reviewPart}｜${movePart}`,
-      detailAnchor: "#decision-asset",
+      detailAnchor: "#asset",
       muted: moveHints.notable.length === 0,
       sources: assetSources,
     });
@@ -295,12 +306,16 @@ export function buildDecisionLines(
       const posText = loanPercentile5y
         ? `過去5年の${formatRankPosition(loanPercentile5y.percentile)}（n=${loanPercentile5y.n}）`
         : `過去5年の件数不足（n=${clipped.length}）`;
+      const shortPosText = loanPercentile5y
+        ? `過去5年で${formatRankPosition(loanPercentile5y.percentile)}`
+        : "件数不足";
       lines.push({
         id: "loan",
         group: "loan",
-        title: "住宅ローン（借り換え）",
+        title: "住宅ローン（長期金利）",
+        short: `日本10年債 ${loanLatest.value.toFixed(2)}%（${shortPosText}）`,
         text: `住宅ローン（借り換え）：日本10年債 ${loanLatest.value.toFixed(2)}%（財務省・${loanLatest.date}）、${posText}。フラット35の金利は載せていません`,
-        detailAnchor: "#decision-loan",
+        detailAnchor: "#economy",
         sources: [marketToSourceInfo("jp10y")],
       });
     }
@@ -320,6 +335,7 @@ export function buildDecisionLines(
     ].filter((it): it is CpiItemSummary => it !== undefined);
 
     const parts: string[] = [];
+    const shortParts: string[] = [];
     for (const item of targetItems) {
       const yoy = item.yoyDistribution;
       if (yoy.latestYoyPct === null) continue;
@@ -336,6 +352,11 @@ export function buildDecisionLines(
       parts.push(
         `${item.name} 前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}（${meta.join("・")}）`,
       );
+      const shortName = item.id === "household-durables" ? "家電" : item.name;
+      const prefix = shortParts.length === 0 ? "前年比" : "";
+      shortParts.push(
+        `${shortName} ${prefix}${formatSigned(yoy.latestYoyPct, 1, "%")}`,
+      );
     }
 
     if (parts.length === 0) {
@@ -347,9 +368,10 @@ export function buildDecisionLines(
       lines.push({
         id: "purchase",
         group: "purchase",
-        title: "大きな買い物（CPI品目）",
+        title: "大きな買い物",
+        short: shortParts.join("／"),
         text: `大きな買い物（CPI）：${parts.join("／")}`,
-        detailAnchor: "#decision-purchase",
+        detailAnchor: "#economy",
         sources: [input.cpiItems.data.source],
       });
     }
@@ -357,12 +379,24 @@ export function buildDecisionLines(
 
   // 5. deadline（確定申告など公式で確認できた期限）
   const deadlineStatus = nextDeadlineLine(todayJst);
+  const startY = Number(deadlineStatus.startDate.slice(0, 4));
+  const startM = Number(deadlineStatus.startDate.slice(5, 7));
+  const startD = Number(deadlineStatus.startDate.slice(8, 10));
+  const deadlineShort =
+    deadlineStatus.status === "upcoming"
+      ? `確定申告 ${startY}/${startM}/${startD}受付開始まで${deadlineStatus.daysToStart}日`
+      : deadlineStatus.status === "open"
+        ? deadlineStatus.daysToEnd === 0
+          ? "確定申告 本日締切"
+          : `確定申告 受付中（期限まで${deadlineStatus.daysToEnd}日）`
+        : "確定申告 受付終了";
   lines.push({
     id: "deadline",
     group: "deadline",
-    title: "公的な手続き期限",
+    title: "税・制度の期限",
+    short: deadlineShort,
     text: deadlineStatus.text,
-    detailAnchor: "#decision-deadline",
+    detailAnchor: "#deadline",
     sources: deadlineStatus.sources,
   });
 
@@ -401,9 +435,10 @@ export function buildDecisionLines(
     lines.push({
       id: "business",
       group: "business",
-      title: "景気ウォッチャー東海",
+      title: "景況感",
+      short: `東海DI 現状${curTokai.latest.value.toFixed(1)}／先行き${outTokai.latest.value.toFixed(1)}`,
       text: `景気ウォッチャー東海（${formatYearMonth(curTokai.latest.date)}）：${curPart}、${outPart}`,
-      detailAnchor: "#decision-business",
+      detailAnchor: "#economy",
       sources: [input.cabinetWatcher.data.source],
     });
   }
@@ -422,6 +457,7 @@ export function buildDecisionLines(
     }
 
     const estateParts: string[] = [];
+    const estateShortParts: string[] = [];
     const estateSources: SourceInfo[] = [];
 
     if (housingOk) {
@@ -436,9 +472,15 @@ export function buildDecisionLines(
         estateParts.push(
           `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}${pos}）`,
         );
+        estateShortParts.push(
+          `愛知マンション 前年比${formatSigned(yoy.latestYoyPct, 1, "%")}`,
+        );
       } else {
         estateParts.push(
           `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・n=${condo.n}）`,
+        );
+        estateShortParts.push(
+          `愛知マンション 指数${condo.latest.value.toFixed(1)}`,
         );
       }
     }
@@ -451,9 +493,15 @@ export function buildDecisionLines(
         estateParts.push(
           `愛知住宅地地価 ${latestY.year}年前年変動率平均${formatSigned(latestY.aichi.meanYoyPct, 1, "%")}（継続${latestY.aichi.yoyCount}地点）`,
         );
+        estateShortParts.push(
+          `地価${formatSigned(latestY.aichi.meanYoyPct, 1, "%")}`,
+        );
       } else {
         estateParts.push(
           `愛知住宅地地価 ${latestY.year}年中央値${latestY.aichi.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（${latestY.aichi.n}地点）`,
+        );
+        estateShortParts.push(
+          `地価${Math.round(latestY.aichi.medianPriceYenPerSqm / 10000)}万円/㎡`,
         );
       }
     }
@@ -461,9 +509,10 @@ export function buildDecisionLines(
     lines.push({
       id: "estate",
       group: "estate",
-      title: "愛知の不動産・地価",
+      title: "マンション・地価",
+      short: estateShortParts.join("・"),
       text: `愛知の不動産・地価：${estateParts.join("／")}`,
-      detailAnchor: "#decision-estate",
+      detailAnchor: "#estate",
       sources: estateSources,
     });
   }

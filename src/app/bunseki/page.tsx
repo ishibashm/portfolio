@@ -4,8 +4,11 @@ import { AnomalySection } from "@/components/bunseki/AnomalySection";
 import { CalendarSection } from "@/components/bunseki/CalendarSection";
 import { CorrelationMatrix } from "@/components/bunseki/CorrelationMatrix";
 import { CpAnxWBreakdown } from "@/components/bunseki/CpAnxWBreakdown";
+import { DecisionDetailsSections } from "@/components/bunseki/DecisionDetailsSections";
 import { EventComparisonTables } from "@/components/bunseki/EventComparisonTables";
+import { LicenseVerdictsSection } from "@/components/bunseki/LicenseVerdictsSection";
 import { MarketTile } from "@/components/bunseki/MarketTile";
+import { SummaryCard } from "@/components/bunseki/SummaryCard";
 import {
   TimelineChart,
   type TimelineSeriesData,
@@ -13,6 +16,7 @@ import {
 import { TimelineControls } from "@/components/bunseki/TimelineControls";
 import { TodayStrip } from "@/components/bunseki/TodayStrip";
 import { WeatherSection } from "@/components/bunseki/WeatherSection";
+import { fetchCabinetWatcher } from "@/lib/bunseki/cabinetWatcher";
 import { buildCalendarEvents } from "@/lib/bunseki/calendarEvents";
 import {
   correlationMatrix,
@@ -20,14 +24,15 @@ import {
   type DatePoint,
 } from "@/lib/bunseki/correlation";
 import { cpAnxWSeries, netRatio } from "@/lib/bunseki/cpAnxW";
+import { fetchCpiItems, type CpiItemsData } from "@/lib/bunseki/cpiItems";
+import { buildDecisionLines } from "@/lib/bunseki/decisionLines";
 import {
   buildEventComparisons,
+  DATE_ALIGNMENT_NOTE,
   type ComparisonTargetId,
 } from "@/lib/bunseki/eventComparison";
-import {
-  LICENSE_CHECKED_AT,
-  LICENSE_VERDICTS,
-} from "@/lib/bunseki/licenseVerdicts";
+import { topCorrelations, upcomingEvents } from "@/lib/bunseki/highlights";
+import { fetchAichiLandPrice } from "@/lib/bunseki/landPrice";
 import {
   fetchJp10yHistory,
   fetchUs10yHistory,
@@ -37,8 +42,9 @@ import {
   SERIES,
   type MarketSnapshot,
 } from "@/lib/bunseki/marketSources";
-import type { CotRow } from "@/lib/bunseki/marketTypes";
+import type { CotRow, FetchResult } from "@/lib/bunseki/marketTypes";
 import { METHODOLOGY_BASE } from "@/lib/bunseki/methodologyConfig";
+import { fetchMlitHousing } from "@/lib/bunseki/mlitHousing";
 import {
   monthlySeasonality,
   turnOfMonthStats,
@@ -46,6 +52,7 @@ import {
 import {
   clipToWindow,
   parseTimelineQuery,
+  RANGES,
   rangeWindow,
   TIMELINE_SERIES,
   type TimelineSeriesId,
@@ -65,7 +72,7 @@ export const revalidate = 0;
 
 const PAGE_TITLE = "多角的な分析（暦・方位・天気・市場・アノマリー）";
 const PAGE_DESCRIPTION =
-  "為替・国債利回り・CFTC建玉・名古屋の天気・暦とアノマリーを同じ時間軸で重ね、変化どうしの相関やイベント日の差を検証するダッシュボードです。";
+  "為替・国債利回り・原油・CFTC建玉・不動産・景況感・CPI・名古屋の天気・暦と天文を同じ時間軸で重ね、変化どうしの相関やイベント日の差、次に決める時期の目安をまとめたダッシュボードです。";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -96,6 +103,16 @@ function cotRowsToPctPoints(rows: readonly CotRow[]): DatePoint[] {
   return out;
 }
 
+function pickCpiCarPoints(cpiRes: FetchResult<CpiItemsData>): DatePoint[] {
+  if (!cpiRes.ok) return [];
+  const auto = cpiRes.data.items.find((it) => it.id === "automobiles");
+  if (!auto) return [];
+  // 2020年基準と2025年基準は連結せず、点数の多い単一基準の系列を使う
+  return auto.base2020.n >= auto.base2025.n
+    ? [...auto.base2020.points]
+    : [...auto.base2025.points];
+}
+
 interface BunsekiPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
@@ -108,6 +125,7 @@ export default async function BunsekiDashboardPage({
   const resolvedSearchParams = await searchParams;
   const { range, selected } = parseTimelineQuery(resolvedSearchParams);
   const window = rangeWindow(range, today);
+  const win5y = rangeWindow("5y", today);
 
   const [
     snapshot,
@@ -116,6 +134,10 @@ export default async function BunsekiDashboardPage({
     jp10yHistRes,
     weatherHistRes,
     wtiHistRes,
+    mlitHousingRes,
+    landPriceRes,
+    cabinetWatcherRes,
+    cpiItemsRes,
   ] = await Promise.all([
     getMarketSnapshot().catch(() => emptyMarketSnapshot()),
     getNationalWeather().catch(() => null),
@@ -125,6 +147,10 @@ export default async function BunsekiDashboardPage({
       () => FETCH_FAIL,
     ),
     fetchWtiHistory(now).catch(() => FETCH_FAIL),
+    fetchMlitHousing().catch(() => FETCH_FAIL),
+    fetchAichiLandPrice(now).catch(() => FETCH_FAIL),
+    fetchCabinetWatcher().catch(() => FETCH_FAIL),
+    fetchCpiItems().catch(() => FETCH_FAIL),
   ]);
 
   // FRB は同時アクセスで空応答になることがあるため、H10/H15 の通常取得後に直列で履歴を取得
@@ -145,6 +171,11 @@ export default async function BunsekiDashboardPage({
 
   const cotOk = snapshot.cot.ok;
   const cotData = snapshot.cot.ok ? snapshot.cot.data : null;
+  const cpanxwFullPoints = cotOk && cotData ? cpAnxWSeries(cotData, 270) : [];
+  const cotJpyFullPoints =
+    cotOk && cotData ? cotRowsToPctPoints(cotData["097741"]) : [];
+
+  const cpiCarAllPoints = pickCpiCarPoints(cpiItemsRes);
 
   const pointsById: Record<
     TimelineSeriesId,
@@ -200,22 +231,14 @@ export default async function BunsekiDashboardPage({
       cotOk && cotData
         ? {
             ok: true,
-            points: clipToWindow(
-              cotRowsToPctPoints(cotData["097741"]),
-              window.from,
-              window.to,
-            ),
+            points: clipToWindow(cotJpyFullPoints, window.from, window.to),
           }
         : { ok: false, points: [] },
     cpanxw:
       cotOk && cotData
         ? {
             ok: true,
-            points: clipToWindow(
-              cpAnxWSeries(cotData, 270),
-              window.from,
-              window.to,
-            ),
+            points: clipToWindow(cpanxwFullPoints, window.from, window.to),
           }
         : { ok: false, points: [] },
     temp: weatherHistRes.ok
@@ -234,9 +257,33 @@ export default async function BunsekiDashboardPage({
             .map((d) => ({ date: d.date, value: d.precip as number })),
         }
       : { ok: false, points: [] },
-    "mansion-aichi": { ok: false, points: [] },
-    "watcher-tokai": { ok: false, points: [] },
-    "cpi-car": { ok: false, points: [] },
+    "mansion-aichi": mlitHousingRes.ok
+      ? {
+          ok: true,
+          points: clipToWindow(
+            mlitHousingRes.data.series.aichi.condo.points,
+            window.from,
+            window.to,
+          ),
+        }
+      : { ok: false, points: [] },
+    "watcher-tokai": cabinetWatcherRes.ok
+      ? {
+          ok: true,
+          points: clipToWindow(
+            cabinetWatcherRes.data.current.tokai.points,
+            window.from,
+            window.to,
+          ),
+        }
+      : { ok: false, points: [] },
+    "cpi-car":
+      cpiItemsRes.ok && cpiCarAllPoints.length > 0
+        ? {
+            ok: true,
+            points: clipToWindow(cpiCarAllPoints, window.from, window.to),
+          }
+        : { ok: false, points: [] },
   };
 
   const seriesById = Object.fromEntries(
@@ -255,6 +302,7 @@ export default async function BunsekiDashboardPage({
       (def) => def.id,
     ),
   );
+  const allSeriesFailed = failedIds.size === TIMELINE_SERIES.length;
 
   const corrInputs: CorrelationSeriesInput[] = TIMELINE_SERIES.map((def) => ({
     id: def.id,
@@ -264,6 +312,12 @@ export default async function BunsekiDashboardPage({
     scale: def.changeScale,
   }));
   const corrMatrix = correlationMatrix(corrInputs);
+  const corrHighlights = topCorrelations(
+    corrMatrix,
+    TIMELINE_SERIES,
+    RANGES[range].label,
+    3,
+  );
 
   const eventComparisons = buildEventComparisons({
     usdjpy: seriesById.usdjpy.points,
@@ -271,6 +325,48 @@ export default async function BunsekiDashboardPage({
     jp10y: seriesById.jp10y.points,
     calendar: calendarEvents,
     weather: weatherHistRes.ok ? weatherDays : null,
+  });
+
+  const eventComparisons5y =
+    range === "5y"
+      ? eventComparisons
+      : buildEventComparisons({
+          usdjpy: usdJpyHistRes.ok
+            ? clipToWindow(usdJpyHistRes.data, win5y.from, win5y.to)
+            : [],
+          us10y: us10yHistRes.ok
+            ? clipToWindow(us10yHistRes.data, win5y.from, win5y.to)
+            : [],
+          jp10y: jp10yHistRes.ok
+            ? clipToWindow(jp10yHistRes.data, win5y.from, win5y.to)
+            : [],
+          calendar: buildCalendarEvents(win5y.from, win5y.to),
+          weather: null,
+        });
+
+  const upcoming = upcomingEvents({
+    today,
+    comparisons: eventComparisons5y,
+    limit: 3,
+  });
+
+  const decision = buildDecisionLines({
+    todayJst: today,
+    usdjpy: usdJpyHistRes,
+    us10y: us10yHistRes,
+    jp10y: jp10yHistRes,
+    cpanxw:
+      cotOk && cpanxwFullPoints.length > 0
+        ? { ok: true, data: cpanxwFullPoints }
+        : FETCH_FAIL,
+    cotJpy:
+      cotOk && cotJpyFullPoints.length > 0
+        ? { ok: true, data: cotJpyFullPoints }
+        : FETCH_FAIL,
+    mlitHousing: mlitHousingRes,
+    landPrice: landPriceRes,
+    cabinetWatcher: cabinetWatcherRes,
+    cpiItems: cpiItemsRes,
   });
 
   const failedTargets = new Set<ComparisonTargetId>();
@@ -288,122 +384,105 @@ export default async function BunsekiDashboardPage({
   const cotTiles = snapshot.tiles.filter((t) => COT_IDS.has(t.info.id));
 
   return (
-    <main className="wg-page min-h-screen px-4 py-8 sm:py-10">
-      <div className="mx-auto max-w-[1700px] min-w-0 space-y-6">
-        <header className="wg-card space-y-3 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="wg-chip">暦・方位・天気・市場・アノマリー</span>
-              <span className="wg-chip">市場データは最大24時間キャッシュ</span>
-            </div>
-            <Link
-              href={METHODOLOGY_BASE}
-              className="text-sm font-semibold text-accent hover:underline"
-            >
-              ものさしの作り方 →
-            </Link>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {PAGE_TITLE}
-          </h1>
-
-          <p className="text-sm leading-relaxed text-ink-muted">
-            しるべより：暦と方位は占い上の目安、市場は投資助言ではありません。相関は因果を示しません。
-          </p>
-        </header>
-
-        <nav
-          aria-label="ダッシュボードの区分"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <a
-            href="#timeline"
-            className="wg-chip font-medium text-accent hover:underline"
-          >
-            同じ時間軸で重ねて見る
-          </a>
-          <a
-            href="#correlation"
-            className="wg-chip font-medium text-accent hover:underline"
-          >
-            変化どうしの相関
-          </a>
-          <a
-            href="#events"
-            className="wg-chip font-medium text-accent hover:underline"
-          >
-            イベントの日とそれ以外の日
-          </a>
-          <a
-            href="#details"
-            className="wg-chip font-medium text-accent hover:underline"
-          >
-            今日の値の詳細
-          </a>
-        </nav>
+    <main className="wg-page min-h-screen px-3 py-4 sm:px-4 sm:py-8">
+      <div className="mx-auto max-w-[1700px] min-w-0 space-y-4 sm:space-y-5">
+        <SummaryCard
+          range={range}
+          selected={selected}
+          correlations={corrHighlights}
+          allSeriesFailed={allSeriesFailed}
+          upcoming={upcoming}
+          decision={decision}
+        />
 
         <TodayStrip
           calendar={calendarSummary}
           weather={weather}
           snapshot={snapshot}
+          wti={wtiHistRes}
         />
 
-        <section
-          id="timeline"
-          aria-labelledby="timeline-heading"
-          className="wg-card space-y-5 p-5 sm:p-6"
-        >
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="timeline-heading" className="text-xl font-bold">
-                同じ時間軸で重ねて見る
-              </h2>
-              <span className="wg-chip">投資助言ではありません</span>
-            </div>
-            <p className="text-xs leading-relaxed text-ink-muted">
-              上段は選択系列を z
-              スコアで重ねた推移、中段は元の単位の水準、最下段は暦・アノマリー・雨の日のレーンです。横軸（日付）をそろえて見比べられます。
-            </p>
+        {/* 詳細1：重ねて見る（グラフ）— 既定で open */}
+        <details id="timeline" open className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
+            重ねて見る（グラフ）
+            <span className="ml-2 text-xs font-normal text-ink-muted">
+              対象期間：{RANGES[range].label}（{window.from}〜{window.to}）
+            </span>
+          </summary>
+
+          <div className="mt-4 space-y-4">
+            <TimelineControls range={range} selected={selected} />
+
+            <TimelineChart
+              range={range}
+              from={window.from}
+              to={window.to}
+              selected={selected}
+              seriesById={seriesById}
+              calendar={calendarEvents}
+              rainDates={rainDates}
+              weatherMissingMonths={weatherMissingMonths}
+              weatherFailed={!weatherHistRes.ok}
+            />
           </div>
+        </details>
 
-          <TimelineControls range={range} selected={selected} />
-
-          <TimelineChart
-            range={range}
-            from={window.from}
-            to={window.to}
-            selected={selected}
-            seriesById={seriesById}
-            calendar={calendarEvents}
-            rainDates={rainDates}
-            weatherMissingMonths={weatherMissingMonths}
-            weatherFailed={!weatherHistRes.ok}
-          />
-        </section>
-
-        <CorrelationMatrix
-          range={range}
-          from={window.from}
-          to={window.to}
-          matrix={corrMatrix}
-          failedIds={failedIds}
+        {/* 詳細2〜7：意思決定の詳細（#move #asset #estate #economy #deadline #unused） */}
+        <DecisionDetailsSections
+          decision={decision}
+          mlitHousing={mlitHousingRes}
+          landPrice={landPriceRes}
+          cabinetWatcher={cabinetWatcherRes}
+          cpiItems={cpiItemsRes}
         />
 
-        <EventComparisonTables
-          range={range}
-          from={window.from}
-          to={window.to}
-          result={eventComparisons}
-          failedTargets={failedTargets}
-        />
+        {/* 詳細8：相関の表（変化どうし） */}
+        <details id="correlation" className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
+            相関の表（変化どうし）
+            <span className="ml-2 text-xs font-normal text-ink-muted">
+              全{TIMELINE_SERIES.length}系列のピアソン相関係数 r（
+              {RANGES[range].label}）
+            </span>
+          </summary>
+          <div className="mt-4">
+            <CorrelationMatrix
+              range={range}
+              from={window.from}
+              to={window.to}
+              matrix={corrMatrix}
+              failedIds={failedIds}
+            />
+          </div>
+        </details>
 
-        <details id="details" className="wg-card p-5 sm:p-6">
-          <summary className="cursor-pointer text-base font-bold hover:text-accent">
+        {/* 詳細9：イベントの日とそれ以外の日 */}
+        <details id="events" className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
+            イベントの日とそれ以外の日
+            <span className="ml-2 text-xs font-normal text-ink-muted">
+              暦・天文・アノマリー・天気の比較表（{RANGES[range].label}）
+            </span>
+          </summary>
+          <div className="mt-4">
+            <EventComparisonTables
+              range={range}
+              from={window.from}
+              to={window.to}
+              result={eventComparisons}
+              failedTargets={failedTargets}
+            />
+          </div>
+        </details>
+
+        {/* 詳細10：今日の値の詳細 */}
+        <details id="details" className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
             今日の値の詳細（暦・天気・市場・アノマリーのタイル）
           </summary>
 
-          <div className="mt-6 space-y-8">
+          <div className="mt-5 space-y-8">
             <CalendarSection summary={calendarSummary} />
 
             <WeatherSection weather={weather} />
@@ -419,10 +498,9 @@ export default async function BunsekiDashboardPage({
                     市場
                   </h2>
                   <span className="wg-chip">元データの実測</span>
-                  <span className="wg-chip">投資助言ではありません</span>
                 </div>
                 <p className="text-xs leading-relaxed text-ink-muted">
-                  投資助言ではありません。合成した指標の数字ではなく、元になる市場データをそのまま並べます。
+                  合成した指標の数字ではなく、元になる市場データをそのまま並べます。
                 </p>
               </div>
 
@@ -465,122 +543,120 @@ export default async function BunsekiDashboardPage({
           </div>
         </details>
 
-        <section
-          aria-labelledby="omitted-heading"
-          className="wg-card space-y-4 p-5 sm:p-6"
-        >
-          <h2 id="omitted-heading" className="text-xl font-bold">
-            掲載していない指標
-          </h2>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            次の指標は、配信元の利用条件で無償の掲載が確認できない、または許諾が必要なため、数値を載せていません（確認日：
-            {LICENSE_CHECKED_AT}
-            ）。日経平均・S&amp;P500・VIX指数の値や、それを使った統計は載せていません。
-          </p>
-          <ul className="divide-y divide-theme-border/60 text-sm">
-            {LICENSE_VERDICTS.filter((item) => item.verdict === "載せない").map(
-              (item) => (
-                <li
-                  key={item.name}
-                  className="space-y-1 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-semibold">{item.name}</span>
-                    {item.basis[0] && (
-                      <a
-                        href={item.basis[0].url}
-                        rel="noopener"
-                        className="text-xs font-medium text-accent hover:underline"
-                      >
-                        {item.basis[0].label}
-                      </a>
-                    )}
-                  </div>
-                  <p className="text-xs leading-relaxed text-ink-muted">
-                    {item.condition}
-                  </p>
+        {/* 詳細11：出典と規約の判定 */}
+        <LicenseVerdictsSection />
+
+        {/* 詳細12：方法と注意 */}
+        <details id="method" className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
+            方法と注意
+            <span className="ml-2 text-xs font-normal text-ink-muted">
+              前提と限界・日付のそろえ方・検定・ものさしの作り方
+            </span>
+          </summary>
+
+          <div className="mt-4 space-y-4 text-xs leading-relaxed text-ink-muted">
+            <div className="space-y-1.5">
+              <h2 className="text-sm font-bold text-ink">前提と限界</h2>
+              <ul className="list-disc space-y-1.5 pl-5">
+                <li>
+                  暦・方位は占いの枠であり、市場・天気・公的統計の実測値とは切り分けて並べています。
                 </li>
-              ),
-            )}
-          </ul>
-        </section>
+                <li>
+                  相関やイベント日の差は因果を示しません。多数の組を同時に検定しているため偶然の偏りが出やすく、将来の値動きを示すものではありません。
+                </li>
+                <li>
+                  取得に失敗した項目は推測で埋めず「取得できませんでした」と表示します。市場・公的データはサーバーメモリに最大24時間キャッシュします。
+                </li>
+              </ul>
+            </div>
 
-        <section
-          aria-labelledby="principles-heading"
-          className="wg-card space-y-3 p-5 sm:p-6"
-        >
-          <h2 id="principles-heading" className="text-xl font-bold">
-            見方の前提と限界
-          </h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-muted">
-            <li>
-              暦・方位は占い上の目安で、市場・天気の実測値とは別の枠です。
-            </li>
-            <li>
-              相関やイベント日の差は因果を示しません。多数の組を同時に検定しているため偶然の偏りが出やすく、将来を示すものではありません。
-            </li>
-            <li>
-              投資助言ではありません。取得に失敗したときは数値を出さず「取得できませんでした」と表示します。
-            </li>
-          </ul>
-          <div className="pt-2">
-            <Link
-              href={METHODOLOGY_BASE}
-              className="text-sm font-semibold text-accent hover:underline"
-            >
-              詳しい定義と計算方法は「ものさしの作り方」へ →
-            </Link>
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-ink">日付のそろえ方</h2>
+              <p>{DATE_ALIGNMENT_NOTE}</p>
+            </div>
+
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-ink">検定の方法</h2>
+              <p>
+                相関表は変化どうしのピアソン相関係数 r に対する両側 t
+                検定、イベント比較は Welch の t 検定と並べ替え検定（2,000回）に
+                Bonferroni 多重比較補正を組み合わせています。
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-1 text-sm">
+              <Link
+                href={`${METHODOLOGY_BASE}/cp-anx-w`}
+                className="font-semibold text-accent hover:underline"
+              >
+                CP-ANX-W の定義と計算方法 →
+              </Link>
+              <Link
+                href={METHODOLOGY_BASE}
+                className="font-semibold text-accent hover:underline"
+              >
+                ものさしの作り方 →
+              </Link>
+            </div>
+
+            <div className="space-y-1 border-t border-theme-border pt-3">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold text-ink">主な出典：</span>
+                <a
+                  href="https://www.jma.go.jp/bosai/forecast/"
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  気象庁（天気予報）
+                </a>
+                <a
+                  href={WEATHER_HISTORY_SOURCE.url}
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  {WEATHER_HISTORY_SOURCE.name}（加工して作成）
+                </a>
+                <a
+                  href="https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html"
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  国立天文台
+                </a>
+                <a
+                  href="https://www.federalreserve.gov/releases/h10/"
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  米連邦準備制度理事会（FRB）
+                </a>
+                <a
+                  href="https://www.mof.go.jp/jgbs/reference/interest_rate/index.htm"
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  財務省（加工して作成）
+                </a>
+                <a
+                  href="https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm"
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  米商品先物取引委員会（CFTC）
+                </a>
+                <a
+                  href="https://www.eia.gov/dnav/pet/hist/RWTCD.htm"
+                  rel="noopener"
+                  className="text-accent hover:underline"
+                >
+                  米エネルギー情報局（EIA・FRED経由）
+                </a>
+              </p>
+              <p>{WEATHER_HISTORY_SOURCE.licenseNote}</p>
+            </div>
           </div>
-        </section>
-
-        <footer className="border-t border-theme-border pt-4 text-xs text-ink-muted space-y-1.5">
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-semibold">出典一覧：</span>
-            <a
-              href="https://www.jma.go.jp/bosai/forecast/"
-              rel="noopener"
-              className="text-accent hover:underline"
-            >
-              気象庁（天気予報）
-            </a>
-            <a
-              href={WEATHER_HISTORY_SOURCE.url}
-              rel="noopener"
-              className="text-accent hover:underline"
-            >
-              {WEATHER_HISTORY_SOURCE.name}（加工して作成）
-            </a>
-            <a
-              href="https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html"
-              rel="noopener"
-              className="text-accent hover:underline"
-            >
-              国立天文台
-            </a>
-            <a
-              href="https://www.federalreserve.gov/releases/h10/"
-              rel="noopener"
-              className="text-accent hover:underline"
-            >
-              米連邦準備制度理事会（FRB）
-            </a>
-            <a
-              href="https://www.mof.go.jp/jgbs/reference/interest_rate/index.htm"
-              rel="noopener"
-              className="text-accent hover:underline"
-            >
-              財務省（加工して作成）
-            </a>
-            <a
-              href="https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm"
-              rel="noopener"
-              className="text-accent hover:underline"
-            >
-              米商品先物取引委員会（CFTC）
-            </a>
-          </p>
-          <p>{WEATHER_HISTORY_SOURCE.licenseNote}</p>
-        </footer>
+        </details>
       </div>
     </main>
   );

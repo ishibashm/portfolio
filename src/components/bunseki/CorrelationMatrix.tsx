@@ -38,25 +38,18 @@ export function CorrelationMatrix({
   failedIds,
 }: CorrelationMatrixProps) {
   return (
-    <section
-      id="correlation"
-      aria-labelledby="correlation-heading"
-      className="wg-card space-y-4 p-5 sm:p-6"
-    >
+    <div className="space-y-4">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="correlation-heading" className="text-xl font-bold">
-            変化どうしの相関
-          </h2>
           <span className="wg-chip">
             対象期間：{RANGES[range].label}（{from}〜{to}）
           </span>
-          <span className="wg-chip">全9系列</span>
+          <span className="wg-chip">全{TIMELINE_SERIES.length}系列</span>
         </div>
         <p className="text-xs leading-relaxed text-ink-muted">
           水準そのものではなく変化どうしのピアソン相関係数 r（と件数
           n）です。日次どうしは日次変化、建玉・CP-ANX-W
-          が絡む組は火曜基準の週次変化、降水量は量そのもの（週次では週合計）で計算しています。p
+          が絡む組は火曜基準の週次変化、月次系列（マンション価格指数・景気ウォッチャー・CPI）が絡む組は各月の最終観測値にそろえた月次変化、降水量は量そのもので計算しています。p
           は t 検定（両側）です。相関は因果ではありません。
         </p>
       </div>
@@ -120,6 +113,8 @@ export function CorrelationMatrix({
 
                     const cell = matrix[i]?.[j];
                     if (!cell || cell.r === null) {
+                      const basisPrefix =
+                        cell?.basis === "monthly" ? "月次・" : "";
                       return (
                         <td
                           key={`cell-${i}-${j}`}
@@ -127,7 +122,7 @@ export function CorrelationMatrix({
                         >
                           <div>—</div>
                           <div className="text-xs">
-                            件数不足（n={cell?.n ?? 0}）
+                            件数不足（{basisPrefix}n={cell?.n ?? 0}）
                           </div>
                         </td>
                       );
@@ -164,6 +159,6 @@ export function CorrelationMatrix({
           となる組が出やすくなります。相関は因果ではありません。
         </p>
       </div>
-    </section>
+    </div>
   );
 }

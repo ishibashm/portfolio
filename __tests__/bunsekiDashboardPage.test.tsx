@@ -3,9 +3,12 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BunsekiDashboardPage from "@/app/bunseki/page";
+import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
 import { cpAnxW, formatOneDecimal } from "@/lib/bunseki/cpAnxW";
+import { CPI_2020_BASE_URL, CPI_2025_BASE_URL } from "@/lib/bunseki/cpiItems";
 import { parseCftcJson } from "@/lib/bunseki/marketParsers";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
+import { MLIT_HOUSING_PAGE_URL } from "@/lib/bunseki/mlitHousing";
 import { __resetFetchJsonCacheForTest } from "@/lib/todayWeather/fetchJson";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures", "bunseki");
@@ -26,14 +29,32 @@ function buildSyntheticH15HistoryCsv(): string {
   ];
   const rows: string[] = [...header];
   const start = Date.UTC(2022, 0, 3);
-  for (let i = 0; i < 1200; i++) {
+  for (let i = 0; i < 1800; i++) {
     const dt = new Date(start + i * 24 * 60 * 60 * 1000);
+    if (dt.getTime() > Date.UTC(2026, 11, 4)) break;
     const dow = dt.getUTCDay();
     if (dow === 0 || dow === 6) continue;
     const y = dt.getUTCFullYear();
     const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
     const d = String(dt.getUTCDate()).padStart(2, "0");
     const val = (3.8 + 0.4 * Math.sin(i / 25)).toFixed(2);
+    rows.push(`${y}-${m}-${d},${val}`);
+  }
+  return rows.join("\n");
+}
+
+function buildSyntheticWtiCsv(): string {
+  const rows = ["observation_date,DCOILWTICO"];
+  const start = Date.UTC(2021, 0, 4);
+  for (let i = 0; i < 2160; i++) {
+    const dt = new Date(start + i * 24 * 60 * 60 * 1000);
+    if (dt.getTime() > Date.UTC(2026, 11, 4)) break;
+    const dow = dt.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(dt.getUTCDate()).padStart(2, "0");
+    const val = (72.5 + 8.0 * Math.cos(i / 40)).toFixed(2);
     rows.push(`${y}-${m}-${d},${val}`);
   }
   return rows.join("\n");
@@ -110,15 +131,23 @@ const JMA_NATIONAL_FIXTURE = [
   },
 ];
 
-function makeFixtureFetch() {
+function makeFixtureFetch(opts?: { failDecisionSources?: boolean }) {
   const h10 = fixtureBuffer("fed-h10.csv");
   const h10History = fixtureBuffer("fed-h10-history-jpy.csv");
   const h15 = fixtureBuffer("fed-h15.csv");
   const h15History = buildSyntheticH15HistoryCsv();
+  const wtiCsv = buildSyntheticWtiCsv();
   const mofAll = fixtureBuffer("mof-jgbcm.csv");
   const mofCur = fixtureBuffer("mof-jgbcm-current.csv");
   const cftc = fixtureBuffer("cftc.json");
   const etrn = fixtureBuffer("jma-etrn-nagoya-2026-11.html");
+  const mlitHtml = fixtureBuffer("mlit-housing-page.html");
+  const mlitXlsx = fixtureBuffer("mlit-housing-sample.xlsx");
+  const land25 = fixtureBuffer("land-price-aichi-2025.zip");
+  const land26 = fixtureBuffer("land-price-aichi-2026.zip");
+  const watcherXlsx = fixtureBuffer("cabinet-watcher-sa-sample.xlsx");
+  const cpi20 = fixtureBuffer("cpi-2020-sample.csv");
+  const cpi25 = fixtureBuffer("cpi-2025-sample.csv");
 
   return vi.fn(async (input: string | URL | Request) => {
     const url =
@@ -154,6 +183,9 @@ function makeFixtureFetch() {
         return new Response(new Uint8Array(h15), { status: 200 });
       }
     }
+    if (url.includes("fred.stlouisfed.org/graph/fredgraph.csv")) {
+      return new Response(wtiCsv, { status: 200 });
+    }
     if (url.includes("jgbcm_all.csv")) {
       return new Response(new Uint8Array(mofAll), { status: 200 });
     }
@@ -166,8 +198,39 @@ function makeFixtureFetch() {
         headers: { "content-type": "application/json" },
       });
     }
+
+    if (!opts?.failDecisionSources) {
+      if (url === MLIT_HOUSING_PAGE_URL) {
+        return new Response(new Uint8Array(mlitHtml), { status: 200 });
+      }
+      if (url.endsWith("/001473668.xlsx")) {
+        return new Response(new Uint8Array(mlitXlsx), { status: 200 });
+      }
+      if (url.includes("L02-26_23_GML.zip")) {
+        return new Response(new Uint8Array(land26), { status: 200 });
+      }
+      if (url.includes("L02-25_23_GML.zip")) {
+        return new Response(new Uint8Array(land25), { status: 200 });
+      }
+      if (url === WATCHER_SA_XLSX_URL) {
+        return new Response(new Uint8Array(watcherXlsx), { status: 200 });
+      }
+      if (url === CPI_2020_BASE_URL) {
+        return new Response(new Uint8Array(cpi20), { status: 200 });
+      }
+      if (url === CPI_2025_BASE_URL) {
+        return new Response(new Uint8Array(cpi25), { status: 200 });
+      }
+    }
+
     return new Response("not found", { status: 404 });
   });
+}
+
+function extractSummaryCardHtml(html: string): string {
+  const m = /<section id="summary"[\s\S]*?<\/section>/.exec(html);
+  expect(m).not.toBeNull();
+  return m![0];
 }
 
 beforeEach(() => {
@@ -183,47 +246,152 @@ afterEach(() => {
 });
 
 describe("BunsekiDashboardPage", () => {
-  it("renders timeline SVG, range links, series toggles, correlation matrix, event tables, and detail sections without forbidden colors or words", async () => {
+  it("renders summary card, 12 top-level details with only timeline open, license verdicts, and no forbidden words or duplicate disclaimers", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
       searchParams: Promise.resolve({}),
     });
     const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
 
-    // Main sections
-    expect(html).toContain('id="timeline"');
-    expect(html).toContain('id="correlation"');
-    expect(html).toContain('id="events"');
-    expect(html).toContain('id="details"');
-    expect(html).toContain('id="calendar"');
-    expect(html).toContain('id="weather"');
-    expect(html).toContain('id="market"');
-    expect(html).toContain('id="anomaly"');
+    // (a) Summary card sections & line count bounds
+    expect(summaryHtml).toContain("いまの要点");
+    expect(summaryHtml).toContain("いま目立つ相関");
+    expect(summaryHtml).toContain("次に来るイベント");
+    expect(summaryHtml).toContain("次に決める時期");
 
-    // Timeline SVG & controls (3 range links + series toggles)
-    expect(html).toContain("同じ時間軸で重ねて見る");
+    const corrSectionMatch = /いま目立つ相関[\s\S]*?次に来るイベント/.exec(
+      summaryHtml,
+    );
+    expect(corrSectionMatch).not.toBeNull();
+    const corrLis = corrSectionMatch![0].match(/<li\b/g) ?? [];
+    expect(corrLis.length).toBeLessThanOrEqual(3);
+
+    const eventSectionMatch = /次に来るイベント[\s\S]*?次に決める時期/.exec(
+      summaryHtml,
+    );
+    expect(eventSectionMatch).not.toBeNull();
+    const eventLis = eventSectionMatch![0].match(/<li\b/g) ?? [];
+    expect(eventLis.length).toBeGreaterThan(0);
+    expect(eventLis.length).toBeLessThanOrEqual(3);
+
+    const decisionSectionMatch = /次に決める時期[\s\S]*$/.exec(summaryHtml);
+    expect(decisionSectionMatch).not.toBeNull();
+    const decisionLis = decisionSectionMatch![0].match(/<li\b/g) ?? [];
+    expect(decisionLis.length).toBeGreaterThan(0);
+    expect(decisionLis.length).toBeLessThanOrEqual(7);
+
+    // Decision category labels appear in the summary card
+    for (const category of [
+      "引越し・旅行",
+      "資産の見直し",
+      "住宅ローン（長期金利）",
+      "大きな買い物",
+      "税・制度の期限",
+      "景況感",
+      "マンション・地価",
+    ]) {
+      expect(summaryHtml).toContain(category);
+    }
+
+    // (b) 12 top-level details (6 existing + 6 new decision details), only #timeline open
+    const topDetailsIds = [
+      "timeline",
+      "move",
+      "asset",
+      "estate",
+      "economy",
+      "deadline",
+      "unused",
+      "correlation",
+      "events",
+      "details",
+      "license",
+      "method",
+    ];
+    for (const id of topDetailsIds) {
+      expect(html).toContain(`<details id="${id}"`);
+    }
+    const topDetailsMatches = html.match(/<details id="[^"]+"/g) ?? [];
+    expect(topDetailsMatches).toHaveLength(12);
+
+    const openDetailsMatches =
+      html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
+    expect(openDetailsMatches).toHaveLength(1);
+    expect(openDetailsMatches[0]).toContain('id="timeline"');
+
+    // (c) Forbidden predictive words absent from summary card
+    const summaryForbidden = [
+      "予測",
+      "見込み",
+      "でしょう",
+      "目標",
+      "上がる",
+      "下がる",
+      "買い時",
+      "売り時",
+      "おすすめ",
+    ];
+    for (const word of summaryForbidden) {
+      expect(
+        summaryHtml,
+        `summary card must not contain "${word}"`,
+      ).not.toContain(word);
+    }
+    // 「占い上の目安」 appears only once in summary card (in the 1-line note)
+    expect(summaryHtml.match(/占い上の目安/g) ?? []).toHaveLength(1);
+
+    // (d) 「投資助言ではありません」 appears exactly once across the entire page
+    expect(html.match(/投資助言ではありません/g) ?? []).toHaveLength(1);
+
+    // (e) License verdict table includes all required items & new public agencies
+    const licenseSection = /<details id="license"[\s\S]*?<\/details>/.exec(
+      html,
+    );
+    expect(licenseSection).not.toBeNull();
+    const licenseHtml = licenseSection![0];
+    for (const item of [
+      "VIX",
+      "日経平均",
+      "S&amp;P 500",
+      "TOPIX",
+      "ダウ",
+      "ナスダック",
+      "SOX",
+      "金",
+      "ビットコイン",
+      "原油",
+      "国土交通省",
+      "内閣府",
+      "総務省統計局",
+      "国土数値情報",
+    ]) {
+      expect(licenseHtml, `license table must include ${item}`).toContain(item);
+    }
+
+    // Timeline SVG, monthly series toggles, astro lanes & notes
+    expect(html).toContain("重ねて見る（グラフ）");
     expect(html).toContain("range=3m");
     expect(html).toContain("range=1y");
     expect(html).toContain("range=5y");
-    expect(html).toContain("リンクで系列を足し引きできます");
+    expect(html).toContain("原油（WTI）");
+    expect(html).toContain("愛知県 マンション価格指数");
+    expect(html).toContain("景気ウォッチャー 東海DI");
+    expect(html).toContain("CPI 自動車");
     expect(html).toContain("zスコア重ね描き");
+    expect(html).toContain("天文（計算の事実）");
+    expect(html).toContain("水星逆行（天文の事実：見かけの逆行）");
+    expect(html).toContain("2025年以降のみ表示");
 
-    const svgMatches = html.match(/<svg\b/g) ?? [];
-    expect(svgMatches.length).toBeGreaterThanOrEqual(8);
-
-    // Correlation matrix cells with r and n
-    expect(html).toContain("変化どうしの相関");
-    expect(html).toMatch(/n=\d+/);
-    expect(html).toContain("相関は因果ではありません");
-
-    // Event comparison tables & multiple-testing disclaimer
+    // Correlation matrix & Event comparison tables & Astro reference
+    expect(html).toContain("相関の表（変化どうし）");
+    expect(html).toContain("全13系列");
     expect(html).toContain("イベントの日とそれ以外の日");
     expect(html).toContain("Bonferroni");
-    expect(html).toContain("同時に");
-    expect(html).toContain("暦（一粒万倍日・天赦日・大安）は占い上の目安");
+    expect(html).toContain("西洋占星術の伝統では");
 
-    // Existing detail tiles assertions
+    // TodayStrip includes WTI & CP-ANX-W
     const cftcParsed = parseCftcJson(
       JSON.parse(fixtureBuffer("cftc.json").toString("utf8")) as unknown,
     );
@@ -231,25 +399,17 @@ describe("BunsekiDashboardPage", () => {
       cftcParsed["1170E1"][cftcParsed["1170E1"].length - 1].date;
     const expectedCpAnxW = cpAnxW(cftcParsed, latestDate);
     expect(expectedCpAnxW).not.toBeNull();
-    const expectedValueText = formatOneDecimal(expectedCpAnxW!.value);
-
-    expect(html).toContain("＋");
-    expect(html).toContain("−");
-    expect(html).toContain("基準日");
-    expect(html).toContain(expectedValueText);
-    expect(html).toContain("占い上の目安");
-    expect(html).toContain("投資助言ではありません");
+    expect(html).toContain(formatOneDecimal(expectedCpAnxW!.value));
+    expect(html).toContain("原油WTI");
     expect(html).toContain("しるべより");
-    expect(html).toContain("掲載していない指標");
-    expect(html).toContain("過去の気象データ検索");
 
-    // Forbidden colors / words
+    // Forbidden colors / words across entire page
     expect(html).not.toMatch(
       /emerald|rose-|red-\d|green-|theme-good|theme-bad|Cloud Paletteでは|当たる|儲かる|買い時|売り時/,
     );
   });
 
-  it("renders graceful fallback when all fetches fail while still rendering calendar tiles", async () => {
+  it("renders graceful fallback when all fetches fail without leaking market values", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("error", { status: 500 })),
@@ -259,34 +419,53 @@ describe("BunsekiDashboardPage", () => {
       searchParams: Promise.resolve({}),
     });
     const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
 
+    expect(summaryHtml).toContain("取得できませんでした");
     expect(html).toContain("取得できませんでした");
     expect(html).not.toContain("159.");
     expect(html).not.toContain("79.2");
-    // Calendar tiles need no network and still render
+    // Calendar & deadline need no network and still render
     expect(html).toContain("中宮");
     expect(html).toContain("大雪");
+    expect(summaryHtml).toContain("確定申告");
   });
 
-  it("reflects ?range=3m&s=usdjpy,temp in range selection and series toggles", async () => {
+  it("shows failed decision items in summary card when decision sources fail", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch({ failDecisionSources: true }));
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({}),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+
+    expect(summaryHtml).toContain("取得できませんでした");
+    expect(summaryHtml).toContain("景気ウォッチャー東海DI");
+  });
+
+  it("reflects ?range=3m&s=usdjpy,wti in range selection and series toggles", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
-      searchParams: Promise.resolve({ range: "3m", s: "usdjpy,temp" }),
+      searchParams: Promise.resolve({ range: "3m", s: "usdjpy,wti" }),
     });
     const html = renderToStaticMarkup(element);
 
     expect(html).toContain('aria-current="page"');
     expect(html).toContain(
-      'href="/bunseki?range=3m&amp;s=usdjpy,temp#timeline"',
+      'href="/bunseki?range=3m&amp;s=usdjpy,wti#timeline"',
     );
     expect(html).toContain("対象期間：3か月");
-    expect(html).toContain("選択系列：ドル円・名古屋の平均気温");
+    expect(html).toContain("選択系列：ドル円・原油（WTI）");
   });
 
   it("contains no 'use client' directive in page or bunseki dashboard components", () => {
     const files = [
       "src/app/bunseki/page.tsx",
+      "src/components/bunseki/SummaryCard.tsx",
+      "src/components/bunseki/DecisionDetailsSections.tsx",
+      "src/components/bunseki/LicenseVerdictsSection.tsx",
       "src/components/bunseki/Sparkline.tsx",
       "src/components/bunseki/MarketTile.tsx",
       "src/components/bunseki/CpAnxWBreakdown.tsx",

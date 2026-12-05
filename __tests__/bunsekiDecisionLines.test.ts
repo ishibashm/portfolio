@@ -169,12 +169,24 @@ describe("decisionLines", () => {
     for (const line of res.lines) {
       expect(line.text.length).toBeGreaterThan(10);
       expect(line.text).not.toContain("\n");
+      expect(line.short.length).toBeGreaterThan(4);
+      expect(line.short.length).toBeLessThanOrEqual(42);
+      expect(line.short).not.toContain("\n");
+      expect(line.short).not.toContain("占い上の目安");
+      expect(line.short).not.toContain("投資助言ではありません");
       expect(line.detailAnchor.startsWith("#")).toBe(true);
+      expect(["#move", "#asset", "#economy", "#deadline", "#estate"]).toContain(
+        line.detailAnchor,
+      );
       expect(line.sources.length).toBeGreaterThanOrEqual(1);
       for (const word of FORBIDDEN_WORDS) {
         expect(
           line.text,
           `line ${line.id} must not contain ${word}`,
+        ).not.toContain(word);
+        expect(
+          line.short,
+          `line ${line.id} short must not contain ${word}`,
         ).not.toContain(word);
       }
     }

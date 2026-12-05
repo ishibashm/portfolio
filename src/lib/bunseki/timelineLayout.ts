@@ -16,7 +16,12 @@ export const LANE_GAP = 2;
 export const X_AXIS_HEIGHT = 24;
 
 export interface BandRect {
-  readonly kind: "yearEndRally" | "sqWeek" | "majorSq" | "sellInMay";
+  readonly kind:
+    | "yearEndRally"
+    | "sqWeek"
+    | "majorSq"
+    | "sellInMay"
+    | "mercuryRetro";
   readonly startDate: string;
   readonly endDate: string;
   readonly x: number;
@@ -245,6 +250,7 @@ export function buildBands(
     { kind: "yearEndRally", pred: (d) => d.yearEndRally },
     { kind: "sqWeek", pred: (d) => d.sqWeek && !d.majorSq },
     { kind: "majorSq", pred: (d) => d.majorSq },
+    { kind: "mercuryRetro", pred: (d) => d.mercuryRetro },
   ];
 
   for (const { kind, pred } of kinds) {

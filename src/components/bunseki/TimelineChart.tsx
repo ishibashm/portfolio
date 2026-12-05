@@ -1,3 +1,4 @@
+import { ASTRO_COVERAGE_NOTE } from "@/lib/bunseki/astroCalendar";
 import type { CalendarEventDay } from "@/lib/bunseki/calendarEvents";
 import type { DatePoint } from "@/lib/bunseki/correlation";
 import { DATE_ALIGNMENT_NOTE } from "@/lib/bunseki/eventComparison";
@@ -70,9 +71,24 @@ function pointsAttr(pts: readonly PolylinePoint[]): string {
 interface EventLaneDef {
   readonly id: string;
   readonly label: string;
-  readonly gold?: boolean;
+  readonly style?:
+    | "accent"
+    | "gold"
+    | "muted"
+    | "moon-full"
+    | "moon-new"
+    | "eclipse";
   readonly dates: readonly { date: string; text?: string }[];
 }
+
+interface EventLaneGroup {
+  readonly id: string;
+  readonly title: string;
+  readonly lanes: readonly EventLaneDef[];
+}
+
+const LANE_GROUP_HEADER_HEIGHT = 13;
+const LANE_GROUP_GAP = 4;
 
 export function TimelineChart({
   range,
@@ -96,57 +112,153 @@ export function TimelineChart({
   const subStep = SUB_PANEL_HEIGHT + PANEL_GAP;
   const lanesStartTop = subStartTop + selectedSeries.length * subStep + 6;
 
-  const lanes: EventLaneDef[] = [
+  const laneGroups: EventLaneGroup[] = [
     {
-      id: "ichiryu",
-      label: "一粒万倍日",
-      dates: calendar.filter((d) => d.ichiryu).map((d) => ({ date: d.date })),
-    },
-    {
-      id: "tensha",
-      label: "天赦日",
-      gold: true,
-      dates: calendar.filter((d) => d.tensha).map((d) => ({ date: d.date })),
-    },
-    {
-      id: "taian",
-      label: "大安",
-      dates: calendar.filter((d) => d.taian).map((d) => ({ date: d.date })),
-    },
-    {
-      id: "solarTerm",
-      label: "二十四節気",
-      dates: calendar
-        .filter((d) => d.solarTerm !== null)
-        .map((d) => ({ date: d.date, text: d.solarTerm ?? undefined })),
-    },
-    {
-      id: "turnOfMonth",
-      label: "月末月初",
-      dates: calendar
-        .filter((d) => d.turnOfMonth)
-        .map((d) => ({ date: d.date })),
-    },
-    {
-      id: "sqWeek",
-      label: "SQ週",
-      dates: calendar.filter((d) => d.sqWeek).map((d) => ({ date: d.date })),
-    },
-    {
-      id: "rain",
-      label: "雨の日(1mm+)",
-      dates: weatherFailed
-        ? []
-        : calendar
-            .filter((d) => rainDates.has(d.date))
+      id: "koyomi",
+      title: "暦（占い上の目安）",
+      lanes: [
+        {
+          id: "ichiryu",
+          label: "一粒万倍日",
+          style: "accent",
+          dates: calendar
+            .filter((d) => d.ichiryu)
             .map((d) => ({ date: d.date })),
+        },
+        {
+          id: "tensha",
+          label: "天赦日",
+          style: "gold",
+          dates: calendar
+            .filter((d) => d.tensha)
+            .map((d) => ({ date: d.date })),
+        },
+        {
+          id: "taian",
+          label: "大安",
+          style: "accent",
+          dates: calendar.filter((d) => d.taian).map((d) => ({ date: d.date })),
+        },
+        {
+          id: "doyou",
+          label: "土用",
+          style: "muted",
+          dates: calendar.filter((d) => d.doyou).map((d) => ({ date: d.date })),
+        },
+        {
+          id: "solarTerm",
+          label: "二十四節気",
+          style: "accent",
+          dates: calendar
+            .filter((d) => d.solarTerm !== null)
+            .map((d) => ({ date: d.date, text: d.solarTerm ?? undefined })),
+        },
+      ],
+    },
+    {
+      id: "astro",
+      title: "天文（計算の事実）",
+      lanes: [
+        {
+          id: "fullMoon",
+          label: "満月",
+          style: "moon-full",
+          dates: calendar
+            .filter((d) => d.fullMoon)
+            .map((d) => ({ date: d.date })),
+        },
+        {
+          id: "newMoon",
+          label: "新月",
+          style: "moon-new",
+          dates: calendar
+            .filter((d) => d.newMoon)
+            .map((d) => ({ date: d.date })),
+        },
+        {
+          id: "eclipse",
+          label: "日食・月食",
+          style: "eclipse",
+          dates: calendar
+            .filter((d) => d.eclipse !== null)
+            .map((d) => ({ date: d.date, text: d.eclipse ?? undefined })),
+        },
+      ],
+    },
+    {
+      id: "anomaly",
+      title: "アノマリー",
+      lanes: [
+        {
+          id: "turnOfMonth",
+          label: "月末月初",
+          style: "accent",
+          dates: calendar
+            .filter((d) => d.turnOfMonth)
+            .map((d) => ({ date: d.date })),
+        },
+        {
+          id: "sqWeek",
+          label: "SQ週",
+          style: "accent",
+          dates: calendar
+            .filter((d) => d.sqWeek)
+            .map((d) => ({ date: d.date })),
+        },
+      ],
+    },
+    {
+      id: "weather",
+      title: "天気",
+      lanes: [
+        {
+          id: "rain",
+          label: "雨の日(1mm+)",
+          style: "accent",
+          dates: weatherFailed
+            ? []
+            : calendar
+                .filter((d) => rainDates.has(d.date))
+                .map((d) => ({ date: d.date })),
+        },
+      ],
     },
   ];
 
-  const lanesTotalHeight = lanes.length * (LANE_HEIGHT + LANE_GAP);
-  const xAxisTop = lanesStartTop + lanesTotalHeight + 6;
+  type PositionedLaneRow =
+    | {
+        readonly kind: "group";
+        readonly id: string;
+        readonly title: string;
+        readonly y: number;
+      }
+    | {
+        readonly kind: "lane";
+        readonly lane: EventLaneDef;
+        readonly y: number;
+      };
+
+  const laneRows: PositionedLaneRow[] = [];
+  let cursorY = lanesStartTop;
+  for (let gIdx = 0; gIdx < laneGroups.length; gIdx++) {
+    const group = laneGroups[gIdx];
+    if (gIdx > 0) cursorY += LANE_GROUP_GAP;
+    laneRows.push({
+      kind: "group",
+      id: group.id,
+      title: group.title,
+      y: cursorY,
+    });
+    cursorY += LANE_GROUP_HEADER_HEIGHT;
+    for (const lane of group.lanes) {
+      laneRows.push({ kind: "lane", lane, y: cursorY });
+      cursorY += LANE_HEIGHT + LANE_GAP;
+    }
+  }
+
+  const plotBottom = cursorY;
+  const xAxisTop = plotBottom + 6;
   const totalHeight = xAxisTop + X_AXIS_HEIGHT;
-  const plotBottom = lanesStartTop + lanesTotalHeight;
 
   const ariaLabel = `同じ時間軸で重ねた時系列グラフ（${RANGES[range].label}：${from}〜${to}、選択系列：${selectedSeries.map((s) => s.def.label).join("・")}）`;
 
@@ -164,6 +276,24 @@ export function TimelineChart({
           {/* 背景の帯（全パネル貫通） */}
           <g aria-hidden="true">
             {bands.map((b) => {
+              if (b.kind === "mercuryRetro") {
+                return (
+                  <rect
+                    key={`${b.kind}-${b.startDate}`}
+                    x={b.x}
+                    y={zPanelTop}
+                    width={b.width}
+                    height={plotBottom - zPanelTop}
+                    fill="currentColor"
+                    fillOpacity={0.07}
+                    stroke="currentColor"
+                    strokeOpacity={0.45}
+                    strokeWidth={0.9}
+                    strokeDasharray="3 2"
+                    className="text-ink-muted"
+                  />
+                );
+              }
               let fillClass = "text-ink-muted";
               let opacity = 0.06;
               if (b.kind === "yearEndRally") {
@@ -472,11 +602,37 @@ export function TimelineChart({
             );
           })}
 
-          {/* 最下段：暦・イベントのレーン */}
+          {/* 最下段：暦・天文・アノマリー・天気のレーン */}
           <g>
-            <title>暦・アノマリー・雨の日のイベントレーン</title>
-            {lanes.map((lane, idx) => {
-              const y = lanesStartTop + idx * (LANE_HEIGHT + LANE_GAP);
+            <title>暦・天文・アノマリー・天気のイベントレーン</title>
+            {laneRows.map((row) => {
+              if (row.kind === "group") {
+                return (
+                  <g key={`lane-group-${row.id}`}>
+                    <line
+                      x1={PLOT_LEFT}
+                      x2={PLOT_RIGHT}
+                      y1={row.y + LANE_GROUP_HEADER_HEIGHT - 1}
+                      y2={row.y + LANE_GROUP_HEADER_HEIGHT - 1}
+                      stroke="currentColor"
+                      strokeOpacity={0.25}
+                      className="text-ink-muted"
+                    />
+                    <text
+                      x={PLOT_LEFT - 8}
+                      y={row.y + LANE_GROUP_HEADER_HEIGHT - 3}
+                      textAnchor="end"
+                      fontSize={9}
+                      fontWeight="700"
+                      fill="currentColor"
+                      className="text-accent"
+                    >
+                      {row.title}
+                    </text>
+                  </g>
+                );
+              }
+              const { lane, y } = row;
               return (
                 <g key={`lane-${lane.id}`}>
                   <line
@@ -495,7 +651,7 @@ export function TimelineChart({
                     fontSize={9}
                     fill="currentColor"
                     className={
-                      lane.gold
+                      lane.style === "gold"
                         ? "text-theme-gold font-semibold"
                         : "text-ink-muted"
                     }
@@ -515,20 +671,72 @@ export function TimelineChart({
                   ) : (
                     lane.dates.map((item) => {
                       const x = dateToX(item.date, from, to);
+                      const cy = y + LANE_HEIGHT / 2;
                       return (
                         <g key={`${lane.id}-${item.date}`}>
-                          <rect
-                            x={x - 1}
-                            y={y + 2}
-                            width={lane.gold ? 3 : 2}
-                            height={LANE_HEIGHT - 4}
-                            rx={0.5}
-                            fill="currentColor"
-                            fillOpacity={lane.gold ? 0.95 : 0.65}
-                            className={
-                              lane.gold ? "text-theme-gold" : "text-accent"
-                            }
-                          />
+                          {lane.style === "moon-full" ? (
+                            <circle
+                              cx={x}
+                              cy={cy}
+                              r={3}
+                              fill="currentColor"
+                              fillOpacity={0.9}
+                              className="text-theme-gold"
+                            />
+                          ) : lane.style === "moon-new" ? (
+                            <circle
+                              cx={x}
+                              cy={cy}
+                              r={2.8}
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={1.2}
+                              className="text-accent"
+                            />
+                          ) : lane.style === "eclipse" ? (
+                            <>
+                              <polygon
+                                points={`${x},${cy - 3.5} ${x + 3.5},${cy} ${x},${cy + 3.5} ${x - 3.5},${cy}`}
+                                fill="currentColor"
+                                fillOpacity={0.9}
+                                className="text-theme-gold"
+                              />
+                              {item.text && (
+                                <text
+                                  x={x + 5}
+                                  y={y + LANE_HEIGHT - 3}
+                                  fontSize={8.5}
+                                  fill="currentColor"
+                                  className="text-ink-muted"
+                                >
+                                  {item.text}
+                                </text>
+                              )}
+                            </>
+                          ) : (
+                            <rect
+                              x={x - 1}
+                              y={y + 2}
+                              width={lane.style === "gold" ? 3 : 2}
+                              height={LANE_HEIGHT - 4}
+                              rx={0.5}
+                              fill="currentColor"
+                              fillOpacity={
+                                lane.style === "gold"
+                                  ? 0.95
+                                  : lane.style === "muted"
+                                    ? 0.45
+                                    : 0.65
+                              }
+                              className={
+                                lane.style === "gold"
+                                  ? "text-theme-gold"
+                                  : lane.style === "muted"
+                                    ? "text-ink-muted"
+                                    : "text-accent"
+                              }
+                            />
+                          )}
                           {lane.id === "solarTerm" &&
                             range === "3m" &&
                             item.text && (
@@ -606,22 +814,16 @@ export function TimelineChart({
         </ul>
         <p className="text-ink-muted">
           背景帯：金＝年末ラリー期間、紺（濃）＝メジャーSQ週、紺（薄）＝通常SQ週、灰（ごく薄）＝5〜10月（Sell
-          in May 区間）。縦の破線＝節入り（月盤の方位が切り替わる節目）。
+          in May
+          区間）、灰の破線枠＝水星逆行（天文の事実：見かけの逆行）。縦の破線＝節入り。天文レーン：金●＝満月、紺○＝新月、金◆＝日食・月食（2025年以降のみ表示）。
         </p>
       </div>
 
       {/* 注記 */}
-      <div className="space-y-1.5 text-xs leading-relaxed text-ink-muted">
+      <div className="space-y-1 text-xs leading-relaxed text-ink-muted">
         <p>{NORMALIZATION_NOTE}</p>
-        <p>
-          別案（期間の最初を100にした重ね描きのみ）も検討しましたが、気温・降水・金利・建玉比率は
-          0
-          や負の値を取り比率が意味を持たないため、zスコアの重ね描きと元の単位の縦並びグラフを併用しています。
-        </p>
         <p>{DATE_ALIGNMENT_NOTE}</p>
-        <p>
-          天気は名古屋の観測値（気象庁「過去の気象データ検索」）。表示期間によって件数が変わり、3か月表示は件数が少ないため偶然の揺らぎが大きく出ます。
-        </p>
+        <p>{ASTRO_COVERAGE_NOTE}</p>
         {weatherMissingMonths.length > 0 && (
           <p className="font-medium text-theme-gold">
             天気データの一部（{weatherMissingMonths.join("、")}

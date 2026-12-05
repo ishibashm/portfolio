@@ -1,10 +1,18 @@
-import type {
-  ComparisonTargetId,
-  EventComparisonsResult,
-  FlagComparison,
-  GroupStats,
+import { Fragment } from "react";
+import {
+  MONTHLY_EXCLUDED_NOTE,
+  type ComparisonTargetId,
+  type EventComparisonRow,
+  type EventComparisonsResult,
+  type FlagComparison,
+  type GroupStats,
 } from "@/lib/bunseki/eventComparison";
 import { RANGES, type RangeKey } from "@/lib/bunseki/timeline";
+import {
+  ASTRO_INTERPRETATION_NOTE,
+  ASTRO_INTERPRETATION_ORDER,
+  ASTRO_INTERPRETATIONS,
+} from "@/lib/timing/astroInterpretations";
 
 interface EventComparisonTablesProps {
   range: RangeKey;
@@ -64,6 +72,32 @@ function verdictLabel(
   return "差は見られない";
 }
 
+const EVENT_GROUPS: readonly {
+  id: string;
+  label: string;
+  tag: string;
+  match: (row: EventComparisonRow) => boolean;
+}[] = [
+  {
+    id: "koyomi",
+    label: "暦（占い上の目安）",
+    tag: "占い上の目安",
+    match: (r) => r.event.kind === "koyomi",
+  },
+  {
+    id: "astro",
+    label: "天文の事実",
+    tag: "天文の事実",
+    match: (r) => r.event.kind === "astro",
+  },
+  {
+    id: "anomaly-weather",
+    label: "アノマリー・天気",
+    tag: "アノマリー・天気",
+    match: (r) => r.event.kind === "anomaly" || r.event.kind === "weather",
+  },
+];
+
 function TargetTable({
   target,
   result,
@@ -102,59 +136,79 @@ function TargetTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-theme-border/60">
-          {result.rows.map((row) => {
-            const comp = targetFailed ? null : row.byTarget[target.id];
-            const unavailable = !row.available || targetFailed;
-
+          {EVENT_GROUPS.map((group) => {
+            const groupRows = result.rows.filter(group.match);
+            if (groupRows.length === 0) return null;
             return (
-              <tr key={`${target.id}-${row.event.id}`}>
-                <th
-                  scope="row"
-                  className="whitespace-nowrap p-2 text-left font-semibold"
-                >
-                  {row.event.label}
-                </th>
-                {unavailable ? (
-                  <td colSpan={6} className="p-2 text-ink-muted">
-                    取得できませんでした
-                  </td>
-                ) : (
-                  <>
-                    <td className="p-2 tabular-nums">
-                      {comp
-                        ? formatGroupSummary(
-                            comp.inGroup,
-                            target.unit,
-                            target.decimals,
-                          )
-                        : "—"}
-                    </td>
-                    <td className="p-2 tabular-nums">
-                      {comp
-                        ? formatGroupSummary(
-                            comp.outGroup,
-                            target.unit,
-                            target.decimals,
-                          )
-                        : "—"}
-                    </td>
-                    <td className="p-2 text-right tabular-nums font-medium">
-                      {comp
-                        ? `${formatSignedNum(comp.diffMean, target.decimals)}${target.unit}`
-                        : "—"}
-                    </td>
-                    <td className="p-2 text-right tabular-nums">
-                      {formatP(comp?.welchP ?? null)}
-                    </td>
-                    <td className="p-2 text-right tabular-nums">
-                      {formatP(comp?.permP ?? null)}
-                    </td>
-                    <td className="whitespace-nowrap p-2">
-                      {verdictLabel(comp, result.bonferroniAlpha)}
-                    </td>
-                  </>
-                )}
-              </tr>
+              <Fragment key={`${target.id}-group-${group.id}`}>
+                <tr className="bg-theme-subtle/70">
+                  <th
+                    colSpan={7}
+                    scope="colgroup"
+                    className="px-2 py-1.5 text-left text-xs font-bold text-accent"
+                  >
+                    <span>{group.label}</span>
+                    <span className="ml-2 rounded border border-theme-border bg-theme-surface px-1.5 py-0.5 font-medium text-ink-muted">
+                      {group.tag}
+                    </span>
+                  </th>
+                </tr>
+                {groupRows.map((row) => {
+                  const comp = targetFailed ? null : row.byTarget[target.id];
+                  const unavailable = !row.available || targetFailed;
+
+                  return (
+                    <tr key={`${target.id}-${row.event.id}`}>
+                      <th
+                        scope="row"
+                        className="whitespace-nowrap p-2 text-left font-semibold"
+                      >
+                        {row.event.label}
+                      </th>
+                      {unavailable ? (
+                        <td colSpan={6} className="p-2 text-ink-muted">
+                          取得できませんでした
+                        </td>
+                      ) : (
+                        <>
+                          <td className="p-2 tabular-nums">
+                            {comp
+                              ? formatGroupSummary(
+                                  comp.inGroup,
+                                  target.unit,
+                                  target.decimals,
+                                )
+                              : "—"}
+                          </td>
+                          <td className="p-2 tabular-nums">
+                            {comp
+                              ? formatGroupSummary(
+                                  comp.outGroup,
+                                  target.unit,
+                                  target.decimals,
+                                )
+                              : "—"}
+                          </td>
+                          <td className="p-2 text-right tabular-nums font-medium">
+                            {comp
+                              ? `${formatSignedNum(comp.diffMean, target.decimals)}${target.unit}`
+                              : "—"}
+                          </td>
+                          <td className="p-2 text-right tabular-nums">
+                            {formatP(comp?.welchP ?? null)}
+                          </td>
+                          <td className="p-2 text-right tabular-nums">
+                            {formatP(comp?.permP ?? null)}
+                          </td>
+                          <td className="whitespace-nowrap p-2">
+                            {verdictLabel(comp, result.bonferroniAlpha)}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </Fragment>
             );
           })}
         </tbody>
@@ -173,22 +227,15 @@ export function EventComparisonTables({
   const alphaText = result.bonferroniAlpha.toFixed(4);
 
   return (
-    <section
-      id="events"
-      aria-labelledby="events-heading"
-      className="wg-card space-y-5 p-5 sm:p-6"
-    >
+    <div className="space-y-5">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="events-heading" className="text-xl font-bold">
-            イベントの日とそれ以外の日
-          </h2>
           <span className="wg-chip">
             対象期間：{RANGES[range].label}（{from}〜{to}）
           </span>
         </div>
         <p className="text-xs leading-relaxed text-ink-muted">
-          暦・雨の日・季節アノマリーに該当する日とそれ以外の日で、為替・金利の日次変化に差があるかを
+          暦・天文・雨の日・季節アノマリーに該当する日とそれ以外の日で、為替・金利の日次変化に差があるかを
           Welch の t 検定と並べ替え検定（2,000回）で比べた表です。
         </p>
       </div>
@@ -222,16 +269,32 @@ export function EventComparisonTables({
         </details>
       ))}
 
+      {/* 西洋占星術の参考（破線枠・折りたたみ） */}
+      <details className="rounded-xl border border-dashed border-theme-border bg-theme-subtle/20 p-4 text-xs leading-relaxed text-ink-muted">
+        <summary className="cursor-pointer font-semibold text-ink hover:text-accent">
+          水星逆行・食・黄道区切りの見立て（占い上の参考）
+        </summary>
+        <div className="mt-2.5 space-y-2">
+          <p>{ASTRO_INTERPRETATION_NOTE}</p>
+          <ul className="list-disc space-y-1.5 pl-5">
+            {ASTRO_INTERPRETATION_ORDER.map((key) => (
+              <li key={key}>{ASTRO_INTERPRETATIONS[key]}</li>
+            ))}
+          </ul>
+        </div>
+      </details>
+
       <div className="space-y-1.5 rounded-xl border border-theme-border bg-theme-subtle/40 p-4 text-xs leading-relaxed text-ink-muted">
         <p>
-          暦（一粒万倍日・天赦日・大安）は占い上の目安で、市場データとの比較は検証用です。
+          暦（一粒万倍日・天赦日・大安・土用・節入り）は占い上の目安、満月・新月・水星逆行は天文の事実で、市場データとの比較は検証用です。
         </p>
         <p>
           同時に {result.testsCount} 件の検定をしているため、偶然に p&lt;0.05
           になる組が出やすい（Bonferroni 補正後の基準 {alphaText}）。
         </p>
-        <p>相関や差は因果を示しません。投資助言ではありません。</p>
+        <p>{MONTHLY_EXCLUDED_NOTE}</p>
+        <p>相関や差は因果を示しません。</p>
       </div>
-    </section>
+    </div>
   );
 }

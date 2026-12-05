@@ -87,7 +87,6 @@ export function AnomalySection({
             アノマリー
           </h2>
           <span className="wg-chip">経験則</span>
-          <span className="wg-chip">投資助言ではありません</span>
         </div>
         <p className="text-xs leading-relaxed text-ink-muted">
           季節の癖を、今日がどの期間にあたるかと一緒に出します。数字（勝率・平均）は、掲載できるデータ（FRBのドル円）から自分で計算したものだけです。日経平均・S&amp;P500・VIX指数の値や、それを使った統計は載せていません。
