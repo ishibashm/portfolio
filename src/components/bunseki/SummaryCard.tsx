@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { HeroTimeline } from "@/components/bunseki/HeroTimeline";
+import { HourlyBand } from "@/components/bunseki/HourlyBand";
 import { TF_LABEL, TF_ORDER, type Tf } from "@/lib/bunseki/chart";
 import type {
   BuildDecisionLinesResult,
   DecisionLine,
 } from "@/lib/bunseki/decisionLines";
 import { HERO_NOTE, type BuildHeroRowsResult } from "@/lib/bunseki/hero";
+import type {
+  BuildHourSlotsResult,
+  TodayHourlyData,
+} from "@/lib/bunseki/hourly";
 import type { ResolvedRegion } from "@/lib/bunseki/region";
 import {
   RANGES,
@@ -22,6 +27,8 @@ interface SummaryCardProps {
   region: ResolvedRegion;
   hero: BuildHeroRowsResult;
   weatherSky?: string | null;
+  hourly?: TodayHourlyData | null;
+  hourlyJikiban?: BuildHourSlotsResult | null;
   today: TodaySpotlight;
   decision: BuildDecisionLinesResult;
 }
@@ -79,6 +86,8 @@ export function SummaryCard({
   region,
   hero,
   weatherSky,
+  hourly = null,
+  hourlyJikiban = null,
   today,
   decision,
 }: SummaryCardProps) {
@@ -89,7 +98,7 @@ export function SummaryCard({
     <section
       id="summary"
       aria-labelledby="summary-heading"
-      className="wg-card min-w-0 space-y-1.5 overflow-x-hidden p-2.5 sm:space-y-2 sm:p-3.5"
+      className="wg-card min-w-0 space-y-1.5 overflow-x-hidden p-2.5 sm:space-y-1.5 sm:px-3.5 sm:py-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <h1
@@ -158,8 +167,21 @@ export function SummaryCard({
         </div>
       </div>
 
-      {/* 主役：横に1本通った共通の時間軸 */}
-      <HeroTimeline axis={hero.axis} rows={hero.rows} weatherSky={weatherSky} />
+      {/* 主役：横に1本通った共通の時間軸 ＋ 直下に今日の時間足の帯（凡例・注記の前） */}
+      <HeroTimeline
+        axis={hero.axis}
+        rows={hero.rows}
+        weatherSky={weatherSky}
+        afterRows={
+          <div className="mt-0.5 min-w-0 border-t border-theme-border/45 pt-0.5">
+            <HourlyBand
+              hourly={hourly}
+              jikiban={hourlyJikiban}
+              cityLabel={region.city}
+            />
+          </div>
+        }
+      />
 
       {/* 注記（時間軸・凡例の直下に1回だけ） */}
       <p data-hero-note="true" className="text-xs leading-snug text-ink-muted">

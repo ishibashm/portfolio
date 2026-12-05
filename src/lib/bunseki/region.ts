@@ -21,6 +21,35 @@ const PREF_CODE_BY_NAME = new Map<string, number>(
   PREFECTURES.map((p) => [p.name, p.code]),
 );
 
+const DEFAULT_COORDS = { lat: 35.6895, lon: 139.6917 } as const;
+
+const PREF_COORDS_BY_CODE = new Map<number, { lat: number; lon: number }>();
+for (const pref of PREFECTURES) {
+  const byCity = MUNICIPALITY_POINTS.find(
+    (m) => m.pref === pref.name && m.city.startsWith(pref.city),
+  );
+  const fallback =
+    byCity ?? MUNICIPALITY_POINTS.find((m) => m.pref === pref.name);
+  if (fallback) {
+    PREF_COORDS_BY_CODE.set(pref.code, {
+      lat: fallback.lat,
+      lon: fallback.lon,
+    });
+  }
+}
+
+/**
+ * 都道府県コードから代表地点（県庁所在地など）の緯度・経度を返す。
+ * 未登録コードの場合は東京へフォールバックする。
+ */
+export function coordsOfPref(prefCode: number): { lat: number; lon: number } {
+  return (
+    PREF_COORDS_BY_CODE.get(prefCode) ??
+    PREF_COORDS_BY_CODE.get(DEFAULT_PREF_CODE) ??
+    DEFAULT_COORDS
+  );
+}
+
 export function isValidPrefCode(code: unknown): code is number {
   return (
     typeof code === "number" &&

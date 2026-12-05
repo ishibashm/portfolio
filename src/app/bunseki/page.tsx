@@ -37,6 +37,11 @@ import {
   type ComparisonTargetId,
 } from "@/lib/bunseki/eventComparison";
 import { buildAxis, buildHeroRows, type HeroAxis } from "@/lib/bunseki/hero";
+import {
+  buildHourSlots,
+  fetchTodayHourly,
+  JMA_HOURLY_FAIL_REASON,
+} from "@/lib/bunseki/hourly";
 import { fetchLandPrice } from "@/lib/bunseki/landPrice";
 import {
   fetchJp10yHistory,
@@ -51,6 +56,7 @@ import type { CotRow, FetchResult } from "@/lib/bunseki/marketTypes";
 import { METHODOLOGY_BASE } from "@/lib/bunseki/methodologyConfig";
 import { fetchMlitHousing, housingForPref } from "@/lib/bunseki/mlitHousing";
 import {
+  coordsOfPref,
   HOUSING_SCOPE_OF_PREF,
   prefCodeFromLatLon,
   resolveRegion,
@@ -273,6 +279,7 @@ export default async function BunsekiDashboardPage({
     landPriceRes,
     cabinetWatcherRes,
     cpiItemsRes,
+    hourlyRes,
   ] = await Promise.all([
     getMarketSnapshot().catch(() => emptyMarketSnapshot()),
     getPrefWeather(region.prefCode, undefined, now).catch(() => null),
@@ -285,9 +292,31 @@ export default async function BunsekiDashboardPage({
     fetchLandPrice(region.prefCode, now).catch(() => FETCH_FAIL),
     fetchCabinetWatcher().catch(() => FETCH_FAIL),
     fetchCpiItems().catch(() => FETCH_FAIL),
+    fetchTodayHourly({ prefCode: region.prefCode }).catch(() => ({
+      ok: false as const,
+      data: null,
+      error: JMA_HOURLY_FAIL_REASON,
+    })),
   ]);
   const weatherHistRes = weatherBundle.windowRes;
   const heroWeatherDays = weatherBundle.allDays;
+  const hourlyData = hourlyRes.ok ? hourlyRes.data : null;
+  const hourlyJikiban = (() => {
+    try {
+      const coords =
+        region.source === "registered" && profile?.origin
+          ? { lat: profile.origin.lat, lon: profile.origin.lon }
+          : coordsOfPref(region.prefCode);
+      return buildHourSlots({
+        todayJst: hourlyData?.date ?? today,
+        lat: coords.lat,
+        lon: coords.lon,
+        honmeiStar,
+      });
+    } catch {
+      return null;
+    }
+  })();
 
   // FRB は同時アクセスで空応答になることがあるため、H10/H15 の通常取得後に直列で履歴を取得
   const usdJpyHistRes = await fetchUsdJpyHistory(now).catch(() => FETCH_FAIL);
@@ -562,7 +591,7 @@ export default async function BunsekiDashboardPage({
   const cotTiles = snapshot.tiles.filter((t) => COT_IDS.has(t.info.id));
 
   return (
-    <main className="wg-page min-h-screen px-2.5 py-2 sm:px-4 sm:py-3">
+    <main className="wg-page min-h-screen px-2.5 py-2 sm:px-4 sm:py-2.5">
       <div className="mx-auto max-w-[1700px] min-w-0 space-y-3 sm:space-y-4">
         <SummaryCard
           range={range}
@@ -571,6 +600,8 @@ export default async function BunsekiDashboardPage({
           region={region}
           hero={heroResult}
           weatherSky={weatherSky}
+          hourly={hourlyData}
+          hourlyJikiban={hourlyJikiban}
           today={todaySpotlight}
           decision={decision}
         />

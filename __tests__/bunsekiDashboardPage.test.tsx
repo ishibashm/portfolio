@@ -15,6 +15,15 @@ import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
 import { cpAnxW, formatOneDecimal } from "@/lib/bunseki/cpAnxW";
 import { CPI_2020_BASE_URL, CPI_2025_BASE_URL } from "@/lib/bunseki/cpiItems";
 import { buildAxis, EVENT_AVG_LABEL, HERO_NOTE } from "@/lib/bunseki/hero";
+import {
+  __resetHourlyCacheForTests,
+  JIKIBAN_COMMON_ONLY_NOTE,
+  JIKIBAN_NOTE,
+  JIKIBAN_TONE_HEX,
+  JMA_AMEDAS_LATEST_TIME_URL,
+  JMA_HOURLY_FAIL_REASON,
+  JMA_HOURLY_SOURCE,
+} from "@/lib/bunseki/hourly";
 import { parseCftcJson } from "@/lib/bunseki/marketParsers";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 import { MLIT_HOUSING_PAGE_URL } from "@/lib/bunseki/mlitHousing";
@@ -263,10 +272,25 @@ function buildShortRecentH10HistoryCsv(fullCsv: Buffer): string {
     .join("\n");
 }
 
+function makeAmedasBlockFixture(blockHour: number): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (let offset = 0; offset < 3; offset++) {
+    const h = blockHour + offset;
+    if (h > 23) break;
+    const hh = String(h).padStart(2, "0");
+    out[`20261205${hh}0000`] = {
+      temp: [Number((6.2 + h * 0.6).toFixed(1)), 0],
+      precipitation1h: [h === 6 ? 0.5 : 0, 0],
+    };
+  }
+  return out;
+}
+
 function makeFixtureFetch(opts?: {
   failDecisionSources?: boolean;
   failLandPricePrefs?: readonly string[];
   shortUsdJpyHistory?: boolean;
+  failHourly?: boolean;
 }) {
   const h10 = fixtureBuffer("fed-h10.csv");
   const fullH10History = fixtureBuffer("fed-h10-history-jpy.csv");
@@ -296,6 +320,28 @@ function makeFixtureFetch(opts?: {
           ? input.href
           : input.url;
 
+    if (url === JMA_AMEDAS_LATEST_TIME_URL) {
+      if (opts?.failHourly) {
+        return new Response("error", { status: 503 });
+      }
+      return new Response("2026-12-05T10:00:00+09:00\n", { status: 200 });
+    }
+    const amedasPointMatch =
+      /jma\.go\.jp\/bosai\/amedas\/data\/point\/\d{5}\/20261205_(\d{2})\.json/.exec(
+        url,
+      );
+    if (amedasPointMatch) {
+      if (opts?.failHourly) {
+        return new Response("error", { status: 503 });
+      }
+      return new Response(
+        JSON.stringify(makeAmedasBlockFixture(Number(amedasPointMatch[1]))),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    }
     if (url.includes("jma.go.jp/bosai/forecast/data/forecast/010000.json")) {
       return new Response(JSON.stringify(JMA_NATIONAL_FIXTURE), {
         status: 200,
@@ -395,8 +441,11 @@ function extractHeroRowBlocks(summaryHtml: string): Map<string, string> {
   while ((m = re.exec(summaryHtml)) !== null) {
     starts.push({ id: m[1], index: m.index });
   }
+  const hourlyStart = summaryHtml.indexOf('data-hourly-band="true"');
   const legendStart = summaryHtml.indexOf('data-hero-legend="true"');
-  const limit = legendStart >= 0 ? legendStart : summaryHtml.length;
+  const candidates = [hourlyStart, legendStart].filter((i) => i >= 0);
+  const limit =
+    candidates.length > 0 ? Math.min(...candidates) : summaryHtml.length;
   for (let i = 0; i < starts.length; i++) {
     const end = i + 1 < starts.length ? starts[i + 1].index : limit;
     map.set(starts[i].id, summaryHtml.slice(starts[i].index, end));
@@ -404,9 +453,21 @@ function extractHeroRowBlocks(summaryHtml: string): Map<string, string> {
   return map;
 }
 
+function extractHourlyBandBlock(summaryHtml: string): string {
+  const start = summaryHtml.indexOf('data-hourly-band="true"');
+  expect(start).toBeGreaterThanOrEqual(0);
+  const legendStart = summaryHtml.indexOf('data-hero-legend="true"', start);
+  const noteStart = summaryHtml.indexOf('data-hero-note="true"', start);
+  const candidates = [legendStart, noteStart].filter((i) => i >= 0);
+  const end =
+    candidates.length > 0 ? Math.min(...candidates) : summaryHtml.length;
+  return summaryHtml.slice(start, end);
+}
+
 beforeEach(() => {
   __resetMarketCacheForTests();
   __resetFetchJsonCacheForTest();
+  __resetHourlyCacheForTests();
   mockGetRegisteredProfile.mockReset();
   mockGetRegisteredProfile.mockResolvedValue(null);
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -468,6 +529,42 @@ describe("BunsekiDashboardPage", () => {
       /aria-current="page"[^>]*href="\/bunseki\?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp"/,
     );
     expect(html).toContain("対象期間：3か月");
+
+    // HourlyBand appears exactly once directly after all 8 hero rows and before legend & HERO_NOTE
+    expect(summaryHtml.match(/data-hourly-band="true"/g) ?? []).toHaveLength(1);
+    expect(html.match(/data-hourly-band="true"/g) ?? []).toHaveLength(1);
+    const housingIdx = summaryHtml.indexOf('data-hero-row="housing"');
+    const hourlyIdx = summaryHtml.indexOf('data-hourly-band="true"');
+    const legendIdx = summaryHtml.indexOf('data-hero-legend="true"');
+    const noteIdx = summaryHtml.indexOf('data-hero-note="true"');
+    expect(housingIdx).toBeGreaterThan(-1);
+    expect(hourlyIdx).toBeGreaterThan(housingIdx);
+    expect(legendIdx).toBeGreaterThan(hourlyIdx);
+    expect(noteIdx).toBeGreaterThan(legendIdx);
+
+    const hourlyBlock = extractHourlyBandBlock(summaryHtml);
+    expect(hourlyBlock).toContain("今日の時間");
+    expect(hourlyBlock).toContain("東京");
+    expect(hourlyBlock).toContain(JIKIBAN_NOTE);
+    expect(hourlyBlock).toContain(JIKIBAN_COMMON_ONLY_NOTE);
+    expect(hourlyBlock).toContain(JMA_HOURLY_SOURCE.shortLabel);
+    expect(hourlyBlock).not.toContain(JIKIBAN_TONE_HEX.good);
+    expect(hourlyBlock).toContain(JIKIBAN_TONE_HEX.bad);
+    for (const word of [
+      "買い",
+      "売り",
+      "チャンス",
+      "予測",
+      "見込み",
+      "でしょう",
+      "目標",
+      "おすすめ",
+    ]) {
+      expect(
+        hourlyBlock,
+        `hourly band must not contain "${word}"`,
+      ).not.toContain(word);
+    }
 
     // Unified legend appears once; captions are not repeated under individual rows
     expect(summaryHtml.match(/data-hero-legend="true"/g) ?? []).toHaveLength(1);
@@ -589,12 +686,14 @@ describe("BunsekiDashboardPage", () => {
       html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
     expect(openDetailsMatches).toHaveLength(0);
 
-    // (c) Forbidden predictive words absent from summary card (excluding required "予測ではありません" negations)
-    const summaryWithoutNegation = summaryHtml.replaceAll(
-      "予測ではありません",
-      "",
-    );
+    // (c) Forbidden predictive words absent from summary card (excluding required "予測ではありません" negations and "買い物" category label)
+    const summaryWithoutNegation = summaryHtml
+      .replaceAll("予測ではありません", "")
+      .replaceAll("買い物", "");
     const summaryForbidden = [
+      "買い",
+      "売り",
+      "チャンス",
       "予測",
       "見込み",
       "でしょう",
@@ -744,6 +843,44 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("確定申告");
   });
 
+  it("keeps all 8 hero rows intact when hourly JMA fetch fails", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch({ failHourly: true }));
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({}),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+
+    expect(summaryHtml.match(/data-hourly-band="true"/g) ?? []).toHaveLength(1);
+    const hourlyBlock = extractHourlyBandBlock(summaryHtml);
+    expect(hourlyBlock).toContain('data-hourly-failed="true"');
+    expect(hourlyBlock).toContain("今日の時間");
+    expect(hourlyBlock).toContain(JMA_HOURLY_FAIL_REASON);
+    expect(hourlyBlock).not.toContain("<svg");
+
+    const rowIds = Array.from(
+      summaryHtml.matchAll(/data-hero-row="([^"]+)"/g),
+      (m) => m[1],
+    );
+    expect(rowIds).toEqual([
+      "weather",
+      "usdjpy",
+      "koyomi-events",
+      "rates",
+      "cot-jpy",
+      "watcher",
+      "cpi",
+      "housing",
+    ]);
+    const rowBlocks = extractHeroRowBlocks(summaryHtml);
+    expect(rowBlocks.get("weather")).toContain("東京の気温");
+    expect(rowBlocks.get("usdjpy")).toContain("159.");
+    expect(rowBlocks.get("rates")).toMatch(/米 \d+\.\d+%/);
+    expect(rowBlocks.get("rates")).toMatch(/日 \d+\.\d+%/);
+    expect(summaryHtml.split(HERO_NOTE).length - 1).toBe(1);
+  });
+
   it("shows failed decision items in summary card when decision sources fail", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch({ failDecisionSources: true }));
 
@@ -832,6 +969,11 @@ describe("BunsekiDashboardPage", () => {
     expect(osakaRows.get("watcher")).toContain("近畿");
     expect(summaryHtml).toContain("あなたの本命星（一白水星）の吉方位は");
     expect(summaryHtml).not.toContain("登録すると表示");
+    const osakaHourly = extractHourlyBandBlock(summaryHtml);
+    expect(osakaHourly).toContain("大阪");
+    expect(osakaHourly).toContain(JIKIBAN_NOTE);
+    expect(osakaHourly).toContain(JIKIBAN_TONE_HEX.good);
+    expect(osakaHourly).not.toContain(JIKIBAN_COMMON_ONLY_NOTE);
   });
 
   it("exports noindex robots metadata", () => {
@@ -855,10 +997,11 @@ describe("BunsekiDashboardPage", () => {
     expect(html).toContain(FUTURE_ZOOM_NOTE);
   });
 
-  it("contains no 'use client' directive in page or bunseki dashboard components", () => {
+  it("contains no 'use client' directive and no text smaller than 10px in page or bunseki dashboard components", () => {
     const files = [
       "src/app/bunseki/page.tsx",
       "src/components/bunseki/HeroTimeline.tsx",
+      "src/components/bunseki/HourlyBand.tsx",
       "src/components/bunseki/SummaryCard.tsx",
       "src/components/bunseki/DecisionDetailsSections.tsx",
       "src/components/bunseki/LicenseVerdictsSection.tsx",
@@ -875,12 +1018,23 @@ describe("BunsekiDashboardPage", () => {
       "src/components/bunseki/TimelineChart.tsx",
       "src/components/bunseki/CorrelationMatrix.tsx",
       "src/components/bunseki/EventComparisonTables.tsx",
+      "src/lib/bunseki/hourly/jmaHourly.ts",
+      "src/lib/bunseki/hourly/jikiban.ts",
+      "src/lib/bunseki/hourly/index.ts",
     ];
     for (const relPath of files) {
       const src = fs.readFileSync(path.join(ROOT, relPath), "utf8");
       expect(src, `${relPath} must not contain 'use client'`).not.toContain(
         "use client",
       );
+      if (relPath.endsWith(".tsx")) {
+        for (const m of src.matchAll(/text-\[(\d+)px\]/g)) {
+          expect(
+            Number(m[1]),
+            `${relPath} must not have text under 10px`,
+          ).toBeGreaterThanOrEqual(10);
+        }
+      }
     }
   });
 

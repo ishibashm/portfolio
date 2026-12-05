@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { diffDays } from "@/lib/bunseki/anomalyRules";
 import type { Ohlc } from "@/lib/bunseki/chart";
 import type { DatePoint } from "@/lib/bunseki/correlation";
@@ -2001,9 +2002,16 @@ export interface HeroTimelineProps {
   axis: HeroAxis;
   rows: readonly HeroRow[];
   weatherSky?: string | null;
+  /** 全行の直下（凡例の前）に置く追加行（今日の時間足の帯など） */
+  afterRows?: ReactNode;
 }
 
-export function HeroTimeline({ axis, rows, weatherSky }: HeroTimelineProps) {
+export function HeroTimeline({
+  axis,
+  rows,
+  weatherSky,
+  afterRows,
+}: HeroTimelineProps) {
   const orderedRows = orderHeroRows(rows);
 
   return (
@@ -2147,6 +2155,8 @@ export function HeroTimeline({ axis, rows, weatherSky }: HeroTimelineProps) {
           );
         })}
       </div>
+
+      {afterRows}
 
       <HeroLegend axis={axis} rows={orderedRows} />
     </div>
