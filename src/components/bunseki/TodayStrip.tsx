@@ -8,11 +8,16 @@ import type { MarketSnapshot } from "@/lib/bunseki/marketSources";
 import { formatPlain } from "@/lib/bunseki/marketStats";
 import type { FetchResult, Obs } from "@/lib/bunseki/marketTypes";
 import type { TodayCalendarSummary } from "@/lib/bunseki/todayCalendar";
-import type { getNationalWeather } from "@/lib/todayWeather/national";
+import type {
+  getNationalWeather,
+  NationalCityWeather,
+} from "@/lib/todayWeather/national";
 
 interface TodayStripProps {
   calendar: TodayCalendarSummary;
   weather: Awaited<ReturnType<typeof getNationalWeather>>;
+  prefWeather?: NationalCityWeather | null;
+  cityLabel?: string;
   snapshot: MarketSnapshot;
   wti?: FetchResult<readonly Obs[]>;
 }
@@ -48,12 +53,15 @@ function latestWtiValue(wti: FetchResult<readonly Obs[]> | undefined): string {
 export function TodayStrip({
   calendar,
   weather,
+  prefWeather,
+  cityLabel = "東京",
   snapshot,
   wti,
 }: TodayStripProps) {
-  const nagoya = weather?.cities.find((c) => c.prefectureCode === 23);
-  const nagoyaText = nagoya
-    ? `${weatherEmoji(nagoya.today.weather)} ${shortWeather(nagoya.today.weather)} ${formatTemps(nagoya.today, nagoya.tomorrow, "range", nagoya.pop)}`
+  const cityWeather =
+    prefWeather ?? weather?.cities.find((c) => c.prefectureCode === 13);
+  const weatherText = cityWeather
+    ? `${weatherEmoji(cityWeather.today.weather)} ${shortWeather(cityWeather.today.weather)} ${formatTemps(cityWeather.today, cityWeather.tomorrow, "range", cityWeather.pop)}`
     : "取得できませんでした";
 
   const koyomiText = [calendar.rokuyo, ...calendar.luckyLabels].join("・");
@@ -61,7 +69,7 @@ export function TodayStrip({
   const items: { label: string; value: string }[] = [
     { label: "日盤中宮", value: calendar.centerStarName },
     { label: "今日の暦", value: koyomiText || calendar.rokuyo },
-    { label: "名古屋の天気", value: nagoyaText },
+    { label: `${cityLabel}の天気`, value: weatherText },
     { label: "ドル円", value: latestTileValue(snapshot, "usdjpy") },
     { label: "米10年債", value: latestTileValue(snapshot, "us10y") },
     { label: "日本10年債", value: latestTileValue(snapshot, "jp10y") },

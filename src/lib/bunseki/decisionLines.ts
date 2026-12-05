@@ -1,4 +1,8 @@
-import type { CabinetWatcherData, WatcherSeries } from "./cabinetWatcher";
+import {
+  watcherForRegion,
+  type CabinetWatcherData,
+  type WatcherSeries,
+} from "./cabinetWatcher";
 import type { CpiItemSummary, CpiItemsData } from "./cpiItems";
 import {
   NOT_SHOWN_DEADLINES,
@@ -17,7 +21,17 @@ import { percentileOf, type PercentileResult } from "./decisionStats";
 import type { LandPriceData, LandPriceYearSummary } from "./landPrice";
 import { SERIES, type SourceInfo as MarketSourceInfo } from "./marketSources";
 import type { FetchResult, Obs } from "./marketTypes";
-import type { MlitHousingData } from "./mlitHousing";
+import {
+  housingForPref,
+  type MlitHousingData,
+  type MlitHousingPair,
+} from "./mlitHousing";
+import {
+  DEFAULT_PREF_CODE,
+  watcherRegionOfPref,
+  type HousingScopeKind,
+  type WatcherRegionKey,
+} from "./region";
 import {
   MOVEMENT_LINKS,
   MOVEMENT_NOTE,
@@ -49,6 +63,7 @@ export type DecisionGroup =
 export interface DecisionLine {
   readonly id: string;
   readonly group: DecisionGroup;
+  readonly cardLabel: string;
   readonly title: string;
   readonly short: string;
   readonly text: string;
@@ -63,8 +78,17 @@ export interface FailedDecisionItem {
   readonly label: string;
 }
 
+export interface DecisionRegionInput {
+  readonly prefCode: number;
+  readonly prefName: string;
+  readonly city: string;
+  readonly watcherRegionKey: WatcherRegionKey;
+  readonly watcherRegionLabel: string;
+}
+
 export interface BuildDecisionLinesInput {
   readonly todayJst: string;
+  readonly region?: DecisionRegionInput;
   readonly usdjpy: FetchResult<readonly Obs[]>;
   readonly us10y: FetchResult<readonly Obs[]>;
   readonly jp10y: FetchResult<readonly Obs[]>;
@@ -108,18 +132,23 @@ export interface DecisionDetails {
     readonly status: DeadlineStatusLine;
   };
   readonly business: {
-    readonly currentTokai: WatcherSeries | null;
-    readonly outlookTokai: WatcherSeries | null;
+    readonly regionLabel: string;
+    readonly currentRegion: WatcherSeries | null;
+    readonly outlookRegion: WatcherSeries | null;
     readonly currentNational: WatcherSeries | null;
     readonly outlookNational: WatcherSeries | null;
-    readonly currentTokaiPercentile5y: PercentileResult | null;
-    readonly outlookTokaiPercentile5y: PercentileResult | null;
+    readonly currentRegionPercentile5y: PercentileResult | null;
+    readonly outlookRegionPercentile5y: PercentileResult | null;
   };
   readonly estate: {
-    readonly housing: MlitHousingData["series"] | null;
+    readonly prefName: string;
+    readonly housing: MlitHousingPair | null;
+    readonly housingScope: HousingScopeKind | null;
+    readonly housingLabel: string | null;
+    readonly housingNational: MlitHousingPair | null;
     readonly housingBaseLabel: string | null;
     readonly landPriceYears: readonly LandPriceYearSummary[];
-    readonly landPriceAichi: LandPriceData["pref"] | null;
+    readonly landPricePref: LandPriceData["pref"] | null;
     readonly landPriceNagoya: LandPriceData["nagoya"];
   };
 }
@@ -231,6 +260,14 @@ export function buildDecisionLines(
   input: BuildDecisionLinesInput,
 ): BuildDecisionLinesResult {
   const { todayJst } = input;
+  const defaultWatcher = watcherRegionOfPref(DEFAULT_PREF_CODE);
+  const region: DecisionRegionInput = input.region ?? {
+    prefCode: DEFAULT_PREF_CODE,
+    prefName: "東京都",
+    city: "東京",
+    watcherRegionKey: defaultWatcher.key,
+    watcherRegionLabel: defaultWatcher.label,
+  };
   const win5y = rangeWindow("5y", todayJst);
   const lines: DecisionLine[] = [];
   const failed: FailedDecisionItem[] = [];
@@ -250,6 +287,7 @@ export function buildDecisionLines(
     lines.push({
       id: "move",
       group: "move",
+      cardLabel: "移動",
       title: "引越し・旅行",
       short: moveShort,
       text: movePrimary.text,
@@ -294,6 +332,7 @@ export function buildDecisionLines(
     lines.push({
       id: "asset",
       group: "asset",
+      cardLabel: "資産",
       title: "資産の見直し",
       short: `${shortMovePart}。次の区切りは${formatMonthDay(reviewDates.nextHalfYear.date)}（あと${reviewDates.nextHalfYear.daysUntil}日）`,
       text: `資産の見直し：${reviewPart}｜${movePart}`,
@@ -329,6 +368,7 @@ export function buildDecisionLines(
       lines.push({
         id: "loan",
         group: "loan",
+        cardLabel: "ローン",
         title: "住宅ローン（長期金利）",
         short: `${shortPosText}（日本の長期金利 ${loanLatest.value.toFixed(2)}%）`,
         text: `住宅ローン（借り換え）：日本10年債 ${loanLatest.value.toFixed(2)}%（財務省・${loanLatest.date}）、${posText}。フラット35の金利は載せていません`,
@@ -408,6 +448,7 @@ export function buildDecisionLines(
       lines.push({
         id: "purchase",
         group: "purchase",
+        cardLabel: "買い物",
         title: "大きな買い物",
         short: shortParts.join("。"),
         text: `大きな買い物（CPI）：${parts.join("／")}`,
@@ -432,6 +473,7 @@ export function buildDecisionLines(
   lines.push({
     id: "deadline",
     group: "deadline",
+    cardLabel: "税・制度",
     title: "税・制度の期限",
     short: deadlineShort,
     text: deadlineStatus.text,
@@ -439,63 +481,76 @@ export function buildDecisionLines(
     sources: deadlineStatus.sources,
   });
 
-  // 6. business（景気ウォッチャー東海DI：事実のみ）
-  let currentTokaiPct: PercentileResult | null = null;
-  let outlookTokaiPct: PercentileResult | null = null;
-  if (!input.cabinetWatcher.ok) {
-    failed.push({ id: "business", label: "景気ウォッチャー東海DI" });
+  // 6. business（景気ウォッチャー地域DI：事実のみ）
+  let currentRegionPct: PercentileResult | null = null;
+  let outlookRegionPct: PercentileResult | null = null;
+  const watcherPair = input.cabinetWatcher.ok
+    ? watcherForRegion(input.cabinetWatcher.data, region.watcherRegionKey)
+    : null;
+  if (!input.cabinetWatcher.ok || !watcherPair) {
+    failed.push({
+      id: "business",
+      label: `景気ウォッチャー${region.watcherRegionLabel}DI`,
+    });
   } else {
-    const curTokai = input.cabinetWatcher.data.current.tokai;
-    const outTokai = input.cabinetWatcher.data.outlook.tokai;
-    const cur5y = clipToWindow(curTokai.points, win5y.from, win5y.to);
-    const out5y = clipToWindow(outTokai.points, win5y.from, win5y.to);
+    const curRegion = watcherPair.current;
+    const outRegion = watcherPair.outlook;
+    const cur5y = clipToWindow(curRegion.points, win5y.from, win5y.to);
+    const out5y = clipToWindow(outRegion.points, win5y.from, win5y.to);
 
-    currentTokaiPct = percentileOf(
-      curTokai.latest.value,
+    currentRegionPct = percentileOf(
+      curRegion.latest.value,
       cur5y.map((p) => p.value),
     );
-    outlookTokaiPct = percentileOf(
-      outTokai.latest.value,
+    outlookRegionPct = percentileOf(
+      outRegion.latest.value,
       out5y.map((p) => p.value),
     );
 
     const curPart = formatWatcherSeriesPart(
       "現状判断DI",
-      curTokai,
-      currentTokaiPct,
+      curRegion,
+      currentRegionPct,
       cur5y.length,
     );
     const outPart = formatWatcherSeriesPart(
       "先行き判断DI",
-      outTokai,
-      outlookTokaiPct,
+      outRegion,
+      outlookRegionPct,
       out5y.length,
     );
-    const businessShort = currentTokaiPct
-      ? `東海の街の景況感は、過去5年では${percentileLevelPlain(currentTokaiPct.percentile)}`
-      : `東海の街の景況感は現状${curTokai.latest.value.toFixed(1)}`;
+    const businessShort = currentRegionPct
+      ? `${region.watcherRegionLabel}の街の景況感は、過去5年では${percentileLevelPlain(currentRegionPct.percentile)}`
+      : `${region.watcherRegionLabel}の街の景況感は現状${curRegion.latest.value.toFixed(1)}`;
     lines.push({
       id: "business",
       group: "business",
+      cardLabel: "景況感",
       title: "景況感",
       short: businessShort,
-      text: `景気ウォッチャー東海（${formatYearMonth(curTokai.latest.date)}）：${curPart}、${outPart}`,
+      text: `景気ウォッチャー${region.watcherRegionLabel}（${formatYearMonth(curRegion.latest.date)}）：${curPart}、${outPart}`,
       detailAnchor: "#economy",
       sources: [input.cabinetWatcher.data.source],
     });
   }
 
-  // 7. estate（愛知県マンション指数＋愛知県の住宅地地価）
+  // 7. estate（マンション価格指数＋住宅地地価）
   const housingOk = input.mlitHousing.ok;
+  const housingRes = housingOk
+    ? housingForPref(input.mlitHousing.data, region.prefCode)
+    : null;
   const landOk = input.landPrice.ok && input.landPrice.data.years.length > 0;
   if (!housingOk && !landOk) {
-    failed.push({ id: "estate", label: "愛知の不動産・地価" });
+    failed.push({ id: "estate", label: `${region.prefName}の不動産・地価` });
   } else {
     if (!housingOk) {
-      failed.push({ id: "estate-housing", label: "愛知県マンション価格指数" });
+      failed.push({
+        id: "estate-housing",
+        label: `${region.prefName}マンション価格指数`,
+      });
     }
     if (!landOk) {
-      failed.push({ id: "estate-land-price", label: "愛知県の住宅地地価" });
+      failed.push({ id: "estate-land-price", label: "この県の地価" });
     }
 
     const estateParts: string[] = [];
@@ -503,9 +558,15 @@ export function buildDecisionLines(
     let housingShort: string | null = null;
     let landShort: string | null = null;
 
-    if (housingOk) {
-      const condo = input.mlitHousing.data.series.aichi.condo;
+    if (housingOk && housingRes) {
+      const condo = housingRes.condo;
       const yoy = condo.yoy;
+      const scopeNote =
+        housingRes.scope !== "pref"
+          ? `（${housingRes.label}の値。この県の系列は公表されていません）`
+          : "";
+      const shortScopeNote =
+        housingRes.scope !== "pref" ? `（${housingRes.label}の値）` : "";
       estateSources.push(input.mlitHousing.data.source);
       if (yoy.latestYoyPct !== null) {
         const hasPct = yoy.sampleCount >= 10 && yoy.percentile !== null;
@@ -513,25 +574,25 @@ export function buildDecisionLines(
           ? `・過去分布の${formatRankPosition(yoy.percentile!)}・n=${yoy.sampleCount}`
           : `・n=${yoy.sampleCount}`;
         estateParts.push(
-          `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}${pos}）`,
+          `${housingRes.label}マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}${pos}）${scopeNote}`,
         );
         const roundedYoy = Number(yoy.latestYoyPct.toFixed(1));
         const absYoy = Math.abs(roundedYoy).toFixed(1);
         const isHigh = hasPct && percentileLevel(yoy.percentile!) === "高め";
         if (isHigh) {
-          housingShort = `愛知のマンション価格は高い方（前年比${roundedYoy < 0 ? "−" : ""}${absYoy}%）`;
+          housingShort = `${housingRes.label}のマンション価格は高い方（前年比${roundedYoy < 0 ? "−" : ""}${absYoy}%）${shortScopeNote}`;
         } else if (roundedYoy > 0) {
-          housingShort = `愛知のマンション価格は前年より高い（${absYoy}%）`;
+          housingShort = `${housingRes.label}のマンション価格は前年より高い（${absYoy}%）${shortScopeNote}`;
         } else if (roundedYoy < 0) {
-          housingShort = `愛知のマンション価格は前年より低い（${absYoy}%）`;
+          housingShort = `${housingRes.label}のマンション価格は前年より低い（${absYoy}%）${shortScopeNote}`;
         } else {
-          housingShort = "愛知のマンション価格は前年と同水準";
+          housingShort = `${housingRes.label}のマンション価格は前年と同水準${shortScopeNote}`;
         }
       } else {
         estateParts.push(
-          `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・n=${condo.n}）`,
+          `${housingRes.label}マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・n=${condo.n}）${scopeNote}`,
         );
-        housingShort = `愛知のマンション指数は${condo.latest.value.toFixed(1)}`;
+        housingShort = `${housingRes.label}のマンション指数は${condo.latest.value.toFixed(1)}${shortScopeNote}`;
       }
     }
 
@@ -541,28 +602,28 @@ export function buildDecisionLines(
       estateSources.push(lp.source);
       if (latestY.pref.meanYoyPct !== null) {
         estateParts.push(
-          `愛知住宅地地価 ${latestY.year}年前年変動率平均${formatSigned(latestY.pref.meanYoyPct, 1, "%")}（継続${latestY.pref.yoyCount}地点）`,
+          `${region.prefName}住宅地地価 ${latestY.year}年前年変動率平均${formatSigned(latestY.pref.meanYoyPct, 1, "%")}（継続${latestY.pref.yoyCount}地点）`,
         );
         const roundedLand = Number(latestY.pref.meanYoyPct.toFixed(1));
         const absLand = Math.abs(roundedLand).toFixed(1);
         if (roundedLand > 0) {
           landShort = housingOk
             ? `地価も上がっている（${absLand}%）`
-            : `愛知の地価は上がっている（${absLand}%）`;
+            : `${region.prefName}の地価は上がっている（${absLand}%）`;
         } else if (roundedLand < 0) {
           landShort = housingOk
             ? `地価は下がっている（${absLand}%）`
-            : `愛知の地価は下がっている（${absLand}%）`;
+            : `${region.prefName}の地価は下がっている（${absLand}%）`;
         } else {
           landShort = housingOk
             ? "地価は前年と同水準"
-            : "愛知の地価は前年と同水準";
+            : `${region.prefName}の地価は前年と同水準`;
         }
       } else {
         estateParts.push(
-          `愛知住宅地地価 ${latestY.year}年中央値${latestY.pref.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（${latestY.pref.n}地点）`,
+          `${region.prefName}住宅地地価 ${latestY.year}年中央値${latestY.pref.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（${latestY.pref.n}地点）`,
         );
-        landShort = `${housingOk ? "" : "愛知の"}地価は${Math.round(latestY.pref.medianPriceYenPerSqm / 10000)}万円/㎡`;
+        landShort = `${housingOk ? "" : `${region.prefName}の`}地価は${Math.round(latestY.pref.medianPriceYenPerSqm / 10000)}万円/㎡`;
       }
     }
 
@@ -572,15 +633,16 @@ export function buildDecisionLines(
     } else if (housingShort) {
       estateShort = housingShort;
     } else {
-      estateShort = landShort ?? "愛知の地価";
+      estateShort = landShort ?? `${region.prefName}の地価`;
     }
 
     lines.push({
       id: "estate",
       group: "estate",
+      cardLabel: "不動産",
       title: "マンション・地価",
       short: estateShort,
-      text: `愛知の不動産・地価：${estateParts.join("／")}`,
+      text: `${region.prefName}の不動産・地価：${estateParts.join("／")}`,
       detailAnchor: "#estate",
       sources: estateSources,
     });
@@ -622,28 +684,33 @@ export function buildDecisionLines(
       status: deadlineStatus,
     },
     business: {
-      currentTokai: input.cabinetWatcher.ok
-        ? input.cabinetWatcher.data.current.tokai
-        : null,
-      outlookTokai: input.cabinetWatcher.ok
-        ? input.cabinetWatcher.data.outlook.tokai
-        : null,
+      regionLabel: region.watcherRegionLabel,
+      currentRegion: watcherPair ? watcherPair.current : null,
+      outlookRegion: watcherPair ? watcherPair.outlook : null,
       currentNational: input.cabinetWatcher.ok
         ? input.cabinetWatcher.data.current.national
         : null,
       outlookNational: input.cabinetWatcher.ok
         ? input.cabinetWatcher.data.outlook.national
         : null,
-      currentTokaiPercentile5y: currentTokaiPct,
-      outlookTokaiPercentile5y: outlookTokaiPct,
+      currentRegionPercentile5y: currentRegionPct,
+      outlookRegionPercentile5y: outlookRegionPct,
     },
     estate: {
-      housing: input.mlitHousing.ok ? input.mlitHousing.data.series : null,
+      prefName: region.prefName,
+      housing: housingRes
+        ? { total: housingRes.total, condo: housingRes.condo }
+        : null,
+      housingScope: housingRes ? housingRes.scope : null,
+      housingLabel: housingRes ? housingRes.label : null,
+      housingNational: input.mlitHousing.ok
+        ? input.mlitHousing.data.series.national
+        : null,
       housingBaseLabel: input.mlitHousing.ok
         ? input.mlitHousing.data.baseLabel
         : null,
       landPriceYears: input.landPrice.ok ? input.landPrice.data.years : [],
-      landPriceAichi: input.landPrice.ok ? input.landPrice.data.pref : null,
+      landPricePref: input.landPrice.ok ? input.landPrice.data.pref : null,
       landPriceNagoya: input.landPrice.ok ? input.landPrice.data.nagoya : null,
     },
   };

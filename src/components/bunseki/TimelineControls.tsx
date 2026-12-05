@@ -5,17 +5,25 @@ import {
   TIMELINE_SERIES,
   toggleSeriesHref,
   type RangeKey,
+  type TimelineSeriesDef,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
 
 interface TimelineControlsProps {
   range: RangeKey;
   selected: readonly TimelineSeriesId[];
+  series?: readonly TimelineSeriesDef[];
+  queryPref?: number;
 }
 
 const RANGE_KEYS: readonly RangeKey[] = ["3m", "1y", "5y"];
 
-export function TimelineControls({ range, selected }: TimelineControlsProps) {
+export function TimelineControls({
+  range,
+  selected,
+  series = TIMELINE_SERIES,
+  queryPref,
+}: TimelineControlsProps) {
   const selectedSet = new Set<TimelineSeriesId>(selected);
 
   return (
@@ -27,7 +35,7 @@ export function TimelineControls({ range, selected }: TimelineControlsProps) {
           return (
             <Link
               key={key}
-              href={buildQueryHref(key, selected)}
+              href={buildQueryHref(key, selected, queryPref)}
               aria-current={active ? "page" : undefined}
               className={
                 active
@@ -46,12 +54,15 @@ export function TimelineControls({ range, selected }: TimelineControlsProps) {
           <span className="text-xs font-semibold text-ink-muted">
             表示する系列：
           </span>
-          {TIMELINE_SERIES.map((def) => {
+          {series.map((def) => {
             const active = selectedSet.has(def.id);
             return (
               <Link
                 key={def.id}
-                href={toggleSeriesHref({ range, selected }, def.id)}
+                href={toggleSeriesHref(
+                  { range, selected, pref: queryPref },
+                  def.id,
+                )}
                 aria-pressed={active}
                 className={
                   active

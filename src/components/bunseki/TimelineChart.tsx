@@ -5,7 +5,6 @@ import { DATE_ALIGNMENT_NOTE } from "@/lib/bunseki/eventComparison";
 import {
   NORMALIZATION_NOTE,
   RANGES,
-  TIMELINE_SERIES,
   zScores,
   type RangeKey,
   type TimelineSeriesDef,
@@ -792,25 +791,23 @@ export function TimelineChart({
       <div className="space-y-2 rounded-xl border border-theme-border bg-theme-subtle/40 p-4 text-xs">
         <p className="font-semibold">凡例（線種・単位・出典）</p>
         <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-          {TIMELINE_SERIES.filter((def) => selected.includes(def.id)).map(
-            (def) => {
-              const style = SERIES_STYLES[def.id];
-              return (
-                <li
-                  key={`legend-${def.id}`}
-                  className="flex items-center gap-2 text-ink-muted"
-                >
-                  <span className={`font-semibold ${style.strokeClass}`}>
-                    {def.label}
-                  </span>
-                  <span>
-                    （{style.swatchLabel}・{def.unit}・
-                    {frequencyLabel(def.frequency)}）
-                  </span>
-                </li>
-              );
-            },
-          )}
+          {selectedSeries.map(({ def }) => {
+            const style = SERIES_STYLES[def.id];
+            return (
+              <li
+                key={`legend-${def.id}`}
+                className="flex items-center gap-2 text-ink-muted"
+              >
+                <span className={`font-semibold ${style.strokeClass}`}>
+                  {def.label}
+                </span>
+                <span>
+                  （{style.swatchLabel}・{def.unit}・
+                  {frequencyLabel(def.frequency)}）
+                </span>
+              </li>
+            );
+          })}
         </ul>
         <p className="text-ink-muted">
           背景帯：金＝年末ラリー期間、紺（濃）＝メジャーSQ週、紺（薄）＝通常SQ週、灰（ごく薄）＝5〜10月（Sell

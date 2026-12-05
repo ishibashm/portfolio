@@ -16,7 +16,10 @@ import {
 import { TimelineControls } from "@/components/bunseki/TimelineControls";
 import { TodayStrip } from "@/components/bunseki/TodayStrip";
 import { WeatherSection } from "@/components/bunseki/WeatherSection";
-import { fetchCabinetWatcher } from "@/lib/bunseki/cabinetWatcher";
+import {
+  fetchCabinetWatcher,
+  watcherForRegion,
+} from "@/lib/bunseki/cabinetWatcher";
 import { buildCalendarEvents } from "@/lib/bunseki/calendarEvents";
 import {
   correlationMatrix,
@@ -32,7 +35,7 @@ import {
   type ComparisonTargetId,
 } from "@/lib/bunseki/eventComparison";
 import { topCorrelations, upcomingEvents } from "@/lib/bunseki/highlights";
-import { fetchAichiLandPrice } from "@/lib/bunseki/landPrice";
+import { fetchLandPrice } from "@/lib/bunseki/landPrice";
 import {
   fetchJp10yHistory,
   fetchUs10yHistory,
@@ -44,7 +47,13 @@ import {
 } from "@/lib/bunseki/marketSources";
 import type { CotRow, FetchResult } from "@/lib/bunseki/marketTypes";
 import { METHODOLOGY_BASE } from "@/lib/bunseki/methodologyConfig";
-import { fetchMlitHousing } from "@/lib/bunseki/mlitHousing";
+import { fetchMlitHousing, housingForPref } from "@/lib/bunseki/mlitHousing";
+import {
+  HOUSING_SCOPE_OF_PREF,
+  prefCodeFromLatLon,
+  resolveRegion,
+  watcherRegionOfPref,
+} from "@/lib/bunseki/region";
 import {
   monthlySeasonality,
   turnOfMonthStats,
@@ -55,25 +64,31 @@ import {
   RANGES,
   rangeWindow,
   TIMELINE_SERIES,
+  withRegionLabels,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
 import { buildTodayCalendarSummary } from "@/lib/bunseki/todayCalendar";
 import { buildTodaySpotlight } from "@/lib/bunseki/todaySpotlight";
 import {
-  fetchNagoyaDailyWeather,
-  WEATHER_HISTORY_SOURCE,
+  fetchDailyWeather,
+  weatherHistorySource,
 } from "@/lib/bunseki/weatherHistory";
 import { NOINDEX_ROBOTS } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { buildTodayDirections } from "@/lib/todayDirections";
 import { getNationalWeather } from "@/lib/todayWeather/national";
-import { todayInJapan } from "@/utils/japanDate";
+import { getPrefWeather } from "@/lib/todayWeather/prefForecast";
+import { getRegisteredProfile } from "@/lib/todayWeather/registeredOrigin";
+import { getHonmeiStar } from "@/utils/ephemerisEngine";
+import { parseJapanDateTime, todayInJapan } from "@/utils/japanDate";
 
 // 取得結果は marketSources のメモリに最大24時間置く。頁そのものは毎回描く（ビルド時には取りに行かない）
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const PAGE_TITLE = "多角的な分析（暦・方位・天気・市場・アノマリー）";
 const PAGE_DESCRIPTION =
-  "為替・国債利回り・原油・CFTC建玉・不動産・景況感・CPI・名古屋の天気・暦と天文を同じ時間軸で重ね、変化どうしの相関やイベント日の差、次に決める時期の目安をまとめたダッシュボードです。";
+  "為替・国債利回り・原油・CFTC建玉・不動産・景況感・CPI・天気・暦と天文を同じ時間軸で重ね、変化どうしの相関やイベント日の差、次に決める時期の目安をまとめたダッシュボードです。";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -128,8 +143,50 @@ export default async function BunsekiDashboardPage({
   const window = rangeWindow(range, today);
   const win5y = rangeWindow("5y", today);
 
+  const profile = await getRegisteredProfile().catch(() => null);
+  const registeredPrefCode = profile?.origin
+    ? prefCodeFromLatLon(profile.origin.lat, profile.origin.lon)
+    : null;
+  const region = resolveRegion({
+    registeredPrefCode,
+    queryPref: resolvedSearchParams.pref,
+  });
+  const watcherRegion = watcherRegionOfPref(region.prefCode);
+  const queryPref = region.source === "query" ? region.prefCode : undefined;
+  const weatherSrc = weatherHistorySource(region.prefCode);
+
+  const honmeiStar = (() => {
+    if (!profile?.birthDate) return null;
+    const birth = parseJapanDateTime(profile.birthDate);
+    if (Number.isNaN(birth.getTime())) return null;
+    try {
+      return getHonmeiStar(birth).classical;
+    } catch {
+      return null;
+    }
+  })();
+
+  const personalDirInfo = (() => {
+    if (honmeiStar === null) return null;
+    try {
+      const dirs = buildTodayDirections(now);
+      const found = dirs.stars.find((s) => s.star === honmeiStar);
+      if (!found) return null;
+      return {
+        honmei: { star: found.star, name: found.name },
+        personalDirections: {
+          lucky: found.today.lucky,
+          unlucky: found.today.unlucky,
+        },
+      };
+    } catch {
+      return null;
+    }
+  })();
+
   const [
     snapshot,
+    prefWeather,
     weather,
     calendarSummary,
     jp10yHistRes,
@@ -141,15 +198,16 @@ export default async function BunsekiDashboardPage({
     cpiItemsRes,
   ] = await Promise.all([
     getMarketSnapshot().catch(() => emptyMarketSnapshot()),
+    getPrefWeather(region.prefCode, undefined, now).catch(() => null),
     getNationalWeather().catch(() => null),
     Promise.resolve().then(() => buildTodayCalendarSummary(now)),
     fetchJp10yHistory().catch(() => FETCH_FAIL),
-    fetchNagoyaDailyWeather(window.from, window.to, now).catch(
+    fetchDailyWeather(region.prefCode, window.from, window.to, now).catch(
       () => FETCH_FAIL,
     ),
     fetchWtiHistory(now).catch(() => FETCH_FAIL),
     fetchMlitHousing().catch(() => FETCH_FAIL),
-    fetchAichiLandPrice(now).catch(() => FETCH_FAIL),
+    fetchLandPrice(region.prefCode, now).catch(() => FETCH_FAIL),
     fetchCabinetWatcher().catch(() => FETCH_FAIL),
     fetchCpiItems().catch(() => FETCH_FAIL),
   ]);
@@ -177,6 +235,24 @@ export default async function BunsekiDashboardPage({
     cotOk && cotData ? cotRowsToPctPoints(cotData["097741"]) : [];
 
   const cpiCarAllPoints = pickCpiCarPoints(cpiItemsRes);
+
+  const housingPair = mlitHousingRes.ok
+    ? housingForPref(mlitHousingRes.data, region.prefCode)
+    : null;
+  const housingLabel =
+    housingPair?.label ??
+    HOUSING_SCOPE_OF_PREF[region.prefCode]?.label ??
+    "全国";
+  const watcherPair = cabinetWatcherRes.ok
+    ? watcherForRegion(cabinetWatcherRes.data, watcherRegion.key)
+    : null;
+
+  const regionalSeries = withRegionLabels(TIMELINE_SERIES, {
+    city: region.city,
+    housingLabel,
+    watcherRegionLabel: watcherRegion.label,
+    weatherSource: weatherSrc,
+  });
 
   const pointsById: Record<
     TimelineSeriesId,
@@ -258,21 +334,21 @@ export default async function BunsekiDashboardPage({
             .map((d) => ({ date: d.date, value: d.precip as number })),
         }
       : { ok: false, points: [] },
-    "mansion-aichi": mlitHousingRes.ok
+    "mansion-aichi": housingPair
       ? {
           ok: true,
           points: clipToWindow(
-            mlitHousingRes.data.series.aichi.condo.points,
+            housingPair.condo.points,
             window.from,
             window.to,
           ),
         }
       : { ok: false, points: [] },
-    "watcher-tokai": cabinetWatcherRes.ok
+    "watcher-tokai": watcherPair
       ? {
           ok: true,
           points: clipToWindow(
-            cabinetWatcherRes.data.current.tokai.points,
+            watcherPair.current.points,
             window.from,
             window.to,
           ),
@@ -288,7 +364,7 @@ export default async function BunsekiDashboardPage({
   };
 
   const seriesById = Object.fromEntries(
-    TIMELINE_SERIES.map((def) => [
+    regionalSeries.map((def) => [
       def.id,
       {
         def,
@@ -299,13 +375,11 @@ export default async function BunsekiDashboardPage({
   ) as unknown as Record<TimelineSeriesId, TimelineSeriesData>;
 
   const failedIds = new Set<TimelineSeriesId>(
-    TIMELINE_SERIES.filter((def) => !seriesById[def.id].ok).map(
-      (def) => def.id,
-    ),
+    regionalSeries.filter((def) => !seriesById[def.id].ok).map((def) => def.id),
   );
-  const allSeriesFailed = failedIds.size === TIMELINE_SERIES.length;
+  const allSeriesFailed = failedIds.size === regionalSeries.length;
 
-  const corrInputs: CorrelationSeriesInput[] = TIMELINE_SERIES.map((def) => ({
+  const corrInputs: CorrelationSeriesInput[] = regionalSeries.map((def) => ({
     id: def.id,
     frequency: def.frequency,
     levels: seriesById[def.id].points,
@@ -315,9 +389,14 @@ export default async function BunsekiDashboardPage({
   const corrMatrix = correlationMatrix(corrInputs);
   const corrHighlights = topCorrelations(
     corrMatrix,
-    TIMELINE_SERIES,
+    regionalSeries,
     RANGES[range].label,
     3,
+    {
+      city: region.city,
+      housingLabel,
+      watcherRegionLabel: watcherRegion.label,
+    },
   );
 
   const eventComparisons = buildEventComparisons({
@@ -353,6 +432,13 @@ export default async function BunsekiDashboardPage({
 
   const decision = buildDecisionLines({
     todayJst: today,
+    region: {
+      prefCode: region.prefCode,
+      prefName: region.prefName,
+      city: region.city,
+      watcherRegionKey: watcherRegion.key,
+      watcherRegionLabel: watcherRegion.label,
+    },
     usdjpy: usdJpyHistRes,
     us10y: us10yHistRes,
     jp10y: jp10yHistRes,
@@ -395,8 +481,11 @@ export default async function BunsekiDashboardPage({
   const todaySpotlight = buildTodaySpotlight({
     todayJst: today,
     calendar: calendarSummary,
-    weather,
+    weather: prefWeather,
     observed: latestObservedWeather,
+    region: { prefCode: region.prefCode, city: region.city },
+    honmei: personalDirInfo?.honmei ?? null,
+    personalDirections: personalDirInfo?.personalDirections ?? null,
   });
 
   const macroTiles = snapshot.tiles.filter((t) => MACRO_IDS.has(t.info.id));
@@ -408,6 +497,7 @@ export default async function BunsekiDashboardPage({
         <SummaryCard
           range={range}
           selected={selected}
+          region={region}
           today={todaySpotlight}
           correlations={corrHighlights}
           allSeriesFailed={allSeriesFailed}
@@ -421,7 +511,11 @@ export default async function BunsekiDashboardPage({
             今日の天気（気象庁）
           </summary>
           <div className="mt-4">
-            <WeatherSection weather={weather} />
+            <WeatherSection
+              weather={weather}
+              prefWeather={prefWeather}
+              region={region}
+            />
           </div>
         </details>
 
@@ -445,7 +539,12 @@ export default async function BunsekiDashboardPage({
           </summary>
 
           <div className="mt-4 space-y-4">
-            <TimelineControls range={range} selected={selected} />
+            <TimelineControls
+              range={range}
+              selected={selected}
+              series={regionalSeries}
+              queryPref={queryPref}
+            />
 
             <TimelineChart
               range={range}
@@ -486,6 +585,7 @@ export default async function BunsekiDashboardPage({
               to={window.to}
               matrix={corrMatrix}
               failedIds={failedIds}
+              series={regionalSeries}
             />
           </div>
         </details>
@@ -519,6 +619,8 @@ export default async function BunsekiDashboardPage({
             <TodayStrip
               calendar={calendarSummary}
               weather={weather}
+              prefWeather={prefWeather}
+              cityLabel={region.city}
               snapshot={snapshot}
               wti={wtiHistRes}
             />
@@ -647,11 +749,11 @@ export default async function BunsekiDashboardPage({
                   気象庁（天気予報）
                 </a>
                 <a
-                  href={WEATHER_HISTORY_SOURCE.url}
+                  href={weatherSrc.url}
                   rel="noopener"
                   className="text-accent hover:underline"
                 >
-                  {WEATHER_HISTORY_SOURCE.name}（加工して作成）
+                  {weatherSrc.name}（加工して作成）
                 </a>
                 <a
                   href="https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html"
@@ -689,7 +791,7 @@ export default async function BunsekiDashboardPage({
                   米エネルギー情報局（EIA・FRED経由）
                 </a>
               </p>
-              <p>{WEATHER_HISTORY_SOURCE.licenseNote}</p>
+              <p>{weatherSrc.licenseNote}</p>
             </div>
           </div>
         </details>

@@ -7,16 +7,19 @@ import type {
   CorrelationHighlight,
   UpcomingEventHighlight,
 } from "@/lib/bunseki/highlights";
+import type { ResolvedRegion } from "@/lib/bunseki/region";
 import {
   RANGES,
   type RangeKey,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
 import type { TodaySpotlight } from "@/lib/bunseki/todaySpotlight";
+import { PREFECTURES } from "@/lib/todayWeather/prefectures";
 
 interface SummaryCardProps {
   range: RangeKey;
   selected: readonly TimelineSeriesId[];
+  region: ResolvedRegion;
   today: TodaySpotlight;
   correlations: readonly CorrelationHighlight[];
   allSeriesFailed: boolean;
@@ -29,8 +32,17 @@ const RANGE_KEYS: readonly RangeKey[] = ["3m", "1y", "5y"];
 function rangeHref(
   range: RangeKey,
   selected: readonly TimelineSeriesId[],
+  queryPref?: number,
 ): string {
-  return `/bunseki?range=${range}&s=${selected.join(",")}`;
+  const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
+  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}`;
+}
+
+function regionHeadingText(region: ResolvedRegion): string {
+  if (region.source === "registered")
+    return `地域：${region.prefName}（登録地）`;
+  if (region.source === "query") return `地域：${region.prefName}（?pref）`;
+  return `地域：${region.prefName}（既定）`;
 }
 
 function upcomingRowTone(
@@ -52,6 +64,7 @@ function decisionRowTone(line: DecisionLine): string {
 export function SummaryCard({
   range,
   selected,
+  region,
   today,
   correlations,
   allSeriesFailed,
@@ -59,6 +72,7 @@ export function SummaryCard({
   decision,
 }: SummaryCardProps) {
   const rangeLabel = RANGES[range].label;
+  const queryPref = region.source === "query" ? region.prefCode : undefined;
   const visibleCorrelations = correlations.slice(0, 3);
   const visibleUpcoming = upcoming.slice(0, 3);
   const visibleDecisions = decision.lines.slice(0, 7);
@@ -82,7 +96,7 @@ export function SummaryCard({
             return (
               <Link
                 key={key}
-                href={rangeHref(key, selected)}
+                href={rangeHref(key, selected, queryPref)}
                 aria-current={active ? "page" : undefined}
                 className={
                   active
@@ -104,12 +118,59 @@ export function SummaryCard({
 
       {/* ② 今日 */}
       <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
-        <h2 className="text-xs font-bold text-accent">今日</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <h2 className="text-xs font-bold text-accent">今日</h2>
+            <span className="text-xs font-medium text-ink">
+              {regionHeadingText(region)}
+            </span>
+          </div>
+          {region.source === "registered" ? (
+            <span className="text-xs text-ink-muted">
+              プロフィールの登録地を使っています{" "}
+              <Link
+                href="/profile"
+                className="font-medium text-accent hover:underline"
+              >
+                生年月日と場所を登録
+              </Link>
+            </span>
+          ) : (
+            <form
+              method="get"
+              action="/bunseki"
+              className="flex flex-wrap items-center gap-1.5 text-xs"
+            >
+              <select
+                name="pref"
+                aria-label="地域を選ぶ"
+                defaultValue={String(region.prefCode)}
+                className="max-w-[8.5rem] rounded border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-xs text-ink"
+              >
+                {PREFECTURES.map((p) => (
+                  <option key={p.code} value={String(p.code)}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <input type="hidden" name="range" value={range} />
+              <input type="hidden" name="s" value={selected.join(",")} />
+              <button
+                type="submit"
+                className="rounded border border-accent bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent/20"
+              >
+                切り替える
+              </button>
+            </form>
+          )}
+        </div>
         <ul className="space-y-0.5 sm:space-y-1">
           <li
-            className={`grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.weatherFailed ? "text-ink-muted" : "text-ink"}`}
+            className={`grid grid-cols-[4rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.weatherFailed ? "text-ink-muted" : "text-ink"}`}
           >
-            <span className="text-xs font-semibold text-accent">天気</span>
+            <span className="whitespace-nowrap text-xs font-semibold text-accent">
+              天気
+            </span>
             <span className="text-[13px] leading-snug">
               {today.weatherText}
             </span>
@@ -121,11 +182,24 @@ export function SummaryCard({
             </a>
           </li>
           <li
-            className={`grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.directionFailed ? "text-ink-muted" : "text-ink"}`}
+            className={`grid grid-cols-[4rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.directionFailed ? "text-ink-muted" : "text-ink"}`}
           >
-            <span className="text-xs font-semibold text-accent">方位</span>
+            <span className="whitespace-nowrap text-xs font-semibold text-accent">
+              方位
+            </span>
             <span className="text-[13px] leading-snug">
               {today.directionText}
+              {today.needsProfileForDirection && (
+                <>
+                  {" "}
+                  <Link
+                    href="/profile"
+                    className="font-medium text-accent hover:underline"
+                  >
+                    登録
+                  </Link>
+                </>
+              )}
             </span>
             <a
               href="#calendar"
@@ -153,10 +227,10 @@ export function SummaryCard({
             {visibleDecisions.map((line) => (
               <li
                 key={line.id}
-                className={`grid grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-2 ${decisionRowTone(line)}`}
+                className={`grid grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-x-2 ${decisionRowTone(line)}`}
               >
-                <span className="text-xs font-semibold text-accent">
-                  {line.title}
+                <span className="whitespace-nowrap text-xs font-semibold text-accent">
+                  {line.cardLabel}
                 </span>
                 <span className="text-[13px] leading-snug">{line.short}</span>
               </li>

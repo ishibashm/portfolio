@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import BunsekiDashboardPage from "@/app/bunseki/page";
+import BunsekiDashboardPage, { metadata } from "@/app/bunseki/page";
 import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
 import { cpAnxW, formatOneDecimal } from "@/lib/bunseki/cpAnxW";
 import { CPI_2020_BASE_URL, CPI_2025_BASE_URL } from "@/lib/bunseki/cpiItems";
@@ -11,6 +11,17 @@ import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 import { MLIT_HOUSING_PAGE_URL } from "@/lib/bunseki/mlitHousing";
 import { buildTodayBoard } from "@/lib/todayDirections";
 import { __resetFetchJsonCacheForTest } from "@/lib/todayWeather/fetchJson";
+
+const mockGetRegisteredProfile = vi.fn(
+  async (): Promise<{
+    origin: { lat: number; lon: number; name: string; slug: string } | null;
+    birthDate?: string;
+  } | null> => null,
+);
+
+vi.mock("@/lib/todayWeather/registeredOrigin", () => ({
+  getRegisteredProfile: () => mockGetRegisteredProfile(),
+}));
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures", "bunseki");
 const ROOT = process.cwd();
@@ -132,7 +143,106 @@ const JMA_NATIONAL_FIXTURE = [
   },
 ];
 
-function makeFixtureFetch(opts?: { failDecisionSources?: boolean }) {
+function makePrefForecastFixture(opts: {
+  areaCode: string;
+  areaName: string;
+  amedasCode: string;
+  weather: string;
+  pop: string;
+  max: string;
+  min: string;
+}) {
+  return [
+    {
+      publishingOffice: "気象庁",
+      reportDatetime: "2026-12-05T05:00:00+09:00",
+      timeSeries: [
+        {
+          timeDefines: [
+            "2026-12-05T05:00:00+09:00",
+            "2026-12-06T00:00:00+09:00",
+          ],
+          areas: [
+            {
+              area: { name: opts.areaName, code: opts.areaCode },
+              weathers: [opts.weather, "くもり"],
+            },
+          ],
+        },
+        {
+          timeDefines: [
+            "2026-12-05T06:00:00+09:00",
+            "2026-12-05T12:00:00+09:00",
+            "2026-12-05T18:00:00+09:00",
+          ],
+          areas: [
+            {
+              area: { name: opts.areaName, code: opts.areaCode },
+              pops: ["10", opts.pop, "10"],
+            },
+          ],
+        },
+        {
+          timeDefines: [
+            "2026-12-05T09:00:00+09:00",
+            "2026-12-06T00:00:00+09:00",
+            "2026-12-06T09:00:00+09:00",
+          ],
+          areas: [
+            {
+              area: { name: opts.areaName, code: opts.amedasCode },
+              temps: [opts.max, opts.min, opts.max],
+            },
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+const PREF_FORECAST_FIXTURES: Record<string, unknown> = {
+  "130000": makePrefForecastFixture({
+    areaCode: "130010",
+    areaName: "東京地方",
+    amedasCode: "44132",
+    weather: "晴れ　時々　くもり",
+    pop: "20",
+    max: "14",
+    min: "6",
+  }),
+  "230000": makePrefForecastFixture({
+    areaCode: "230010",
+    areaName: "愛知県西部",
+    amedasCode: "51106",
+    weather: "晴れ",
+    pop: "10",
+    max: "15",
+    min: "5",
+  }),
+  "270000": makePrefForecastFixture({
+    areaCode: "270000",
+    areaName: "大阪府",
+    amedasCode: "62078",
+    weather: "くもり",
+    pop: "30",
+    max: "16",
+    min: "7",
+  }),
+  "320000": makePrefForecastFixture({
+    areaCode: "320010",
+    areaName: "東部",
+    amedasCode: "68132",
+    weather: "雨",
+    pop: "70",
+    max: "11",
+    min: "4",
+  }),
+};
+
+function makeFixtureFetch(opts?: {
+  failDecisionSources?: boolean;
+  failLandPricePrefs?: readonly string[];
+}) {
   const h10 = fixtureBuffer("fed-h10.csv");
   const h10History = fixtureBuffer("fed-h10-history-jpy.csv");
   const h15 = fixtureBuffer("fed-h15.csv");
@@ -163,6 +273,17 @@ function makeFixtureFetch(opts?: { failDecisionSources?: boolean }) {
         status: 200,
         headers: { "content-type": "application/json" },
       });
+    }
+    const prefForecastMatch =
+      /jma\.go\.jp\/bosai\/forecast\/data\/forecast\/(\d{6})\.json/.exec(url);
+    if (prefForecastMatch && PREF_FORECAST_FIXTURES[prefForecastMatch[1]]) {
+      return new Response(
+        JSON.stringify(PREF_FORECAST_FIXTURES[prefForecastMatch[1]]),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
     }
     if (url.includes("data.jma.go.jp/stats/etrn")) {
       return new Response(new Uint8Array(etrn), {
@@ -207,11 +328,15 @@ function makeFixtureFetch(opts?: { failDecisionSources?: boolean }) {
       if (url.endsWith("/001473668.xlsx")) {
         return new Response(new Uint8Array(mlitXlsx), { status: 200 });
       }
-      if (url.includes("L02-26_23_GML.zip")) {
-        return new Response(new Uint8Array(land26), { status: 200 });
-      }
-      if (url.includes("L02-25_23_GML.zip")) {
-        return new Response(new Uint8Array(land25), { status: 200 });
+      const landMatch = /L02-(26|25)_(\d{2})_GML\.zip/.exec(url);
+      if (landMatch) {
+        const [, yy, prefStr] = landMatch;
+        if (opts?.failLandPricePrefs?.includes(prefStr)) {
+          return new Response("not found", { status: 404 });
+        }
+        return new Response(new Uint8Array(yy === "26" ? land26 : land25), {
+          status: 200,
+        });
       }
       if (url === WATCHER_SA_XLSX_URL) {
         return new Response(new Uint8Array(watcherXlsx), { status: 200 });
@@ -237,6 +362,8 @@ function extractSummaryCardHtml(html: string): string {
 beforeEach(() => {
   __resetMarketCacheForTests();
   __resetFetchJsonCacheForTest();
+  mockGetRegisteredProfile.mockReset();
+  mockGetRegisteredProfile.mockResolvedValue(null);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-05T10:00:00+09:00"));
 });
@@ -273,14 +400,21 @@ describe("BunsekiDashboardPage", () => {
     expect(idxCorr).toBeGreaterThan(idxDecision);
     expect(idxEvents).toBeGreaterThan(idxCorr);
 
-    // Today spotlight matches stubbed JMA Nagoya forecast and buildTodayBoard
-    expect(summaryHtml).toContain("名古屋は晴れ、最高15℃（降水10%）");
+    // Default region is Tokyo
+    expect(summaryHtml).toContain("地域：東京都（既定）");
+    expect(summaryHtml).toContain('name="pref"');
+    expect(summaryHtml).toContain('name="range"');
+    expect(summaryHtml).toContain('name="s"');
+
+    // Today spotlight matches stubbed JMA Tokyo forecast and buildTodayBoard
+    expect(summaryHtml).toContain("東京は晴れ時々くもり、最高14℃（降水20%）");
     const board = buildTodayBoard(new Date("2026-12-05T10:00:00+09:00"));
     const expectedDirection =
       board.common.length > 0
-        ? `避けたい方位は${board.common.map((c) => `${c.label}（${c.reason}）`).join("・")}。吉方位は本命星で異なる`
-        : "全員に共通の避けたい方位はない。吉方位は本命星で異なる";
+        ? `避けたい方位は${board.common.map((c) => `${c.label}（${c.reason}）`).join("・")}。吉方位は本命星で異なる（登録すると表示）`
+        : "全員に共通の避けたい方位はない。吉方位は本命星で異なる（登録すると表示）";
     expect(summaryHtml).toContain(expectedDirection);
+    expect(summaryHtml).toContain('href="/profile"');
 
     // No per-row 「詳細」 links; 5 「詳細↓」 links (2 in 今日 + 3 section-level)
     expect(summaryHtml.match(/>詳細<\/a>/g) ?? []).toHaveLength(0);
@@ -322,15 +456,15 @@ describe("BunsekiDashboardPage", () => {
       /ドル円(は過去に(上がりやすい|下がりやすい)傾向(がある|は見られない)|に差があるように見えるが、偶然の可能性がある|の過去データは件数が足りない)/,
     );
 
-    // Decision category labels appear in the summary card
+    // Decision category short cardLabels appear in the summary card
     for (const category of [
-      "引越し・旅行",
-      "資産の見直し",
-      "住宅ローン（長期金利）",
-      "大きな買い物",
-      "税・制度の期限",
+      "移動",
+      "資産",
+      "ローン",
+      "買い物",
+      "税・制度",
       "景況感",
-      "マンション・地価",
+      "不動産",
     ]) {
       expect(summaryHtml).toContain(category);
     }
@@ -419,8 +553,8 @@ describe("BunsekiDashboardPage", () => {
     expect(html).toContain("range=1y");
     expect(html).toContain("range=5y");
     expect(html).toContain("原油（WTI）");
-    expect(html).toContain("愛知県 マンション価格指数");
-    expect(html).toContain("景気ウォッチャー 東海DI");
+    expect(html).toContain("マンション価格指数");
+    expect(html).toContain("景気ウォッチャー 南関東DI");
     expect(html).toContain("CPI 自動車");
     expect(html).toContain("zスコア重ね描き");
     expect(html).toContain("天文（計算の事実）");
@@ -489,7 +623,74 @@ describe("BunsekiDashboardPage", () => {
     const summaryHtml = extractSummaryCardHtml(html);
 
     expect(summaryHtml).toContain("取得できませんでした");
-    expect(summaryHtml).toContain("景気ウォッチャー東海DI");
+    expect(summaryHtml).toContain("景気ウォッチャー南関東DI");
+  });
+
+  it("switches region with ?pref=23 (Aichi) and preserves pref in range links", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch());
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ pref: "23" }),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+
+    expect(summaryHtml).toContain("地域：愛知県（?pref）");
+    expect(summaryHtml).toContain("名古屋は晴れ、最高15℃（降水10%）");
+    expect(summaryHtml).toContain("東海の街の景況感は");
+    expect(summaryHtml).toContain("愛知県のマンション価格は");
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
+    );
+    expect(html).toContain("愛知県 マンション価格指数");
+    expect(html).toContain("景気ウォッチャー 東海DI");
+  });
+
+  it("shows regional housing scope note for Shimane (?pref=32) and marks missing land price", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch({ failLandPricePrefs: ["32"] }));
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ pref: "32" }),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+
+    expect(summaryHtml).toContain("地域：島根県（?pref）");
+    expect(summaryHtml).toContain("中国の街の景況感は");
+    expect(summaryHtml).toContain("の値）");
+    expect(html).toContain("この県の系列は公表されていません");
+    expect(summaryHtml).toContain("この県の地価：取得できませんでした");
+  });
+
+  it("prioritizes registered profile origin over ?pref and shows personal honmei directions", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch());
+    mockGetRegisteredProfile.mockResolvedValue({
+      origin: {
+        lat: 34.6937,
+        lon: 135.5023,
+        name: "大阪市",
+        slug: "registered",
+      },
+      birthDate: "1990-05-15",
+    });
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ pref: "13" }),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+
+    expect(summaryHtml).toContain("地域：大阪府（登録地）");
+    expect(summaryHtml).toContain("プロフィールの登録地を使っています");
+    expect(summaryHtml).not.toContain('name="pref"');
+    expect(summaryHtml).toContain("大阪はくもり、最高16℃（降水30%）");
+    expect(summaryHtml).toContain("近畿の街の景況感は");
+    expect(summaryHtml).toContain("あなたの本命星（一白水星）の吉方位は");
+    expect(summaryHtml).not.toContain("登録すると表示");
+  });
+
+  it("exports noindex robots metadata", () => {
+    expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
   it("reflects ?range=3m&s=usdjpy,wti in range selection and series toggles", async () => {

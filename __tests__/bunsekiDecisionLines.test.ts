@@ -56,11 +56,19 @@ function makeDailyHistory(
 
 function makeFixtureInput(): BuildDecisionLinesInput {
   const fetchedAt = "2026-12-05T03:00:00.000Z";
-  const mlit = parseMlitHousingXlsx(
+  const mlitBase = parseMlitHousingXlsx(
     readFixture("mlit-housing-sample.xlsx"),
     "https://www.mlit.go.jp/totikensangyo/content/001473668.xlsx",
     fetchedAt,
   );
+  const mlit = {
+    ...mlitBase,
+    byScope: {
+      ...mlitBase.byScope,
+      東京都: mlitBase.series.aichi,
+      中国地方: mlitBase.series.national,
+    },
+  };
   const watcher = parseCabinetWatcherXlsx(
     readFixture("cabinet-watcher-sa-sample.xlsx"),
     fetchedAt,
@@ -226,13 +234,14 @@ describe("decisionLines", () => {
       /^過去5年では(高い方|低い方|いつもの範囲)（日本の長期金利 \d+\.\d{2}%）$/,
     );
 
-    // business never uses 仕入れの目安
+    // business never uses 仕入れの目安 (default region: Tokyo -> 南関東)
     const bizLine = res.lines.find((l) => l.group === "business")!;
+    expect(bizLine.cardLabel).toBe("景況感");
     expect(bizLine.text).not.toContain("仕入れの目安");
     expect(bizLine.text).toContain("現状判断DI");
     expect(bizLine.text).toContain("先行き判断DI");
     expect(bizLine.short).toMatch(
-      /^東海の街の景況感は、過去5年では(高い方|低い方|いつもの範囲)$/,
+      /^南関東の街の景況感は、過去5年では(高い方|低い方|いつもの範囲)$/,
     );
 
     // purchase includes both automobiles and household-durables
@@ -249,15 +258,45 @@ describe("decisionLines", () => {
     expect(dlLine.short).toBe("次の期限は確定申告。受付は2/16から（あと73日）");
     expect(res.details.deadline.notShown).toHaveLength(3);
 
-    // estate
+    // estate (default region: Tokyo -> 東京都)
     const estateLine = res.lines.find((l) => l.group === "estate")!;
+    expect(estateLine.cardLabel).toBe("不動産");
     expect(estateLine.text).toContain("マンション指数");
     expect(estateLine.text).toContain("地価");
     expect(estateLine.text).toContain("地点");
-    expect(estateLine.short).toContain("愛知のマンション価格は");
+    expect(estateLine.short).toContain("東京都のマンション価格は");
     expect(estateLine.short).toMatch(/地価(も|は)/);
     expect(res.details.estate.housing).not.toBeNull();
+    expect(res.details.estate.housingScope).toBe("pref");
+    expect(res.details.estate.housingLabel).toBe("東京都");
     expect(res.details.estate.landPriceYears).toHaveLength(2);
+  });
+
+  it("includes scope note for regional housing (Shimane) and marks failed land price", () => {
+    const base = makeFixtureInput();
+    const res = buildDecisionLines({
+      ...base,
+      region: {
+        prefCode: 32,
+        prefName: "島根県",
+        city: "松江",
+        watcherRegionKey: "chugoku",
+        watcherRegionLabel: "中国",
+      },
+      landPrice: { ok: false, reason: "取得できませんでした" },
+    });
+
+    const bizLine = res.lines.find((l) => l.group === "business")!;
+    expect(bizLine.short).toContain("中国の街の景況感は");
+
+    const estateLine = res.lines.find((l) => l.group === "estate")!;
+    expect(estateLine.short).toContain("中国地方のマンション価格は");
+    expect(estateLine.short).toContain("（中国地方の値）");
+    expect(estateLine.text).toContain(
+      "（中国地方の値。この県の系列は公表されていません）",
+    );
+    expect(estateLine.short).not.toContain("地価");
+    expect(res.failed.some((f) => f.label === "この県の地価")).toBe(true);
   });
 
   it("moves failed sources into failed list and keeps offline calendar/deadline lines", () => {

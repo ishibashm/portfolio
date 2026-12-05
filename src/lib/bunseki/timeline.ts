@@ -3,7 +3,10 @@ import { SOURCE_INFO as WATCHER_SOURCE_INFO } from "./cabinetWatcher";
 import { SOURCE_INFO as CPI_SOURCE_INFO } from "./cpiItems";
 import { SERIES } from "./marketSources";
 import { SOURCE_INFO as MLIT_HOUSING_SOURCE_INFO } from "./mlitHousing";
-import { WEATHER_HISTORY_SOURCE } from "./weatherHistory";
+import {
+  WEATHER_HISTORY_SOURCE,
+  type WeatherHistorySource,
+} from "./weatherHistory";
 
 export const RANGES = {
   "3m": { label: "3か月", days: 92 },
@@ -267,30 +270,91 @@ export function parseTimelineQuery(
   return { range, selected };
 }
 
+export interface RegionTimelineLabels {
+  readonly city: string;
+  readonly housingLabel: string;
+  readonly watcherRegionLabel: string;
+  readonly weatherSource?: WeatherHistorySource;
+}
+
+export function withRegionLabels(
+  series: readonly TimelineSeriesDef[],
+  labels: RegionTimelineLabels,
+): TimelineSeriesDef[] {
+  return series.map((def) => {
+    if (def.id === "temp") {
+      return {
+        ...def,
+        label: `${labels.city}の平均気温`,
+        ...(labels.weatherSource
+          ? {
+              sourceName: labels.weatherSource.name,
+              sourceUrl: labels.weatherSource.url,
+              attribution: labels.weatherSource.attribution,
+            }
+          : {}),
+      };
+    }
+    if (def.id === "precip") {
+      return {
+        ...def,
+        label: `${labels.city}の降水量`,
+        ...(labels.weatherSource
+          ? {
+              sourceName: labels.weatherSource.name,
+              sourceUrl: labels.weatherSource.url,
+              attribution: labels.weatherSource.attribution,
+            }
+          : {}),
+      };
+    }
+    if (def.id === "mansion-aichi") {
+      return {
+        ...def,
+        label: `${labels.housingLabel} マンション価格指数`,
+      };
+    }
+    if (def.id === "watcher-tokai") {
+      return {
+        ...def,
+        label: `景気ウォッチャー ${labels.watcherRegionLabel}DI`,
+      };
+    }
+    return def;
+  });
+}
+
 export function buildQueryHref(
   range: RangeKey,
   selected: readonly TimelineSeriesId[],
+  pref?: number,
 ): string {
   const ordered = normalizeSelected(selected);
-  return `/bunseki?range=${range}&s=${ordered.join(",")}#timeline`;
+  const prefPart = pref !== undefined ? `&pref=${pref}` : "";
+  return `/bunseki?range=${range}&s=${ordered.join(",")}${prefPart}#timeline`;
 }
 
 export function toggleSeriesHref(
-  state: { range: RangeKey; selected: readonly TimelineSeriesId[] },
+  state: {
+    range: RangeKey;
+    selected: readonly TimelineSeriesId[];
+    pref?: number;
+  },
   id: TimelineSeriesId,
 ): string {
   const current = normalizeSelected(state.selected);
   const exists = current.includes(id);
   if (exists) {
     if (current.length <= 1) {
-      return buildQueryHref(state.range, current);
+      return buildQueryHref(state.range, current, state.pref);
     }
     return buildQueryHref(
       state.range,
       current.filter((item) => item !== id),
+      state.pref,
     );
   }
-  return buildQueryHref(state.range, [...current, id]);
+  return buildQueryHref(state.range, [...current, id], state.pref);
 }
 
 export function rangeWindow(

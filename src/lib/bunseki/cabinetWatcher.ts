@@ -25,7 +25,7 @@ export const SOURCE_INFO: SourceInfo = {
   url: "https://www5.cao.go.jp/keizai3/watcher/watcher_menu.html",
   termsUrl: "https://www.cao.go.jp/notice/rule.html",
   termsLabel: "公共データ利用規約（第1.0版）（PDL1.0）・出典および加工表記",
-  note: "出典：「景気ウォッチャー調査」（内閣府）を加工して作成。季節調整値の方向性DI（内閣府「ＤＩの算出方法」で5段階評価の「変わらない」を0.5点として算出するため、50が横ばいの目安。東海は静岡・岐阜・愛知・三重の4県）。",
+  note: "出典：「景気ウォッチャー調査」（内閣府）を加工して作成。季節調整値の方向性DI（内閣府「ＤＩの算出方法」で5段階評価の「変わらない」を0.5点として算出するため、50が横ばいの目安）。",
 };
 
 export type WatcherRegion = "national" | WatcherRegionKey;

@@ -397,7 +397,7 @@ export function DecisionDetailsSections({
   cpiItems,
 }: DecisionDetailsSectionsProps) {
   const lineByGroup = new Map(decision.lines.map((l) => [l.group, l]));
-  const { move, asset, loan, deadline, business } = decision.details;
+  const { move, asset, loan, deadline, business, estate } = decision.details;
 
   return (
     <>
@@ -584,7 +584,8 @@ export function DecisionDetailsSections({
         <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
           マンション相場・地価
           <span className="ml-2 text-xs font-normal text-ink-muted">
-            全国・愛知・名古屋の不動産価格指数と住宅地地価
+            全国・{estate.housingLabel ?? estate.prefName}の不動産価格指数と
+            {estate.prefName}の住宅地地価
           </span>
         </summary>
         <div className="mt-4 space-y-5 text-xs">
@@ -599,13 +600,16 @@ export function DecisionDetailsSections({
             <h3 className="text-sm font-bold">
               不動産価格指数（住宅・季節調整済み）
             </h3>
-            {!mlitHousing.ok ? (
+            {!mlitHousing.ok || !estate.housing ? (
               <p className="text-ink-muted">取得できませんでした</p>
             ) : (
               <>
                 <p className="text-ink-muted">
                   基準：{mlitHousing.data.baseLabel}（最新月：
                   {mlitHousing.data.to.slice(0, 7)}）
+                  {estate.housingScope !== "pref" && estate.housingLabel
+                    ? `（${estate.housingLabel}の値。この県の系列は公表されていません）`
+                    : ""}
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[540px] border-collapse text-xs">
@@ -640,22 +644,24 @@ export function DecisionDetailsSections({
                     <tbody className="divide-y divide-theme-border/60">
                       {housingRowCells(mlitHousing.data.series.national.total)}
                       {housingRowCells(mlitHousing.data.series.national.condo)}
-                      {housingRowCells(mlitHousing.data.series.aichi.total)}
-                      {housingRowCells(mlitHousing.data.series.aichi.condo)}
-                      {housingRowCells(mlitHousing.data.series.nagoya.total)}
-                      {housingRowCells(mlitHousing.data.series.nagoya.condo)}
+                      {estate.housingScope !== "national" && (
+                        <>
+                          {housingRowCells(estate.housing.total)}
+                          {housingRowCells(estate.housing.condo)}
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
 
                 <MiniDualLineSvg
-                  primary={mlitHousing.data.series.aichi.condo.points}
+                  primary={estate.housing.condo.points}
                   secondary={mlitHousing.data.series.national.condo.points}
-                  primaryLabel="愛知県マンション"
+                  primaryLabel={`${estate.housingLabel ?? estate.prefName}マンション`}
                   secondaryLabel="全国マンション"
                   unit="指数"
                   caption={mlitHousing.data.baseLabel}
-                  ariaLabel={`愛知県と全国のマンション価格指数の推移（${mlitHousing.data.baseLabel}）`}
+                  ariaLabel={`${estate.housingLabel ?? estate.prefName}と全国のマンション価格指数の推移（${mlitHousing.data.baseLabel}）`}
                 />
 
                 <p className="text-ink-muted">
@@ -672,13 +678,15 @@ export function DecisionDetailsSections({
             )}
           </div>
 
-          {/* 愛知・名古屋の住宅地地価 */}
+          {/* 住宅地地価 */}
           <div className="space-y-2.5 border-t border-theme-border/60 pt-4">
             <h3 className="text-sm font-bold">
-              愛知・名古屋の住宅地の地価（都道府県地価調査）
+              {estate.prefName}の住宅地の地価（都道府県地価調査）
             </h3>
             {!landPrice.ok || landPrice.data.years.length === 0 ? (
-              <p className="text-ink-muted">取得できませんでした</p>
+              <p className="text-ink-muted">
+                この県の地価は取得できませんでした
+              </p>
             ) : (
               <>
                 <p className="text-ink-muted">
@@ -687,7 +695,7 @@ export function DecisionDetailsSections({
                   年）。用途区分「住宅地」、前年変動率は継続基準地のみ集計。
                 </p>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[660px] border-collapse text-xs">
+                  <table className="w-full min-w-[540px] border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-theme-border text-left text-ink-muted">
                         <th scope="col" className="p-2 font-semibold">
@@ -697,26 +705,30 @@ export function DecisionDetailsSections({
                           scope="col"
                           className="p-2 text-right font-semibold"
                         >
-                          愛知 中央値
+                          {estate.prefName} 中央値
                         </th>
                         <th
                           scope="col"
                           className="p-2 text-right font-semibold"
                         >
-                          愛知 前年比（平均 / 中央値 / n）
+                          {estate.prefName} 前年比（平均 / 中央値 / n）
                         </th>
-                        <th
-                          scope="col"
-                          className="p-2 text-right font-semibold"
-                        >
-                          名古屋 中央値
-                        </th>
-                        <th
-                          scope="col"
-                          className="p-2 text-right font-semibold"
-                        >
-                          名古屋 前年比（平均 / 中央値 / n）
-                        </th>
+                        {landPrice.data.nagoya && (
+                          <>
+                            <th
+                              scope="col"
+                              className="p-2 text-right font-semibold"
+                            >
+                              名古屋 中央値
+                            </th>
+                            <th
+                              scope="col"
+                              className="p-2 text-right font-semibold"
+                            >
+                              名古屋 前年比（平均 / 中央値 / n）
+                            </th>
+                          </>
+                        )}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-theme-border/60">
@@ -739,16 +751,20 @@ export function DecisionDetailsSections({
                             {formatSigned(y.pref.medianYoyPct, 1, "%")}（n=
                             {y.pref.yoyCount}）
                           </td>
-                          <td className="whitespace-nowrap p-2 text-right tabular-nums">
-                            {y.nagoya
-                              ? `${y.nagoya.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（n=${y.nagoya.n}）`
-                              : "—"}
-                          </td>
-                          <td className="whitespace-nowrap p-2 text-right tabular-nums">
-                            {y.nagoya
-                              ? `${formatSigned(y.nagoya.meanYoyPct, 1, "%")} / ${formatSigned(y.nagoya.medianYoyPct, 1, "%")}（n=${y.nagoya.yoyCount}）`
-                              : "—"}
-                          </td>
+                          {landPrice.data.nagoya && (
+                            <>
+                              <td className="whitespace-nowrap p-2 text-right tabular-nums">
+                                {y.nagoya
+                                  ? `${y.nagoya.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（n=${y.nagoya.n}）`
+                                  : "—"}
+                              </td>
+                              <td className="whitespace-nowrap p-2 text-right tabular-nums">
+                                {y.nagoya
+                                  ? `${formatSigned(y.nagoya.meanYoyPct, 1, "%")} / ${formatSigned(y.nagoya.medianYoyPct, 1, "%")}（n=${y.nagoya.yoyCount}）`
+                                  : "—"}
+                              </td>
+                            </>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -813,9 +829,12 @@ export function DecisionDetailsSections({
           {/* 景気ウォッチャー */}
           <div className="space-y-2.5 border-t border-theme-border/60 pt-4">
             <h3 className="text-sm font-bold">
-              景気ウォッチャー調査（全国・東海 現状・先行きDI）
+              景気ウォッチャー調査（全国・{business.regionLabel}{" "}
+              現状・先行きDI）
             </h3>
-            {!cabinetWatcher.ok ? (
+            {!cabinetWatcher.ok ||
+            !business.currentRegion ||
+            !business.outlookRegion ? (
               <p className="text-ink-muted">取得できませんでした</p>
             ) : (
               <>
@@ -860,30 +879,30 @@ export function DecisionDetailsSections({
                         null,
                       )}
                       {watcherRowCells(
-                        cabinetWatcher.data.current.tokai,
-                        business.currentTokaiPercentile5y,
+                        business.currentRegion,
+                        business.currentRegionPercentile5y,
                       )}
                       {watcherRowCells(
                         cabinetWatcher.data.outlook.national,
                         null,
                       )}
                       {watcherRowCells(
-                        cabinetWatcher.data.outlook.tokai,
-                        business.outlookTokaiPercentile5y,
+                        business.outlookRegion,
+                        business.outlookRegionPercentile5y,
                       )}
                     </tbody>
                   </table>
                 </div>
 
                 <MiniDualLineSvg
-                  primary={cabinetWatcher.data.current.tokai.points}
-                  secondary={cabinetWatcher.data.outlook.tokai.points}
-                  primaryLabel="東海・現状判断DI"
-                  secondaryLabel="東海・先行き判断DI"
+                  primary={business.currentRegion.points}
+                  secondary={business.outlookRegion.points}
+                  primaryLabel={`${business.regionLabel}・現状判断DI`}
+                  secondaryLabel={`${business.regionLabel}・先行き判断DI`}
                   referenceY={50}
                   unit="DI"
                   caption="季節調整値・横ばい目安50"
-                  ariaLabel="景気ウォッチャー調査 東海の現状判断DIと先行き判断DIの推移"
+                  ariaLabel={`景気ウォッチャー調査 ${business.regionLabel}の現状判断DIと先行き判断DIの推移`}
                 />
 
                 <p className="text-ink-muted">

@@ -3,6 +3,7 @@ import {
   RANGES,
   TIMELINE_SERIES,
   type RangeKey,
+  type TimelineSeriesDef,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
 
@@ -12,6 +13,7 @@ interface CorrelationMatrixProps {
   to: string;
   matrix: readonly (readonly CorrelationCell[])[];
   failedIds: ReadonlySet<TimelineSeriesId>;
+  series?: readonly TimelineSeriesDef[];
 }
 
 function formatSignedR(r: number): string {
@@ -36,6 +38,7 @@ export function CorrelationMatrix({
   to,
   matrix,
   failedIds,
+  series = TIMELINE_SERIES,
 }: CorrelationMatrixProps) {
   return (
     <div className="space-y-4">
@@ -44,7 +47,7 @@ export function CorrelationMatrix({
           <span className="wg-chip">
             対象期間：{RANGES[range].label}（{from}〜{to}）
           </span>
-          <span className="wg-chip">全{TIMELINE_SERIES.length}系列</span>
+          <span className="wg-chip">全{series.length}系列</span>
         </div>
         <p className="text-xs leading-relaxed text-ink-muted">
           水準そのものではなく変化どうしのピアソン相関係数 r（と件数
@@ -64,7 +67,7 @@ export function CorrelationMatrix({
               >
                 系列
               </th>
-              {TIMELINE_SERIES.map((col) => (
+              {series.map((col) => (
                 <th
                   key={`col-${col.id}`}
                   scope="col"
@@ -76,7 +79,7 @@ export function CorrelationMatrix({
             </tr>
           </thead>
           <tbody className="divide-y divide-theme-border/60">
-            {TIMELINE_SERIES.map((rowDef, i) => {
+            {series.map((rowDef, i) => {
               const rowFailed = failedIds.has(rowDef.id);
               return (
                 <tr key={`row-${rowDef.id}`}>
@@ -86,7 +89,7 @@ export function CorrelationMatrix({
                   >
                     {rowDef.label}
                   </th>
-                  {TIMELINE_SERIES.map((colDef, j) => {
+                  {series.map((colDef, j) => {
                     if (i === j) {
                       return (
                         <td

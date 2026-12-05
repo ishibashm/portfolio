@@ -42,6 +42,18 @@ export function formatCorrelationRelation(r: number): CorrelationRelation {
   return r >= 0.2 ? "一緒に動きやすい" : "逆に動きやすい";
 }
 
+export interface CorrelationRegionNames {
+  readonly city: string;
+  readonly housingLabel: string;
+  readonly watcherRegionLabel: string;
+}
+
+const DEFAULT_CORRELATION_REGION_NAMES: CorrelationRegionNames = {
+  city: "東京",
+  housingLabel: "東京都",
+  watcherRegionLabel: "南関東",
+};
+
 const SERIES_PLAIN_LABELS: Record<string, string> = {
   usdjpy: "ドル円",
   us10y: "米国の長期金利",
@@ -51,12 +63,20 @@ const SERIES_PLAIN_LABELS: Record<string, string> = {
   "cot-es": "投機筋の株先物買い",
   "cot-jpy": "投機筋の円買い",
   cpanxw: "不安のものさし",
-  temp: "名古屋の気温",
-  precip: "名古屋の雨",
-  "mansion-aichi": "愛知のマンション価格",
-  "watcher-tokai": "東海の街の景況感",
   "cpi-car": "自動車の物価",
 };
+
+function plainLabelFor(
+  id: string,
+  fallback: string,
+  region: CorrelationRegionNames,
+): string {
+  if (id === "temp") return `${region.city}の気温`;
+  if (id === "precip") return `${region.city}の雨`;
+  if (id === "mansion-aichi") return `${region.housingLabel}のマンション価格`;
+  if (id === "watcher-tokai") return `${region.watcherRegionLabel}の街の景況感`;
+  return SERIES_PLAIN_LABELS[id] ?? fallback;
+}
 
 interface SeriesPlainPhrase {
   readonly rise: string;
@@ -105,32 +125,54 @@ const SERIES_PLAIN_PHRASES: Record<string, SeriesPlainPhrase> = {
     same: "不安のものさしも上がりやすい",
     opposite: "不安のものさしは下がりやすい",
   },
-  temp: {
-    rise: "名古屋の気温が上がる",
-    same: "名古屋の気温も上がりやすい",
-    opposite: "名古屋の気温は下がりやすい",
-  },
-  precip: {
-    rise: "名古屋の雨が多い",
-    same: "名古屋の雨が多くなりやすい",
-    opposite: "名古屋の雨が少なくなりやすい",
-  },
-  "mansion-aichi": {
-    rise: "愛知のマンション価格が上がる",
-    same: "愛知のマンション価格も上がりやすい",
-    opposite: "愛知のマンション価格は下がりやすい",
-  },
-  "watcher-tokai": {
-    rise: "東海の街の景況感が良い",
-    same: "東海の街の景況感も良くなりやすい",
-    opposite: "東海の街の景況感は悪くなりやすい",
-  },
   "cpi-car": {
     rise: "自動車の物価が上がる",
     same: "自動車の物価も上がりやすい",
     opposite: "自動車の物価は下がりやすい",
   },
 };
+
+function plainPhraseFor(
+  id: string,
+  fallbackLabel: string,
+  region: CorrelationRegionNames,
+): SeriesPlainPhrase {
+  if (id === "temp") {
+    return {
+      rise: `${region.city}の気温が上がる`,
+      same: `${region.city}の気温も上がりやすい`,
+      opposite: `${region.city}の気温は下がりやすい`,
+    };
+  }
+  if (id === "precip") {
+    return {
+      rise: `${region.city}の雨が多い`,
+      same: `${region.city}の雨が多くなりやすい`,
+      opposite: `${region.city}の雨が少なくなりやすい`,
+    };
+  }
+  if (id === "mansion-aichi") {
+    return {
+      rise: `${region.housingLabel}のマンション価格が上がる`,
+      same: `${region.housingLabel}のマンション価格も上がりやすい`,
+      opposite: `${region.housingLabel}のマンション価格は下がりやすい`,
+    };
+  }
+  if (id === "watcher-tokai") {
+    return {
+      rise: `${region.watcherRegionLabel}の街の景況感が良い`,
+      same: `${region.watcherRegionLabel}の街の景況感も良くなりやすい`,
+      opposite: `${region.watcherRegionLabel}の街の景況感は悪くなりやすい`,
+    };
+  }
+  return (
+    SERIES_PLAIN_PHRASES[id] ?? {
+      rise: `${fallbackLabel}が上がる`,
+      same: `${fallbackLabel}も上がりやすい`,
+      opposite: `${fallbackLabel}は下がりやすい`,
+    }
+  );
+}
 
 function basisUnit(basis: CorrelationBasis): string {
   switch (basis) {
@@ -150,18 +192,12 @@ export function formatCorrelationPlain(params: {
   readonly bLabel: string;
   readonly r: number;
   readonly basis: CorrelationBasis;
+  readonly regionNames?: CorrelationRegionNames;
 }): string {
   const { aId, aLabel, bId, bLabel, r, basis } = params;
-  const phraseA = SERIES_PLAIN_PHRASES[aId] ?? {
-    rise: `${aLabel}が上がる`,
-    same: `${aLabel}も上がりやすい`,
-    opposite: `${aLabel}は下がりやすい`,
-  };
-  const phraseB = SERIES_PLAIN_PHRASES[bId] ?? {
-    rise: `${bLabel}が上がる`,
-    same: `${bLabel}も上がりやすい`,
-    opposite: `${bLabel}は下がりやすい`,
-  };
+  const region = params.regionNames ?? DEFAULT_CORRELATION_REGION_NAMES;
+  const phraseA = plainPhraseFor(aId, aLabel, region);
+  const phraseB = plainPhraseFor(bId, bLabel, region);
   const bClause = r >= 0 ? phraseB.same : phraseB.opposite;
   const dirLabel = r >= 0 ? "同じ向き" : "逆";
   const strength = correlationStrength(r);
@@ -170,37 +206,44 @@ export function formatCorrelationPlain(params: {
 
 interface KnownLifeRule {
   readonly sign: 1 | -1;
-  readonly text: string;
+  readonly text: (region: CorrelationRegionNames) => string;
 }
 
 const KNOWN_CORRELATION_LIFE: Record<string, KnownLifeRule> = {
   "us10y|usdjpy": {
     sign: 1,
-    text: "過去の傾向では、米金利が上がる日はドル円も上がりやすい。金利のニュースは円安の合図になりやすい",
+    text: () =>
+      "過去の傾向では、米金利が上がる日はドル円も上がりやすい。金利のニュースは円安の合図になりやすい",
   },
   "cot-jpy|usdjpy": {
     sign: -1,
-    text: "過去の傾向では、ドル円が上がる週は投機筋の円買いが減りやすい。円安の局面では、円を買う建玉が細りやすい",
+    text: () =>
+      "過去の傾向では、ドル円が上がる週は投機筋の円買いが減りやすい。円安の局面では、円を買う建玉が細りやすい",
   },
   "cot-es|wti": {
     sign: 1,
-    text: "過去の傾向では、原油が上がる週は投機筋の株先物買いも増えやすい。原油高と株の楽観が重なりやすい",
+    text: () =>
+      "過去の傾向では、原油が上がる週は投機筋の株先物買いも増えやすい。原油高と株の楽観が重なりやすい",
   },
   "us10y|wti": {
     sign: 1,
-    text: "過去の傾向では、米金利が上がる日は原油も上がりやすい。金利と原油が同じ方向に振れやすい",
+    text: () =>
+      "過去の傾向では、米金利が上がる日は原油も上がりやすい。金利と原油が同じ方向に振れやすい",
   },
   "watcher-tokai|wti": {
     sign: -1,
-    text: "過去の傾向では、原油が上がる月は東海の街の景況感が悪くなりやすい。燃料高のときは街の景気が控えめになりやすい",
+    text: (region) =>
+      `過去の傾向では、原油が上がる月は${region.watcherRegionLabel}の街の景況感が悪くなりやすい。燃料高のときは街の景気が控えめになりやすい`,
   },
   "cot-es|cot-vix": {
     sign: -1,
-    text: "過去の傾向では、不安を買う動き（VIX先物）と株を買う動きは同時には増えにくい",
+    text: () =>
+      "過去の傾向では、不安を買う動き（VIX先物）と株を買う動きは同時には増えにくい",
   },
   "usdjpy|wti": {
     sign: 1,
-    text: "過去の傾向では、ドル円が上がる日は原油も上がりやすい。円安と原油高が重なりやすい",
+    text: () =>
+      "過去の傾向では、ドル円が上がる日は原油も上がりやすい。円安と原油高が重なりやすい",
   },
 };
 
@@ -211,14 +254,16 @@ export function formatCorrelationLife(params: {
   readonly bLabel: string;
   readonly r: number;
   readonly basis: CorrelationBasis;
+  readonly regionNames?: CorrelationRegionNames;
 }): string {
   if (Math.abs(params.r) < 0.2) {
     return "過去の傾向では、この二つの関係ははっきりしない";
   }
+  const region = params.regionNames ?? DEFAULT_CORRELATION_REGION_NAMES;
   const key = [params.aId, params.bId].sort().join("|");
   const known = KNOWN_CORRELATION_LIFE[key];
   if (known && Math.sign(params.r) === known.sign) {
-    return known.text;
+    return known.text(region);
   }
   const plain = formatCorrelationPlain(params).replace(
     /（(?:弱い|やや強い|強い)[^）]*）$/,
@@ -258,7 +303,9 @@ export function topCorrelations(
   seriesDefs: readonly { readonly id: string; readonly label: string }[],
   rangeLabel: string,
   limit = 3,
+  regionNames?: CorrelationRegionNames,
 ): CorrelationHighlight[] {
+  const region = regionNames ?? DEFAULT_CORRELATION_REGION_NAMES;
   const candidates: CorrelationHighlight[] = [];
   const len = Math.min(matrix.length, seriesDefs.length);
 
@@ -279,7 +326,7 @@ export function topCorrelations(
           ? `同じ向きに動きやすい +${absR.toFixed(2)}`
           : `逆向きに動きやすい −${absR.toFixed(2)}`;
       const weak = absR < 0.2 ? "（弱い）" : "";
-      const pairLabel = `${SERIES_PLAIN_LABELS[defA.id] ?? defA.label}と${SERIES_PLAIN_LABELS[defB.id] ?? defB.label}`;
+      const pairLabel = `${plainLabelFor(defA.id, defA.label, region)}と${plainLabelFor(defB.id, defB.label, region)}`;
       const relation = formatCorrelationRelation(cell.r);
       const life = formatCorrelationLife({
         aId: defA.id,
@@ -288,6 +335,7 @@ export function topCorrelations(
         bLabel: defB.label,
         r: cell.r,
         basis: cell.basis,
+        regionNames: region,
       });
       const short = `${pairLabel}：${relation}`;
       const stats = `${sign}${absR.toFixed(2)}・n=${cell.n}`;

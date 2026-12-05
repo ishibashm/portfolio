@@ -5,10 +5,19 @@ import {
   temp,
   weatherEmoji,
 } from "@/components/home/NationalWeather";
-import type { getNationalWeather } from "@/lib/todayWeather/national";
+import type {
+  getNationalWeather,
+  NationalCityWeather,
+} from "@/lib/todayWeather/national";
 
 interface WeatherSectionProps {
   weather: Awaited<ReturnType<typeof getNationalWeather>>;
+  prefWeather?: NationalCityWeather | null;
+  region?: {
+    readonly prefCode: number;
+    readonly prefName: string;
+    readonly city: string;
+  };
 }
 
 const JMA_SOURCE = {
@@ -34,12 +43,59 @@ function formatReportDatetimeJst(iso: string): string {
   return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
-const TARGET_CITIES = [
-  { code: 23, label: "名古屋（愛知県西部）" },
-  { code: 13, label: "東京（東京地方）" },
-] as const;
+const TOKYO_PREF_CODE = 13;
 
-export function WeatherSection({ weather }: WeatherSectionProps) {
+export function WeatherSection({
+  weather,
+  prefWeather,
+  region,
+}: WeatherSectionProps) {
+  const selectedCode = region?.prefCode ?? TOKYO_PREF_CODE;
+  const selectedCityLabel = prefWeather
+    ? `${prefWeather.city}（${prefWeather.areaName}）`
+    : region
+      ? `${region.city}（${region.prefName}）`
+      : "東京（東京地方）";
+
+  const tokyoFromNational =
+    weather?.cities.find((c) => c.prefectureCode === TOKYO_PREF_CODE) ?? null;
+
+  const cards: {
+    code: number;
+    label: string;
+    city: NationalCityWeather | null;
+    reportDatetime: string | null;
+  }[] =
+    selectedCode === TOKYO_PREF_CODE
+      ? [
+          {
+            code: TOKYO_PREF_CODE,
+            label: prefWeather
+              ? `${prefWeather.city}（${prefWeather.areaName}）`
+              : "東京（東京地方）",
+            city: prefWeather ?? tokyoFromNational,
+            reportDatetime: weather?.reportDatetime ?? null,
+          },
+        ]
+      : [
+          {
+            code: selectedCode,
+            label: selectedCityLabel,
+            city:
+              prefWeather ??
+              weather?.cities.find((c) => c.prefectureCode === selectedCode) ??
+              null,
+            reportDatetime: weather?.reportDatetime ?? null,
+          },
+          {
+            code: TOKYO_PREF_CODE,
+            label: tokyoFromNational
+              ? `${tokyoFromNational.city}（${tokyoFromNational.areaName}）`
+              : "東京（東京地方）",
+            city: tokyoFromNational,
+            reportDatetime: weather?.reportDatetime ?? null,
+          },
+        ];
   const licenseDetails = (
     <details>
       <summary className="cursor-pointer font-medium hover:text-accent">
@@ -77,9 +133,8 @@ export function WeatherSection({ weather }: WeatherSectionProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {TARGET_CITIES.map(({ code, label }) => {
-          const city = weather?.cities.find((c) => c.prefectureCode === code);
-          if (!weather || !city) {
+        {cards.map(({ code, label, city, reportDatetime }) => {
+          if (!city) {
             return (
               <InfoTile
                 key={code}
@@ -106,10 +161,10 @@ export function WeatherSection({ weather }: WeatherSectionProps) {
               value: `${city.tomorrow.weather}（${temp(city.tomorrow.max)} / ${temp(city.tomorrow.min)}）`,
             });
           }
-          if (weather.reportDatetime) {
+          if (reportDatetime) {
             rows.push({
               label: "発表",
-              value: formatReportDatetimeJst(weather.reportDatetime),
+              value: formatReportDatetimeJst(reportDatetime),
             });
           }
 

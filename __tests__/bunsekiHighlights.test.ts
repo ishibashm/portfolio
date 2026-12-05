@@ -75,7 +75,11 @@ describe("highlights", () => {
     // us10y x temp: +0.50, n=20, p=0.01 (excluded: n < 30)
     matrix[1][4] = makeCell(0.5, 20, 0.01, "daily");
 
-    const top = topCorrelations(matrix, defs, "1年", 3);
+    const top = topCorrelations(matrix, defs, "1年", 3, {
+      city: "名古屋",
+      housingLabel: "愛知県",
+      watcherRegionLabel: "東海",
+    });
     expect(top).toHaveLength(2);
     expect(top[0].a).toBe("usdjpy");
     expect(top[0].b).toBe("us10y");
@@ -201,6 +205,23 @@ describe("highlights", () => {
       "過去の傾向では、指標Aが上がる月は、指標Bも上がりやすい",
     );
     expect(unknownLife).not.toMatch(/[−+]?0\.\d+|n=\d+|p\s*[=＜<]|%/);
+
+    // Region-aware known pair (wti x watcher-tokai)
+    expect(
+      formatCorrelationLife({
+        aId: "wti",
+        aLabel: "原油（WTI）",
+        bId: "watcher-tokai",
+        bLabel: "景気ウォッチャー 近畿DI",
+        r: -0.45,
+        basis: "monthly",
+        regionNames: {
+          city: "大阪",
+          housingLabel: "大阪府",
+          watcherRegionLabel: "近畿",
+        },
+      }),
+    ).toContain("近畿の街の景況感が悪くなりやすい");
   });
 
   it("classifies all 4 verdicts correctly", () => {

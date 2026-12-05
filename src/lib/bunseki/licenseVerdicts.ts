@@ -70,7 +70,7 @@ export const LICENSE_VERDICTS: readonly LicenseVerdict[] = [
     fee: null,
   },
   {
-    name: "名古屋の気温・降水（気象庁）",
+    name: "気温・降水（気象庁・代表地点）",
     verdict: "載せた",
     basis: [
       {
