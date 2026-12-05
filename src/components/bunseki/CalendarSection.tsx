@@ -26,11 +26,7 @@ export function CalendarSection({ summary }: CalendarSectionProps) {
     : "期間外";
 
   return (
-    <section
-      id="calendar"
-      aria-labelledby="calendar-heading"
-      className="space-y-4"
-    >
+    <section aria-labelledby="calendar-heading" className="space-y-4">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="calendar-heading" className="text-xl font-bold">

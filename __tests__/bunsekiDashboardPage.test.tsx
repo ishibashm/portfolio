@@ -9,6 +9,7 @@ import { CPI_2020_BASE_URL, CPI_2025_BASE_URL } from "@/lib/bunseki/cpiItems";
 import { parseCftcJson } from "@/lib/bunseki/marketParsers";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 import { MLIT_HOUSING_PAGE_URL } from "@/lib/bunseki/mlitHousing";
+import { buildTodayBoard } from "@/lib/todayDirections";
 import { __resetFetchJsonCacheForTest } from "@/lib/todayWeather/fetchJson";
 
 const FIXTURES_DIR = path.join(__dirname, "fixtures", "bunseki");
@@ -246,7 +247,7 @@ afterEach(() => {
 });
 
 describe("BunsekiDashboardPage", () => {
-  it("renders compact summary card, 12 closed top-level details, TodayStrip inside details, license verdicts, and no forbidden words or duplicate disclaimers", async () => {
+  it("renders compact summary card with today spotlight, 14 closed top-level details, TodayStrip inside details, license verdicts, and no forbidden words or duplicate disclaimers", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
@@ -255,22 +256,52 @@ describe("BunsekiDashboardPage", () => {
     const html = renderToStaticMarkup(element);
     const summaryHtml = extractSummaryCardHtml(html);
 
-    // (a) Summary card sections, short display, section-level detail links & line count bounds
+    // (a) Summary card sections, order, detail links & line count bounds
     expect(summaryHtml).toContain("いまの要点");
+    expect(summaryHtml).toContain("今日");
+    expect(summaryHtml).toContain("次に決める時期");
     expect(summaryHtml).toContain("いま目立つ相関");
     expect(summaryHtml).toContain("次に来るイベント（ドル円の過去5年）");
-    expect(summaryHtml).toContain("次に決める時期");
 
-    // No per-row 「詳細」 links; instead 3 section-level 「詳細↓」 links
+    // Section order: 今日 -> 次に決める時期 -> いま目立つ相関 -> 次に来るイベント
+    const idxToday = summaryHtml.indexOf(">今日<");
+    const idxDecision = summaryHtml.indexOf(">次に決める時期<");
+    const idxCorr = summaryHtml.indexOf(">いま目立つ相関");
+    const idxEvents = summaryHtml.indexOf(">次に来るイベント");
+    expect(idxToday).toBeGreaterThan(-1);
+    expect(idxDecision).toBeGreaterThan(idxToday);
+    expect(idxCorr).toBeGreaterThan(idxDecision);
+    expect(idxEvents).toBeGreaterThan(idxCorr);
+
+    // Today spotlight matches stubbed JMA Nagoya forecast and buildTodayBoard
+    expect(summaryHtml).toContain("名古屋は晴れ、最高15℃（降水10%）");
+    const board = buildTodayBoard(new Date("2026-12-05T10:00:00+09:00"));
+    const expectedDirection =
+      board.common.length > 0
+        ? `避けたい方位は${board.common.map((c) => `${c.label}（${c.reason}）`).join("・")}。吉方位は本命星で異なる`
+        : "全員に共通の避けたい方位はない。吉方位は本命星で異なる";
+    expect(summaryHtml).toContain(expectedDirection);
+
+    // No per-row 「詳細」 links; 5 「詳細↓」 links (2 in 今日 + 3 section-level)
     expect(summaryHtml.match(/>詳細<\/a>/g) ?? []).toHaveLength(0);
-    expect(summaryHtml.match(/>詳細↓<\/a>/g) ?? []).toHaveLength(3);
+    expect(summaryHtml.match(/>詳細↓<\/a>/g) ?? []).toHaveLength(5);
+    expect(summaryHtml).toContain('href="#weather"');
+    expect(summaryHtml).toContain('href="#calendar"');
+    expect(summaryHtml).toContain('href="#move"');
     expect(summaryHtml).toContain('href="#correlation"');
     expect(summaryHtml).toContain('href="#events"');
-    expect(summaryHtml).toContain('href="#move"');
-    // Uses short format rather than verbose correlation/event text
+    // Uses plain short format rather than verbose correlation/event text
     expect(summaryHtml).not.toContain("同じ向きに動きやすい");
     expect(summaryHtml).not.toContain("逆向きに動きやすい");
     expect(summaryHtml).not.toContain("差ははっきりしない");
+
+    const decisionSectionMatch = /次に決める時期[\s\S]*?いま目立つ相関/.exec(
+      summaryHtml,
+    );
+    expect(decisionSectionMatch).not.toBeNull();
+    const decisionLis = decisionSectionMatch![0].match(/<li\b/g) ?? [];
+    expect(decisionLis.length).toBeGreaterThan(0);
+    expect(decisionLis.length).toBeLessThanOrEqual(7);
 
     const corrSectionMatch = /いま目立つ相関[\s\S]*?次に来るイベント/.exec(
       summaryHtml,
@@ -279,22 +310,14 @@ describe("BunsekiDashboardPage", () => {
     const corrLis = corrSectionMatch![0].match(/<li\b/g) ?? [];
     expect(corrLis.length).toBeLessThanOrEqual(3);
 
-    const eventSectionMatch = /次に来るイベント[\s\S]*?次に決める時期/.exec(
-      summaryHtml,
-    );
+    const eventSectionMatch = /次に来るイベント[\s\S]*$/.exec(summaryHtml);
     expect(eventSectionMatch).not.toBeNull();
     const eventLis = eventSectionMatch![0].match(/<li\b/g) ?? [];
     expect(eventLis.length).toBeGreaterThan(0);
     expect(eventLis.length).toBeLessThanOrEqual(3);
     expect(eventSectionMatch![0]).toMatch(
-      /・(差は不明瞭|補正後も差あり|偶然の可能性|件数不足)|（件数不足）/,
+      /ドル円(は過去に(上がりやすい|下がりやすい)傾向(がある|は見られない)|に差があるように見えるが、偶然の可能性がある|の過去データは件数が足りない)/,
     );
-
-    const decisionSectionMatch = /次に決める時期[\s\S]*$/.exec(summaryHtml);
-    expect(decisionSectionMatch).not.toBeNull();
-    const decisionLis = decisionSectionMatch![0].match(/<li\b/g) ?? [];
-    expect(decisionLis.length).toBeGreaterThan(0);
-    expect(decisionLis.length).toBeLessThanOrEqual(7);
 
     // Decision category labels appear in the summary card
     for (const category of [
@@ -309,8 +332,10 @@ describe("BunsekiDashboardPage", () => {
       expect(summaryHtml).toContain(category);
     }
 
-    // (b) 12 top-level details (6 existing + 6 new decision details), all closed by default (timeline not open)
+    // (b) 14 top-level details (weather + calendar + 12 existing), all closed by default
     const topDetailsIds = [
+      "weather",
+      "calendar",
       "timeline",
       "move",
       "asset",
@@ -328,7 +353,7 @@ describe("BunsekiDashboardPage", () => {
       expect(html).toContain(`<details id="${id}"`);
     }
     const topDetailsMatches = html.match(/<details id="[^"]+"/g) ?? [];
-    expect(topDetailsMatches).toHaveLength(12);
+    expect(topDetailsMatches).toHaveLength(14);
 
     const openDetailsMatches =
       html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
@@ -340,8 +365,6 @@ describe("BunsekiDashboardPage", () => {
       "見込み",
       "でしょう",
       "目標",
-      "上がる",
-      "下がる",
       "買い時",
       "売り時",
       "おすすめ",

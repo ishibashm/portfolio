@@ -16,7 +16,127 @@ export interface CorrelationHighlight {
   readonly p: number;
   readonly rangeLabel: string;
   readonly short: string;
+  readonly stats: string;
   readonly text: string;
+}
+
+export type CorrelationStrength = "弱い" | "やや強い" | "強い";
+
+export function correlationStrength(r: number): CorrelationStrength {
+  const absR = Math.abs(r);
+  if (absR < 0.2) return "弱い";
+  if (absR < 0.6) return "やや強い";
+  return "強い";
+}
+
+interface SeriesPlainPhrase {
+  readonly rise: string;
+  readonly same: string;
+  readonly opposite: string;
+}
+
+const SERIES_PLAIN_PHRASES: Record<string, SeriesPlainPhrase> = {
+  usdjpy: {
+    rise: "ドル円が上がる",
+    same: "ドル円も上がりやすい",
+    opposite: "ドル円は下がりやすい",
+  },
+  us10y: {
+    rise: "米国の長期金利が上がる",
+    same: "米国の長期金利も上がりやすい",
+    opposite: "米国の長期金利は下がりやすい",
+  },
+  jp10y: {
+    rise: "日本の長期金利が上がる",
+    same: "日本の長期金利も上がりやすい",
+    opposite: "日本の長期金利は下がりやすい",
+  },
+  wti: {
+    rise: "原油が上がる",
+    same: "原油も上がりやすい",
+    opposite: "原油は下がりやすい",
+  },
+  "cot-vix": {
+    rise: "投機筋のVIX先物買いが増える",
+    same: "投機筋のVIX先物買いも増えやすい",
+    opposite: "投機筋のVIX先物買いが減りやすい",
+  },
+  "cot-es": {
+    rise: "投機筋の株先物買いが増える",
+    same: "投機筋の株先物買いも増えやすい",
+    opposite: "投機筋の株先物買いが減りやすい",
+  },
+  "cot-jpy": {
+    rise: "投機筋の円買いが増える",
+    same: "投機筋の円買いも増えやすい",
+    opposite: "投機筋の円買いが減りやすい",
+  },
+  cpanxw: {
+    rise: "不安のものさしが上がる",
+    same: "不安のものさしも上がりやすい",
+    opposite: "不安のものさしは下がりやすい",
+  },
+  temp: {
+    rise: "名古屋の気温が上がる",
+    same: "名古屋の気温も上がりやすい",
+    opposite: "名古屋の気温は下がりやすい",
+  },
+  precip: {
+    rise: "名古屋の雨が多い",
+    same: "名古屋の雨が多くなりやすい",
+    opposite: "名古屋の雨が少なくなりやすい",
+  },
+  "mansion-aichi": {
+    rise: "愛知のマンション価格が上がる",
+    same: "愛知のマンション価格も上がりやすい",
+    opposite: "愛知のマンション価格は下がりやすい",
+  },
+  "watcher-tokai": {
+    rise: "東海の街の景況感が良い",
+    same: "東海の街の景況感も良くなりやすい",
+    opposite: "東海の街の景況感は悪くなりやすい",
+  },
+  "cpi-car": {
+    rise: "自動車の物価が上がる",
+    same: "自動車の物価も上がりやすい",
+    opposite: "自動車の物価は下がりやすい",
+  },
+};
+
+function basisUnit(basis: CorrelationBasis): string {
+  switch (basis) {
+    case "daily":
+      return "日";
+    case "weekly":
+      return "週";
+    case "monthly":
+      return "月";
+  }
+}
+
+export function formatCorrelationPlain(params: {
+  readonly aId: string;
+  readonly aLabel: string;
+  readonly bId: string;
+  readonly bLabel: string;
+  readonly r: number;
+  readonly basis: CorrelationBasis;
+}): string {
+  const { aId, aLabel, bId, bLabel, r, basis } = params;
+  const phraseA = SERIES_PLAIN_PHRASES[aId] ?? {
+    rise: `${aLabel}が上がる`,
+    same: `${aLabel}も上がりやすい`,
+    opposite: `${aLabel}は下がりやすい`,
+  };
+  const phraseB = SERIES_PLAIN_PHRASES[bId] ?? {
+    rise: `${bLabel}が上がる`,
+    same: `${bLabel}も上がりやすい`,
+    opposite: `${bLabel}は下がりやすい`,
+  };
+  const bClause = r >= 0 ? phraseB.same : phraseB.opposite;
+  const dirLabel = r >= 0 ? "同じ向き" : "逆";
+  const strength = correlationStrength(r);
+  return `${phraseA.rise}${basisUnit(basis)}は、${bClause}（${strength}${dirLabel}）`;
 }
 
 function isExcludedPair(
@@ -71,7 +191,15 @@ export function topCorrelations(
           ? `同じ向きに動きやすい +${absR.toFixed(2)}`
           : `逆向きに動きやすい −${absR.toFixed(2)}`;
       const weak = absR < 0.2 ? "（弱い）" : "";
-      const short = `${defA.label}×${defB.label} ${sign}${absR.toFixed(2)}（n=${cell.n}）`;
+      const short = formatCorrelationPlain({
+        aId: defA.id,
+        aLabel: defA.label,
+        bId: defB.id,
+        bLabel: defB.label,
+        r: cell.r,
+        basis: cell.basis,
+      });
+      const stats = `${sign}${absR.toFixed(2)}・n=${cell.n}`;
       const text = `${defA.label}と${defB.label}：${dir}（n=${cell.n}・${rangeLabel}）${weak}`;
 
       candidates.push({
@@ -82,6 +210,7 @@ export function topCorrelations(
         p: cell.p,
         rangeLabel,
         short,
+        stats,
         text,
       });
     }
@@ -166,17 +295,19 @@ function eventDayFlag(day: CalendarEventDay, id: EventId): boolean {
   }
 }
 
-function shortVerdict(verdict: HighlightVerdict): string {
-  switch (verdict) {
-    case "差ははっきりしない":
-      return "差は不明瞭";
-    case "補正後も差あり":
-      return "補正後も差あり";
-    case "補正前のみ差あり（偶然の可能性）":
-      return "偶然の可能性";
-    case "件数不足":
-      return "件数不足";
+function plainEventVerdict(past: UpcomingEventPast): string {
+  if (past.verdict === "件数不足" || past.n < 5) {
+    return "ドル円の過去データは件数が足りない";
   }
+  if (past.verdict === "補正後も差あり") {
+    return (past.upRatio ?? 0.5) >= 0.5
+      ? "ドル円は過去に上がりやすい傾向がある"
+      : "ドル円は過去に下がりやすい傾向がある";
+  }
+  if (past.verdict === "補正前のみ差あり（偶然の可能性）") {
+    return "ドル円に差があるように見えるが、偶然の可能性がある";
+  }
+  return "ドル円は過去に上がりやすい傾向は見られない";
 }
 
 export function classifyVerdict(
@@ -271,13 +402,13 @@ export function upcomingEvents(params: {
     const pastText = hasEnoughPast
       ? `過去5年のドル円 上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%（n=${past.n}）${past.verdict}`
       : `過去5年のドル円（n=${past.n}）${past.verdict}`;
-    const shortPastText = hasEnoughPast
-      ? `上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%・n=${past.n}・${shortVerdict(past.verdict)}`
-      : `n=${past.n}（件数不足）`;
 
     const whenText = span.ongoing
       ? `いま〜${formatMonthDay(span.end)}（残り${daysLeft}日）`
       : `${formatMonthDay(span.start)}（あと${daysUntil}日）`;
+    const shortWhen = span.ongoing
+      ? `いま〜${formatMonthDay(span.end)}`
+      : `${formatMonthDay(span.start)}・あと${daysUntil}日`;
 
     items.push({
       eventId,
@@ -288,7 +419,7 @@ export function upcomingEvents(params: {
       daysUntil,
       daysLeft,
       past,
-      short: `${whenText}${label}｜${shortPastText}`,
+      short: `${label}（${shortWhen}）：${plainEventVerdict(past)}`,
       text: `${whenText}${label}｜${pastText}`,
     });
   }

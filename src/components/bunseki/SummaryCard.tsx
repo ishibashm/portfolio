@@ -12,10 +12,12 @@ import {
   type RangeKey,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
+import type { TodaySpotlight } from "@/lib/bunseki/todaySpotlight";
 
 interface SummaryCardProps {
   range: RangeKey;
   selected: readonly TimelineSeriesId[];
+  today: TodaySpotlight;
   correlations: readonly CorrelationHighlight[];
   allSeriesFailed: boolean;
   upcoming: readonly UpcomingEventHighlight[];
@@ -50,6 +52,7 @@ function decisionRowTone(line: DecisionLine): string {
 export function SummaryCard({
   range,
   selected,
+  today,
   correlations,
   allSeriesFailed,
   upcoming,
@@ -99,73 +102,42 @@ export function SummaryCard({
         暦・方位・占星術は占い上の目安／市場・統計は投資助言ではありません／相関は因果ではありません
       </p>
 
-      {/* ② いま目立つ相関 */}
+      {/* ② 今日 */}
       <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-xs font-bold text-accent">
-            いま目立つ相関（{rangeLabel}）
-          </h2>
-          <a
-            href="#correlation"
-            className="shrink-0 text-xs font-medium text-accent hover:underline"
+        <h2 className="text-xs font-bold text-accent">今日</h2>
+        <ul className="space-y-0.5 sm:space-y-1">
+          <li
+            className={`grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.weatherFailed ? "text-ink-muted" : "text-ink"}`}
           >
-            詳細↓
-          </a>
-        </div>
-        {allSeriesFailed ? (
-          <p className="text-[13px] leading-snug text-ink-muted">
-            取得できませんでした
-          </p>
-        ) : visibleCorrelations.length === 0 ? (
-          <p className="text-[13px] leading-snug text-ink-muted">
-            目立つ相関はありません
-          </p>
-        ) : (
-          <ul className="space-y-0.5 sm:space-y-1">
-            {visibleCorrelations.map((item) => (
-              <li
-                key={`${item.a}-${item.b}`}
-                className="text-[13px] leading-snug"
-              >
-                {item.short}
-              </li>
-            ))}
-          </ul>
-        )}
+            <span className="text-xs font-semibold text-accent">天気</span>
+            <span className="text-[13px] leading-snug">
+              {today.weatherText}
+            </span>
+            <a
+              href="#weather"
+              className="shrink-0 text-xs font-medium text-accent hover:underline"
+            >
+              詳細↓
+            </a>
+          </li>
+          <li
+            className={`grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.directionFailed ? "text-ink-muted" : "text-ink"}`}
+          >
+            <span className="text-xs font-semibold text-accent">方位</span>
+            <span className="text-[13px] leading-snug">
+              {today.directionText}
+            </span>
+            <a
+              href="#calendar"
+              className="shrink-0 text-xs font-medium text-accent hover:underline"
+            >
+              詳細↓
+            </a>
+          </li>
+        </ul>
       </div>
 
-      {/* ③ 次に来るイベント */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-xs font-bold text-accent">
-            次に来るイベント（ドル円の過去5年）
-          </h2>
-          <a
-            href="#events"
-            className="shrink-0 text-xs font-medium text-accent hover:underline"
-          >
-            詳細↓
-          </a>
-        </div>
-        {visibleUpcoming.length === 0 ? (
-          <p className="text-[13px] leading-snug text-ink-muted">
-            該当するイベントはありません
-          </p>
-        ) : (
-          <ul className="space-y-0.5 sm:space-y-1">
-            {visibleUpcoming.map((ev) => (
-              <li
-                key={`${ev.eventId}-${ev.start}`}
-                className={`text-[13px] leading-snug ${upcomingRowTone(ev.past.verdict)}`}
-              >
-                {ev.short}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* ④ 次に決める時期 */}
+      {/* ③ 次に決める時期 */}
       <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-bold text-accent">次に決める時期</h2>
@@ -196,6 +168,73 @@ export function SummaryCard({
             {decision.failed.map((f) => f.label).join("・")}
             ：取得できませんでした
           </p>
+        )}
+      </div>
+
+      {/* ④ いま目立つ相関 */}
+      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-bold text-accent">
+            いま目立つ相関（{rangeLabel}）
+          </h2>
+          <a
+            href="#correlation"
+            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          >
+            詳細↓
+          </a>
+        </div>
+        {allSeriesFailed ? (
+          <p className="text-[13px] leading-snug text-ink-muted">
+            取得できませんでした
+          </p>
+        ) : visibleCorrelations.length === 0 ? (
+          <p className="text-[13px] leading-snug text-ink-muted">
+            目立つ相関はありません
+          </p>
+        ) : (
+          <ul className="space-y-0.5 sm:space-y-1">
+            {visibleCorrelations.map((item) => (
+              <li
+                key={`${item.a}-${item.b}`}
+                className="text-[13px] leading-snug"
+              >
+                <span>{item.short}</span>{" "}
+                <span className="text-xs text-ink-muted">{item.stats}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* ⑤ 次に来るイベント */}
+      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-bold text-accent">
+            次に来るイベント（ドル円の過去5年）
+          </h2>
+          <a
+            href="#events"
+            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          >
+            詳細↓
+          </a>
+        </div>
+        {visibleUpcoming.length === 0 ? (
+          <p className="text-[13px] leading-snug text-ink-muted">
+            該当するイベントはありません
+          </p>
+        ) : (
+          <ul className="space-y-0.5 sm:space-y-1">
+            {visibleUpcoming.map((ev) => (
+              <li
+                key={`${ev.eventId}-${ev.start}`}
+                className={`text-[13px] leading-snug ${upcomingRowTone(ev.past.verdict)}`}
+              >
+                {ev.short}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </section>

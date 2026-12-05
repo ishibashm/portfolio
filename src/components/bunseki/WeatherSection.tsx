@@ -63,11 +63,7 @@ export function WeatherSection({ weather }: WeatherSectionProps) {
   );
 
   return (
-    <section
-      id="weather"
-      aria-labelledby="weather-heading"
-      className="space-y-4"
-    >
+    <section aria-labelledby="weather-heading" className="space-y-4">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="weather-heading" className="text-xl font-bold">

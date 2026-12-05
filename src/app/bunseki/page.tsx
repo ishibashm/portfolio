@@ -58,6 +58,7 @@ import {
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
 import { buildTodayCalendarSummary } from "@/lib/bunseki/todayCalendar";
+import { buildTodaySpotlight } from "@/lib/bunseki/todaySpotlight";
 import {
   fetchNagoyaDailyWeather,
   WEATHER_HISTORY_SOURCE,
@@ -380,6 +381,24 @@ export default async function BunsekiDashboardPage({
   const tom = usdJpyHistRes.ok ? turnOfMonthStats(usdJpyHistRes.data) : null;
   const historyFailed = !usdJpyHistRes.ok;
 
+  const latestObservedWeather = (() => {
+    if (!weatherHistRes.ok || weatherDays.length === 0) return null;
+    const valid = weatherDays.filter(
+      (d) => d.date <= today && (d.tempMean !== null || d.precip !== null),
+    );
+    if (valid.length === 0) return null;
+    valid.sort((a, b) => a.date.localeCompare(b.date));
+    const last = valid[valid.length - 1];
+    return { date: last.date, tempMean: last.tempMean, precip: last.precip };
+  })();
+
+  const todaySpotlight = buildTodaySpotlight({
+    todayJst: today,
+    calendar: calendarSummary,
+    weather,
+    observed: latestObservedWeather,
+  });
+
   const macroTiles = snapshot.tiles.filter((t) => MACRO_IDS.has(t.info.id));
   const cotTiles = snapshot.tiles.filter((t) => COT_IDS.has(t.info.id));
 
@@ -389,11 +408,32 @@ export default async function BunsekiDashboardPage({
         <SummaryCard
           range={range}
           selected={selected}
+          today={todaySpotlight}
           correlations={corrHighlights}
           allSeriesFailed={allSeriesFailed}
           upcoming={upcoming}
           decision={decision}
         />
+
+        {/* 詳細1：今日の天気（気象庁）— 既定でたたむ */}
+        <details id="weather" className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
+            今日の天気（気象庁）
+          </summary>
+          <div className="mt-4">
+            <WeatherSection weather={weather} />
+          </div>
+        </details>
+
+        {/* 詳細2：今日の暦と方位 — 既定でたたむ */}
+        <details id="calendar" className="wg-card p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold hover:text-accent sm:text-base">
+            今日の暦と方位（占い上の目安）
+          </summary>
+          <div className="mt-4">
+            <CalendarSection summary={calendarSummary} />
+          </div>
+        </details>
 
         {/* 詳細1：重ねて見る（グラフ）— 既定でたたむ */}
         <details id="timeline" className="wg-card p-4 sm:p-5">
@@ -482,10 +522,6 @@ export default async function BunsekiDashboardPage({
               snapshot={snapshot}
               wti={wtiHistRes}
             />
-
-            <CalendarSection summary={calendarSummary} />
-
-            <WeatherSection weather={weather} />
 
             <section
               id="market"

@@ -7,6 +7,8 @@ import type {
 } from "@/lib/bunseki/eventComparison";
 import {
   classifyVerdict,
+  correlationStrength,
+  formatCorrelationPlain,
   topCorrelations,
   upcomingEvents,
 } from "@/lib/bunseki/highlights";
@@ -78,13 +80,47 @@ describe("highlights", () => {
     expect(top[0].text).toBe(
       "ドル円と米10年債：同じ向きに動きやすい +0.34（n=242・1年）",
     );
-    expect(top[0].short).toBe("ドル円×米10年債 +0.34（n=242）");
+    expect(top[0].short).toBe(
+      "ドル円が上がる日は、米国の長期金利も上がりやすい（やや強い同じ向き）",
+    );
+    expect(top[0].stats).toBe("+0.34・n=242");
     expect(top[1].a).toBe("usdjpy");
     expect(top[1].b).toBe("temp");
     expect(top[1].text).toBe(
       "ドル円と名古屋の平均気温：逆向きに動きやすい −0.15（n=240・1年）（弱い）",
     );
-    expect(top[1].short).toBe("ドル円×名古屋の平均気温 −0.15（n=240）");
+    expect(top[1].short).toBe(
+      "ドル円が上がる日は、名古屋の気温は下がりやすい（弱い逆）",
+    );
+    expect(top[1].stats).toBe("−0.15・n=240");
+  });
+
+  it("formats correlationStrength and formatCorrelationPlain for known and unknown ids", () => {
+    expect(correlationStrength(0.19)).toBe("弱い");
+    expect(correlationStrength(-0.53)).toBe("やや強い");
+    expect(correlationStrength(0.6)).toBe("強い");
+
+    expect(
+      formatCorrelationPlain({
+        aId: "usdjpy",
+        aLabel: "ドル円",
+        bId: "cot-jpy",
+        bLabel: "日本円先物 COT",
+        r: -0.53,
+        basis: "weekly",
+      }),
+    ).toBe("ドル円が上がる週は、投機筋の円買いが減りやすい（やや強い逆）");
+
+    expect(
+      formatCorrelationPlain({
+        aId: "unknown-a",
+        aLabel: "指標A",
+        bId: "unknown-b",
+        bLabel: "指標B",
+        r: 0.72,
+        basis: "monthly",
+      }),
+    ).toBe("指標Aが上がる月は、指標Bも上がりやすい（強い同じ向き）");
   });
 
   it("classifies all 4 verdicts correctly", () => {
@@ -133,15 +169,15 @@ describe("highlights", () => {
     expect(rally?.daysUntil).toBe(0);
     expect(rally?.text).toContain("いま〜");
     expect(rally?.text).toContain("残り");
-    expect(rally?.short).toContain("いま〜");
-    expect(rally?.short).toContain("残り");
-    expect(rally?.short).toContain("｜上昇52%・平均+0.08%・n=24・差は不明瞭");
+    expect(rally?.short).toMatch(
+      /^年末ラリー期間（いま〜\d+\/\d+）：ドル円は過去に上がりやすい傾向は見られない$/,
+    );
     expect(rally?.short).not.toContain("差ははっきりしない");
 
     const futureItem = items.find((it) => !it.ongoing);
     expect(futureItem).toBeDefined();
     expect(futureItem?.short).toMatch(
-      /^\d+\/\d+（あと\d+日）.+｜上昇52%・平均\+0\.08%・n=24・差は不明瞭$/,
+      /^.+（\d+\/\d+・あと\d+日）：ドル円は過去に上がりやすい傾向は見られない$/,
     );
 
     const forbidden = ["予測", "上がるでしょう", "下がるでしょう", "目標"];
@@ -178,30 +214,34 @@ describe("highlights", () => {
 
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
-      expect(item.short).toContain("｜n=3（件数不足）");
+      expect(item.short).toContain("：ドル円の過去データは件数が足りない");
     }
   });
 
-  it("appends short verdict labels to upcomingEvents short for all 4 verdicts", () => {
+  it("formats upcomingEvents short in plain Japanese for all verdicts", () => {
     const cases: {
       comp: FlagComparison;
       expectedShort: string;
     }[] = [
       {
         comp: makeComp(41, 0.03, 0.56, 0.4, 0.5),
-        expectedShort: "｜上昇56%・平均+0.03%・n=41・差は不明瞭",
+        expectedShort: "：ドル円は過去に上がりやすい傾向は見られない",
       },
       {
         comp: makeComp(20, 0.2, 0.7, 0.001, 0.002),
-        expectedShort: "｜上昇70%・平均+0.20%・n=20・補正後も差あり",
+        expectedShort: "：ドル円は過去に上がりやすい傾向がある",
+      },
+      {
+        comp: makeComp(20, -0.2, 0.3, 0.001, 0.002),
+        expectedShort: "：ドル円は過去に下がりやすい傾向がある",
       },
       {
         comp: makeComp(20, 0.1, 0.6, 0.02, 0.03),
-        expectedShort: "｜上昇60%・平均+0.10%・n=20・偶然の可能性",
+        expectedShort: "：ドル円に差があるように見えるが、偶然の可能性がある",
       },
       {
         comp: makeComp(20, 0.05, 0.5, null, null),
-        expectedShort: "｜上昇50%・平均+0.05%・n=20・件数不足",
+        expectedShort: "：ドル円の過去データは件数が足りない",
       },
     ];
 
