@@ -1,3 +1,12 @@
+import {
+  FAN_EVAL_HORIZON_DAYS,
+  memoizedChangePoints,
+  memoizedFanEvaluation,
+  type ChangePointDirection,
+  type FanComparisonResult,
+  type FanCoverageResult,
+  type FanMethod,
+} from "../advanced";
 import { diffDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
 import type { Obs } from "../marketTypes";
@@ -78,10 +87,44 @@ export interface ChartReadingSeries {
   readonly backtest: readonly ChartReadingBacktestRow[];
 }
 
+export interface ChartReadingChangePointItem {
+  readonly date: string;
+  readonly direction: ChangePointDirection;
+  readonly meanBefore: number;
+  readonly meanAfter: number;
+  readonly directionText: string;
+}
+
+export interface ChartReadingChangePointGroup {
+  readonly id: ReadingSeriesId;
+  readonly label: string;
+  readonly available: boolean;
+  readonly points: readonly ChartReadingChangePointItem[];
+}
+
+export interface ChartReadingFanComparison {
+  readonly id: "usdjpy" | "us10y" | "jp10y";
+  readonly label: string;
+  readonly available: boolean;
+  readonly evalHorizonDays: number;
+  readonly quantileCov: FanCoverageResult | null;
+  readonly garchCov: FanCoverageResult | null;
+  readonly winner: FanMethod | null;
+  readonly winnerLabel: string;
+  readonly quantileText: string;
+  readonly garchText: string;
+  readonly quantileWidthText: string;
+  readonly garchWidthText: string;
+  readonly comparison: FanComparisonResult | null;
+  readonly ratioText: string;
+}
+
 export interface ChartReadingData {
   readonly selectedTf: Tf;
   readonly selectedTfLabel: string;
   readonly series: readonly ChartReadingSeries[];
+  readonly changePoints: readonly ChartReadingChangePointGroup[];
+  readonly fanComparisons: readonly ChartReadingFanComparison[];
 }
 
 export interface BuildChartReadingInput {
@@ -89,6 +132,7 @@ export interface BuildChartReadingInput {
   readonly tf: Tf;
   readonly city: string;
   readonly watcherRegionLabel: string;
+  readonly watcherRegionKey?: string;
   readonly usdjpy?: readonly Obs[];
   readonly us10y?: readonly Obs[];
   readonly jp10y?: readonly Obs[];
@@ -153,6 +197,7 @@ function currentBarLabel(tf: Tf): string {
 
 interface SeriesSpec {
   readonly id: ReadingSeriesId;
+  readonly memoId: string;
   readonly label: string;
   readonly frequency: "daily" | "weekly" | "monthly";
   readonly frequencyLabel: "日次" | "週次" | "月次";
@@ -160,6 +205,7 @@ interface SeriesSpec {
   readonly aggregateMode: "close" | "mean";
   readonly rawPoints: readonly DatePoint[];
   readonly formatLevel: (v: number) => string;
+  readonly formatWidth: (v: number) => string;
   readonly formatDelta: (v: number) => string;
 }
 
@@ -380,6 +426,115 @@ function buildOneSeries(
   };
 }
 
+function formatCoveragePct(cov: FanCoverageResult | null): string {
+  if (!cov) return "例が少ない";
+  const p50 = Math.round(cov.coverage50 * 100);
+  const p90 = Math.round(cov.coverage90 * 100);
+  return `50%帯 ${p50}% ／ 90%帯 ${p90}%（n=${cov.n}）`;
+}
+
+function formatCoverageWidth(
+  cov: FanCoverageResult | null,
+  formatWidth: (v: number) => string,
+): string {
+  if (!cov) return "—";
+  return `50%帯 ${formatWidth(cov.avgWidth50)} ／ 90%帯 ${formatWidth(cov.avgWidth90)}`;
+}
+
+function fanMethodLabel(method: FanMethod | null): string {
+  if (method === "garch") return "GARCH(1,1)";
+  if (method === "quantile") return "経験分位";
+  return "例が少ない";
+}
+
+function buildChangePointGroup(
+  spec: SeriesSpec,
+  todayJst: string,
+): ChartReadingChangePointGroup {
+  if (spec.rawPoints.length === 0) {
+    return {
+      id: spec.id,
+      label: spec.label,
+      available: false,
+      points: [],
+    };
+  }
+  const cps = memoizedChangePoints({
+    id: spec.memoId,
+    points: spec.rawPoints,
+    frequency: spec.frequency,
+    todayJst,
+  });
+  return {
+    id: spec.id,
+    label: spec.label,
+    available: true,
+    points: cps.map((cp) => ({
+      date: cp.date,
+      direction: cp.direction,
+      meanBefore: cp.meanBefore,
+      meanAfter: cp.meanAfter,
+      directionText: `${cp.direction}向き（${spec.formatLevel(cp.meanBefore)} → ${spec.formatLevel(cp.meanAfter)}）`,
+    })),
+  };
+}
+
+function buildFanComparisonItem(
+  spec: SeriesSpec & { readonly id: "usdjpy" | "us10y" | "jp10y" },
+  todayJst: string,
+): ChartReadingFanComparison {
+  if (spec.rawPoints.length === 0) {
+    return {
+      id: spec.id,
+      label: spec.label,
+      available: false,
+      evalHorizonDays: FAN_EVAL_HORIZON_DAYS,
+      quantileCov: null,
+      garchCov: null,
+      winner: null,
+      winnerLabel: "取得できませんでした",
+      quantileText: "取得できませんでした",
+      garchText: "取得できませんでした",
+      quantileWidthText: "—",
+      garchWidthText: "—",
+      comparison: null,
+      ratioText: "取得できませんでした",
+    };
+  }
+
+  const evalRes = memoizedFanEvaluation({
+    id: spec.id,
+    points: spec.rawPoints,
+    kind: spec.kind,
+    todayJst,
+  });
+
+  const winner = evalRes.picked ? evalRes.picked.winner : null;
+  const ratioText = evalRes.comparison
+    ? `${evalRes.comparison.ratio.toFixed(2)}倍（${evalRes.comparison.state === "larger" ? "いまは普段より揺れが大きい" : evalRes.comparison.state === "smaller" ? "いまは普段より揺れが小さい" : "普段並み"}）`
+    : "例が少ない";
+
+  return {
+    id: spec.id,
+    label: spec.label,
+    available: true,
+    evalHorizonDays: evalRes.evalHorizonDays,
+    quantileCov: evalRes.quantileCov,
+    garchCov: evalRes.garchCov,
+    winner,
+    winnerLabel: fanMethodLabel(winner),
+    quantileText: formatCoveragePct(evalRes.quantileCov),
+    garchText: formatCoveragePct(evalRes.garchCov),
+    quantileWidthText: formatCoverageWidth(
+      evalRes.quantileCov,
+      spec.formatWidth,
+    ),
+    garchWidthText: formatCoverageWidth(evalRes.garchCov, spec.formatWidth),
+    comparison: evalRes.comparison,
+    ratioText,
+  };
+}
+
 /**
  * 取得済みの過去データを再利用して `<details id="chart-reading">` 向けの中立データを組み立てる。
  * 新規データ取得なし・副作用なし。
@@ -387,7 +542,7 @@ function buildOneSeries(
 export function buildChartReadingData(
   input: BuildChartReadingInput,
 ): ChartReadingData {
-  const { todayJst, tf, city, watcherRegionLabel } = input;
+  const { todayJst, tf, city, watcherRegionLabel, watcherRegionKey } = input;
 
   const tempAll = (input.weatherDays ?? [])
     .filter(
@@ -403,6 +558,7 @@ export function buildChartReadingData(
   const specs: readonly SeriesSpec[] = [
     {
       id: "usdjpy",
+      memoId: "usdjpy",
       label: "ドル円",
       frequency: "daily",
       frequencyLabel: "日次",
@@ -410,10 +566,12 @@ export function buildChartReadingData(
       aggregateMode: "close",
       rawPoints: cleanSortedUpTo(input.usdjpy, todayJst),
       formatLevel: (v) => `${v.toFixed(1)}円`,
+      formatWidth: (v) => `${v.toFixed(1)}円`,
       formatDelta: (v) => formatSigned(v * 100, 1, "%"),
     },
     {
       id: "us10y",
+      memoId: "us10y",
       label: "米10年",
       frequency: "daily",
       frequencyLabel: "日次",
@@ -421,10 +579,12 @@ export function buildChartReadingData(
       aggregateMode: "close",
       rawPoints: cleanSortedUpTo(input.us10y, todayJst),
       formatLevel: (v) => `${v.toFixed(2)}%`,
+      formatWidth: (v) => `${v.toFixed(2)}pt`,
       formatDelta: (v) => formatSigned(v, 2, "pt"),
     },
     {
       id: "jp10y",
+      memoId: "jp10y",
       label: "日10年",
       frequency: "daily",
       frequencyLabel: "日次",
@@ -432,10 +592,12 @@ export function buildChartReadingData(
       aggregateMode: "close",
       rawPoints: cleanSortedUpTo(input.jp10y, todayJst),
       formatLevel: (v) => `${v.toFixed(2)}%`,
+      formatWidth: (v) => `${v.toFixed(2)}pt`,
       formatDelta: (v) => formatSigned(v, 2, "pt"),
     },
     {
       id: "cot-jpy",
+      memoId: "cot-jpy",
       label: "CFTC円",
       frequency: "weekly",
       frequencyLabel: "週次",
@@ -443,10 +605,12 @@ export function buildChartReadingData(
       aggregateMode: "close",
       rawPoints: cleanSortedUpTo(input.cotJpy, todayJst),
       formatLevel: (v) => formatSigned(v, 1, "%"),
+      formatWidth: (v) => `${v.toFixed(1)}pt`,
       formatDelta: (v) => formatSigned(v, 1, "pt"),
     },
     {
       id: "weather",
+      memoId: `weather-${city}`,
       label: `${city}の気温`,
       frequency: "daily",
       frequencyLabel: "日次",
@@ -454,10 +618,12 @@ export function buildChartReadingData(
       aggregateMode: "mean",
       rawPoints: tempContiguous,
       formatLevel: (v) => `${v.toFixed(1)}℃`,
+      formatWidth: (v) => `${v.toFixed(1)}℃`,
       formatDelta: (v) => formatSigned(v, 1, "℃"),
     },
     {
       id: "watcher",
+      memoId: `watcher-${watcherRegionKey ?? watcherRegionLabel}`,
       label: `景況感（${watcherRegionLabel}）`,
       frequency: "monthly",
       frequencyLabel: "月次",
@@ -465,13 +631,23 @@ export function buildChartReadingData(
       aggregateMode: "close",
       rawPoints: cleanSortedUpTo(input.watcherPoints, todayJst),
       formatLevel: (v) => `DI ${v.toFixed(1)}`,
+      formatWidth: (v) => `${v.toFixed(1)}pt`,
       formatDelta: (v) => formatSigned(v, 1, ""),
     },
   ];
+
+  const fanTargetSpecs = specs.filter(
+    (s): s is SeriesSpec & { readonly id: "usdjpy" | "us10y" | "jp10y" } =>
+      s.id === "usdjpy" || s.id === "us10y" || s.id === "jp10y",
+  );
 
   return {
     selectedTf: tf,
     selectedTfLabel: TF_LABEL[tf],
     series: specs.map((spec) => buildOneSeries(spec, tf, todayJst)),
+    changePoints: specs.map((spec) => buildChangePointGroup(spec, todayJst)),
+    fanComparisons: fanTargetSpecs.map((spec) =>
+      buildFanComparisonItem(spec, todayJst),
+    ),
   };
 }

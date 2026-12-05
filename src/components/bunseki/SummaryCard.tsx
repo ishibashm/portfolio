@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HeroTimeline } from "@/components/bunseki/HeroTimeline";
 import { HourlyBand } from "@/components/bunseki/HourlyBand";
+import { ThermometerGauge } from "@/components/bunseki/ThermometerGauge";
 import { TF_LABEL, TF_ORDER, type Tf } from "@/lib/bunseki/chart";
 import type {
   BuildDecisionLinesResult,
@@ -12,6 +13,7 @@ import type {
   TodayHourlyData,
 } from "@/lib/bunseki/hourly";
 import type { ResolvedRegion } from "@/lib/bunseki/region";
+import type { ThermometerResult } from "@/lib/bunseki/thermo";
 import {
   RANGES,
   type RangeKey,
@@ -23,9 +25,12 @@ import { PREFECTURES } from "@/lib/todayWeather/prefectures";
 interface SummaryCardProps {
   range: RangeKey;
   tf?: Tf;
+  stl?: boolean;
   selected: readonly TimelineSeriesId[];
   region: ResolvedRegion;
   hero: BuildHeroRowsResult;
+  thermometer?: ThermometerResult | null;
+  thermometerFailed?: boolean;
   weatherSky?: string | null;
   hourly?: TodayHourlyData | null;
   hourlyJikiban?: BuildHourSlotsResult | null;
@@ -40,10 +45,12 @@ function rangeHref(
   selected: readonly TimelineSeriesId[],
   queryPref?: number,
   tf?: Tf,
+  stl?: boolean,
 ): string {
   const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
   const tfPart = tf && tf !== "d" ? `&tf=${tf}` : "";
-  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}${tfPart}`;
+  const stlPart = stl ? "&stl=1" : "";
+  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}${tfPart}${stlPart}`;
 }
 
 function tfHref(
@@ -51,9 +58,21 @@ function tfHref(
   selected: readonly TimelineSeriesId[],
   tf: Tf,
   queryPref?: number,
+  stl?: boolean,
 ): string {
   const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
-  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}&tf=${tf}`;
+  const stlPart = stl ? "&stl=1" : "";
+  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}&tf=${tf}${stlPart}`;
+}
+
+function stlToggleHref(
+  range: RangeKey,
+  selected: readonly TimelineSeriesId[],
+  nextStl: boolean,
+  queryPref?: number,
+  tf?: Tf,
+): string {
+  return rangeHref(range, selected, queryPref, tf, nextStl);
 }
 
 function regionHeadingText(region: ResolvedRegion): string {
@@ -82,9 +101,12 @@ function sanitizeDecisionShort(line: DecisionLine): string {
 export function SummaryCard({
   range,
   tf = "d",
+  stl = false,
   selected,
   region,
   hero,
+  thermometer = null,
+  thermometerFailed = false,
   weatherSky,
   hourly = null,
   hourlyJikiban = null,
@@ -93,6 +115,7 @@ export function SummaryCard({
 }: SummaryCardProps) {
   const queryPref = region.source === "query" ? region.prefCode : undefined;
   const visibleDecisions = decision.lines.slice(0, 5);
+  const nextStlHref = stlToggleHref(range, selected, !stl, queryPref, tf);
 
   return (
     <section
@@ -100,14 +123,20 @@ export function SummaryCard({
       aria-labelledby="summary-heading"
       className="wg-card min-w-0 space-y-1.5 overflow-x-hidden p-2.5 sm:space-y-1.5 sm:px-3.5 sm:py-2.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
         <h1
           id="summary-heading"
-          className="text-base font-bold tracking-tight sm:text-lg"
+          className="order-1 text-base font-bold tracking-tight sm:text-lg"
         >
           いまの要点
         </h1>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <div className="order-2 w-full min-w-0 md:order-3 md:w-auto">
+          <ThermometerGauge
+            thermometer={thermometer}
+            failed={thermometerFailed}
+          />
+        </div>
+        <div className="order-3 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 md:order-2">
           <div
             role="group"
             aria-label="表示期間"
@@ -118,7 +147,7 @@ export function SummaryCard({
               return (
                 <Link
                   key={key}
-                  href={rangeHref(key, selected, queryPref, tf)}
+                  href={rangeHref(key, selected, queryPref, tf, stl)}
                   aria-current={active ? "page" : undefined}
                   className={
                     active
@@ -149,7 +178,7 @@ export function SummaryCard({
                     </span>
                   )}
                   <Link
-                    href={tfHref(range, selected, key, queryPref)}
+                    href={tfHref(range, selected, key, queryPref, stl)}
                     aria-current={active ? "true" : undefined}
                     data-tf-option={key}
                     className={
@@ -172,6 +201,8 @@ export function SummaryCard({
         axis={hero.axis}
         rows={hero.rows}
         weatherSky={weatherSky}
+        stlEnabled={stl}
+        stlToggleHref={nextStlHref}
         afterRows={
           <div className="mt-0.5 min-w-0 border-t border-theme-border/45 pt-0.5">
             <HourlyBand
@@ -297,6 +328,7 @@ export function SummaryCard({
             <input type="hidden" name="range" value={range} />
             <input type="hidden" name="s" value={selected.join(",")} />
             {tf !== "d" && <input type="hidden" name="tf" value={tf} />}
+            {stl && <input type="hidden" name="stl" value="1" />}
             <button
               type="submit"
               className="rounded border border-accent bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent/20"

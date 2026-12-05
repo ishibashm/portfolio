@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { diffDays } from "@/lib/bunseki/anomalyRules";
 import type { Ohlc } from "@/lib/bunseki/chart";
@@ -5,11 +6,13 @@ import type { DatePoint } from "@/lib/bunseki/correlation";
 import {
   axisTicks,
   HERO_TODAY_FRAC,
+  MAX_HERO_CHANGEPOINTS_PER_ROW,
   rangeAutoExpandNote,
   type ClimatologyPoint,
   type FanBand,
   type HeroAxis,
   type HeroBollingerPoint,
+  type HeroChangePoint,
   type HeroEventOverlay,
   type HeroFlag,
   type HeroIndicatorOverlay,
@@ -65,6 +68,8 @@ export const CANDLE_CLOSE_CAPTION =
   "ローソク足は終値から作成（実際の始値・高値・安値ではありません）";
 export const INDICATOR_LEGEND_CAPTION =
   "細線＝移動平均（短・長）／薄い帯＝ボリンジャー（20本±2σ）／点線＝過去によく止まった水準";
+export const CHANGEPOINT_LEGEND_CAPTION =
+  "縦の短い印＝流れが変わった時期（過去の動きの目安）";
 const BB_FILL_OPACITY = 0.12;
 const MA_STROKE_OPACITY = 0.7;
 const KEY_LEVEL_OPACITY = 0.45;
@@ -286,6 +291,7 @@ function computeYBounds(
     for (const p of row.points ?? []) pushObs(p.value);
   }
   for (const p of row.futurePoints ?? []) pushObs(p.value);
+  for (const p of row.stlTrend ?? []) pushObs(p.value);
   if (row.indicators) {
     for (const b of row.indicators.bollinger) {
       pushObs(b.upper);
@@ -808,6 +814,52 @@ function buildRateSubWords(sub: HeroSubSeries): string | undefined {
   return sub.today.word;
 }
 
+function ChangePointTicksSvg({
+  changePoints,
+  axis,
+  tickHeight,
+  rowId,
+}: {
+  changePoints: readonly HeroChangePoint[] | undefined;
+  axis: HeroAxis;
+  tickHeight: number;
+  rowId: string;
+}) {
+  if (!changePoints || changePoints.length === 0) return null;
+  const visible = changePoints
+    .filter((cp) => cp.date >= axis.from && cp.date <= axis.today)
+    .slice(0, MAX_HERO_CHANGEPOINTS_PER_ROW);
+  if (visible.length === 0) return null;
+
+  return (
+    <>
+      {visible.map((cp, idx) => {
+        const x = (axis.dateToFrac(cp.date) * SVG_WIDTH).toFixed(1);
+        return (
+          <line
+            key={`cp-${rowId}-${cp.seriesId ?? "main"}-${cp.date}-${idx}`}
+            data-hero-changepoint="true"
+            data-date={cp.date}
+            data-direction={cp.direction}
+            data-hero-series={cp.seriesId}
+            x1={x}
+            y1="0"
+            x2={x}
+            y2={String(tickHeight)}
+            stroke={COLOR_GOLD_LINE}
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
+          >
+            <title>
+              {`${formatMonthDay(cp.date)} 流れが変わった時期（${cp.direction}向き）`}
+            </title>
+          </line>
+        );
+      })}
+    </>
+  );
+}
+
 function thinDots(points: readonly DatePoint[]): DatePoint[] {
   if (points.length <= MAX_WEEKLY_DOTS) return [...points];
   const step = Math.ceil(points.length / MAX_WEEKLY_DOTS);
@@ -1190,6 +1242,11 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
       ? buildEventOverlayShapes(row.eventOverlay, axis, valueToY)
       : null;
 
+  const stlTrendSvgPoints =
+    valueToY && isSpark && row.stlTrend && row.stlTrend.length >= 2
+      ? buildMonthlyPastLineCoords(row.stlTrend, axis, valueToY).linePoints
+      : null;
+
   // HTML の点（CFTC 週次・月次スパーク・天気予報点）
   let dotPoints: DatePoint[] = [];
   let dotSize = 4;
@@ -1333,7 +1390,21 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
               points={pastSvgPoints}
               fill="none"
               stroke={COLOR_NAVY_LINE}
+              strokeOpacity={stlTrendSvgPoints ? 0.42 : 1}
               strokeWidth={isSpark ? 1.4 : 1.6}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+
+          {/* 月次行の STL 傾向線（?stl=1 のときだけ重ね描き：紺の細い実線で濃さを変える） */}
+          {stlTrendSvgPoints && (
+            <polyline
+              data-hero-line="stl-trend"
+              points={stlTrendSvgPoints}
+              fill="none"
+              stroke={COLOR_NAVY}
+              strokeOpacity={0.95}
+              strokeWidth={1.7}
               vectorEffect="non-scaling-stroke"
             />
           )}
@@ -1350,6 +1421,14 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
               vectorEffect="non-scaling-stroke"
             />
           )}
+
+          {/* 流れが変わった時期の短い縦印（上端から 6〜7px、金の細線、最大3つ） */}
+          <ChangePointTicksSvg
+            changePoints={row.changePoints}
+            axis={axis}
+            tickHeight={isSpark ? 6 : 7}
+            rowId={row.id}
+          />
         </svg>
 
         {/* HTML の点（伸びて歪まないように span で置く） */}
@@ -1579,6 +1658,14 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
               />
             ) : null,
           )}
+
+          {/* 流れが変わった時期の短い縦印（上端から 7px、金の細線、最大3つ） */}
+          <ChangePointTicksSvg
+            changePoints={row.changePoints}
+            axis={axis}
+            tickHeight={7}
+            rowId={row.id}
+          />
         </svg>
 
         {!allFailed && ratesInsuffLabel && (
@@ -2032,9 +2119,13 @@ function KoyomiEventsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
 function HeroLegend({
   axis,
   rows,
+  stlEnabled = false,
+  stlToggleHref,
 }: {
   axis: HeroAxis;
   rows: readonly HeroRow[];
+  stlEnabled?: boolean;
+  stlToggleHref?: string;
 }) {
   const hasFan = rows.some(
     (r) =>
@@ -2060,6 +2151,9 @@ function HeroLegend({
       Boolean(r.indicators) ||
       Boolean(r.series && r.series.some((s) => Boolean(s.indicators))),
   );
+  const hasChangePoints = rows.some((r) =>
+    Boolean(r.changePoints && r.changePoints.length > 0),
+  );
   const pastDensity = axis.pastDays / axis.todayFrac;
   const futureDensity = axis.futureDays / (1 - axis.todayFrac);
   const showFutureZoomNote = futureDensity < pastDensity * 0.8;
@@ -2071,7 +2165,9 @@ function HeroLegend({
     !hasClimatology &&
     !hasMonthlyBand &&
     !hasIndicators &&
-    !showFutureZoomNote
+    !hasChangePoints &&
+    !showFutureZoomNote &&
+    !stlToggleHref
   ) {
     return null;
   }
@@ -2079,7 +2175,7 @@ function HeroLegend({
   return (
     <div
       data-hero-legend="true"
-      className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-t border-theme-border/40 pt-1 text-[10px] leading-tight text-ink-muted"
+      className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-theme-border/40 pt-1 text-[10px] leading-tight text-ink-muted"
     >
       {hasCandles && (
         <span className="inline-flex items-center gap-1">
@@ -2159,7 +2255,34 @@ function HeroLegend({
           {INDICATOR_LEGEND_CAPTION}
         </span>
       )}
+      {hasChangePoints && (
+        <span
+          data-hero-legend-changepoint="true"
+          className="inline-flex items-center gap-1"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block h-2.5 w-0.5 shrink-0"
+            style={{ backgroundColor: COLOR_GOLD_LINE }}
+          />
+          <span>{CHANGEPOINT_LEGEND_CAPTION}</span>
+        </span>
+      )}
       {showFutureZoomNote && <span>{FUTURE_ZOOM_NOTE}</span>}
+      {stlToggleHref && (
+        <Link
+          href={stlToggleHref}
+          data-hero-stl-toggle="true"
+          aria-pressed={stlEnabled}
+          className={
+            stlEnabled
+              ? "inline-flex items-center rounded border border-accent bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white"
+              : "inline-flex items-center rounded border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-[10px] font-medium text-accent hover:border-accent"
+          }
+        >
+          {stlEnabled ? "傾向線 切" : "傾向線 入"}
+        </Link>
+      )}
     </div>
   );
 }
@@ -2168,6 +2291,8 @@ export interface HeroTimelineProps {
   axis: HeroAxis;
   rows: readonly HeroRow[];
   weatherSky?: string | null;
+  stlEnabled?: boolean;
+  stlToggleHref?: string;
   /** 全行の直下（凡例の前）に置く追加行（今日の時間足の帯など） */
   afterRows?: ReactNode;
 }
@@ -2176,6 +2301,8 @@ export function HeroTimeline({
   axis,
   rows,
   weatherSky,
+  stlEnabled = false,
+  stlToggleHref,
   afterRows,
 }: HeroTimelineProps) {
   const orderedRows = orderHeroRows(rows);
@@ -2194,6 +2321,14 @@ export function HeroTimeline({
           const indicatorWord = isFailed
             ? undefined
             : row.today.indicatorShortWord;
+          const rowExistingWordCount =
+            (row.today.position?.word ? 1 : 0) +
+            (row.today.regime?.text ? 1 : 0) +
+            (indicatorWord ? 1 : 0);
+          const fanVolWord =
+            !isFailed && row.today.fanVolatilityWord && rowExistingWordCount < 3
+              ? row.today.fanVolatilityWord
+              : undefined;
 
           let displayValue: string;
           if (row.id === "weather" && !isFailed && weatherSky) {
@@ -2237,6 +2372,16 @@ export function HeroTimeline({
                       const subIndicatorWord = subFailed
                         ? undefined
                         : sub.today.indicatorShortWord;
+                      const subExistingWordCount =
+                        (sub.today.position?.word ? 1 : 0) +
+                        (sub.today.regime?.trend ? 1 : 0) +
+                        (subIndicatorWord ? 1 : 0);
+                      const subFanVolWord =
+                        !subFailed &&
+                        sub.today.fanVolatilityWord &&
+                        subExistingWordCount < 3
+                          ? sub.today.fanVolatilityWord
+                          : undefined;
                       const color = rateSeriesColor(sub.id);
                       const fullTitle = [
                         sub.label,
@@ -2244,6 +2389,7 @@ export function HeroTimeline({
                         sub.today.position?.word,
                         sub.today.regime?.text,
                         subIndicatorWord,
+                        subFanVolWord,
                       ]
                         .filter(Boolean)
                         .join(" ");
@@ -2266,7 +2412,7 @@ export function HeroTimeline({
                               {sub.shortLabel} {sub.today.valueText}
                             </span>
                           </span>
-                          {(subWords || subIndicatorWord) && (
+                          {(subWords || subIndicatorWord || subFanVolWord) && (
                             <span className="text-[10px] text-ink-muted">
                               {subWords}
                               {subIndicatorWord && (
@@ -2278,6 +2424,17 @@ export function HeroTimeline({
                                     className="font-medium text-accent"
                                   >
                                     {subIndicatorWord}
+                                  </span>
+                                </>
+                              )}
+                              {subFanVolWord && (
+                                <>
+                                  {subWords || subIndicatorWord ? "／" : ""}
+                                  <span
+                                    data-hero-fan-vol="true"
+                                    data-hero-series={sub.id}
+                                  >
+                                    {subFanVolWord}
                                   </span>
                                 </>
                               )}
@@ -2323,7 +2480,7 @@ export function HeroTimeline({
                     >
                       {displayValue}
                     </div>
-                    {(summaryWords || indicatorWord) && (
+                    {(summaryWords || indicatorWord || fanVolWord) && (
                       <div className="text-[10px] leading-tight text-ink-muted">
                         {summaryWords}
                         {indicatorWord && (
@@ -2335,6 +2492,12 @@ export function HeroTimeline({
                             >
                               {indicatorWord}
                             </span>
+                          </>
+                        )}
+                        {fanVolWord && (
+                          <>
+                            {summaryWords || indicatorWord ? "／" : ""}
+                            <span data-hero-fan-vol="true">{fanVolWord}</span>
                           </>
                         )}
                       </div>
@@ -2365,7 +2528,12 @@ export function HeroTimeline({
 
       {afterRows}
 
-      <HeroLegend axis={axis} rows={orderedRows} />
+      <HeroLegend
+        axis={axis}
+        rows={orderedRows}
+        stlEnabled={stlEnabled}
+        stlToggleHref={stlToggleHref}
+      />
     </div>
   );
 }

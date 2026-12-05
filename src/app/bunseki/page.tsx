@@ -9,7 +9,12 @@ import { DecisionDetailsSections } from "@/components/bunseki/DecisionDetailsSec
 import { EventComparisonTables } from "@/components/bunseki/EventComparisonTables";
 import { LicenseVerdictsSection } from "@/components/bunseki/LicenseVerdictsSection";
 import { MarketTile } from "@/components/bunseki/MarketTile";
+import {
+  StlSection,
+  type StlSectionItem,
+} from "@/components/bunseki/StlSection";
 import { SummaryCard } from "@/components/bunseki/SummaryCard";
+import { ThermometerSection } from "@/components/bunseki/ThermometerSection";
 import {
   TimelineChart,
   type TimelineSeriesData,
@@ -18,6 +23,7 @@ import { TimelineControls } from "@/components/bunseki/TimelineControls";
 import { TodayStrip } from "@/components/bunseki/TodayStrip";
 import { WeatherSection } from "@/components/bunseki/WeatherSection";
 import { shortWeather } from "@/components/home/NationalWeather";
+import { memoizedStl } from "@/lib/bunseki/advanced";
 import { addDays } from "@/lib/bunseki/anomalyRules";
 import {
   fetchCabinetWatcher,
@@ -68,8 +74,10 @@ import {
   monthlySeasonality,
   turnOfMonthStats,
 } from "@/lib/bunseki/seasonalStats";
+import { buildThermometer } from "@/lib/bunseki/thermo";
 import {
   clipToWindow,
+  parseStlQuery,
   parseTimelineQuery,
   RANGES,
   rangeWindow,
@@ -225,6 +233,7 @@ export default async function BunsekiDashboardPage({
   const today = todayInJapan(now);
   const resolvedSearchParams = await searchParams;
   const { range, selected, tf } = parseTimelineQuery(resolvedSearchParams);
+  const stl = parseStlQuery(resolvedSearchParams);
   const window = rangeWindow(range, today);
   const heroAxis = buildAxis({ todayJst: today, range, tf });
 
@@ -535,6 +544,7 @@ export default async function BunsekiDashboardPage({
     todayJst: today,
     range,
     tf,
+    stl,
     region: {
       prefCode: region.prefCode,
       prefName: region.prefName,
@@ -557,17 +567,88 @@ export default async function BunsekiDashboardPage({
     ? shortWeather(prefWeather.today.weather)
     : null;
 
+  const thermoUsdjpy = usdJpyHistRes.ok ? usdJpyHistRes.data : undefined;
+  const thermoUs10y = us10yHistRes.ok ? us10yHistRes.data : undefined;
+  const thermoJp10y = jp10yHistRes.ok ? jp10yHistRes.data : undefined;
+  const thermoCotJpy =
+    cotOk && cotJpyFullPoints.length > 0 ? cotJpyFullPoints : undefined;
+  const thermoWatcher = watcherPair ? watcherPair.current.points : undefined;
+  const thermoCpiCar = cpiCarAllPoints.length > 0 ? cpiCarAllPoints : undefined;
+  const thermoHousing = housingPair ? housingPair.condo.points : undefined;
+
+  const thermometerFailed =
+    !thermoUsdjpy &&
+    !thermoUs10y &&
+    !thermoJp10y &&
+    !thermoCotJpy &&
+    !thermoWatcher &&
+    !thermoCpiCar &&
+    !thermoHousing;
+
+  const thermometer = buildThermometer({
+    todayJst: today,
+    usdjpy: thermoUsdjpy,
+    us10y: thermoUs10y,
+    jp10y: thermoJp10y,
+    cotJpy: thermoCotJpy,
+    watcher: thermoWatcher,
+    watcherRegionLabel: watcherRegion.label,
+    cpiCar: thermoCpiCar,
+    housing: thermoHousing,
+    housingRegionLabel: housingLabel,
+  });
+
+  const stlItems: StlSectionItem[] = [
+    {
+      id: "watcher",
+      label: `景況感（${watcherRegion.label}）`,
+      rawPoints: thermoWatcher ?? [],
+      stl: thermoWatcher
+        ? memoizedStl({
+            id: `watcher-${watcherRegion.key}`,
+            points: thermoWatcher,
+            todayJst: today,
+          })
+        : null,
+    },
+    {
+      id: "cpi",
+      label: "物価（自動車CPI）",
+      rawPoints: thermoCpiCar ?? [],
+      stl: thermoCpiCar
+        ? memoizedStl({
+            id: "cpi-car",
+            points: thermoCpiCar,
+            todayJst: today,
+          })
+        : null,
+    },
+    {
+      id: "housing",
+      label: `マンション価格（${housingLabel}）`,
+      rawPoints: thermoHousing ?? [],
+      stl: thermoHousing
+        ? memoizedStl({
+            id: `housing-${region.prefCode}`,
+            points: thermoHousing,
+            todayJst: today,
+          })
+        : null,
+    },
+  ];
+
   const chartReading = buildChartReadingData({
     todayJst: today,
     tf,
     city: region.city,
     watcherRegionLabel: watcherRegion.label,
-    usdjpy: usdJpyHistRes.ok ? usdJpyHistRes.data : undefined,
-    us10y: us10yHistRes.ok ? us10yHistRes.data : undefined,
-    jp10y: jp10yHistRes.ok ? jp10yHistRes.data : undefined,
-    cotJpy: cotOk && cotJpyFullPoints.length > 0 ? cotJpyFullPoints : undefined,
+    watcherRegionKey: watcherRegion.key,
+    usdjpy: thermoUsdjpy,
+    us10y: thermoUs10y,
+    jp10y: thermoJp10y,
+    cotJpy: thermoCotJpy,
     weatherDays: heroWeatherDays,
-    watcherPoints: watcherPair ? watcherPair.current.points : undefined,
+    watcherPoints: thermoWatcher,
   });
 
   const failedTargets = new Set<ComparisonTargetId>();
@@ -611,9 +692,12 @@ export default async function BunsekiDashboardPage({
         <SummaryCard
           range={range}
           tf={tf}
+          stl={stl}
           selected={selected}
           region={region}
           hero={heroResult}
+          thermometer={thermometer}
+          thermometerFailed={thermometerFailed}
           weatherSky={weatherSky}
           hourly={hourlyData}
           hourlyJikiban={hourlyJikiban}
@@ -658,6 +742,7 @@ export default async function BunsekiDashboardPage({
             <TimelineControls
               range={range}
               tf={tf}
+              stl={stl}
               selected={selected}
               series={regionalSeries}
               queryPref={queryPref}
@@ -679,6 +764,15 @@ export default async function BunsekiDashboardPage({
 
         {/* 詳細：チャートの読み方（足と手法）— 既定でたたむ */}
         <ChartReadingSection data={chartReading} />
+
+        {/* 詳細：全体の温度計（構成）— 既定でたたむ */}
+        <ThermometerSection
+          thermometer={thermometer}
+          failed={thermometerFailed}
+        />
+
+        {/* 詳細：季節と傾向（STL）— 既定でたたむ */}
+        <StlSection items={stlItems} />
 
         {/* 詳細2〜7：意思決定の詳細（#move #asset #estate #economy #deadline #unused） */}
         <DecisionDetailsSections

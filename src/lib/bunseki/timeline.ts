@@ -277,6 +277,12 @@ export function parseTimelineQuery(
   return { range, selected, tf };
 }
 
+export function parseStlQuery(
+  sp: Record<string, string | string[] | undefined>,
+): boolean {
+  return firstParam(sp.stl)?.trim() === "1";
+}
+
 export interface RegionTimelineLabels {
   readonly city: string;
   readonly housingLabel: string;
@@ -336,11 +342,13 @@ export function buildQueryHref(
   selected: readonly TimelineSeriesId[],
   pref?: number,
   tf?: Tf,
+  stl?: boolean,
 ): string {
   const ordered = normalizeSelected(selected);
   const prefPart = pref !== undefined ? `&pref=${pref}` : "";
   const tfPart = tf && tf !== "d" ? `&tf=${tf}` : "";
-  return `/bunseki?range=${range}&s=${ordered.join(",")}${prefPart}${tfPart}#timeline`;
+  const stlPart = stl ? "&stl=1" : "";
+  return `/bunseki?range=${range}&s=${ordered.join(",")}${prefPart}${tfPart}${stlPart}#timeline`;
 }
 
 export function toggleSeriesHref(
@@ -349,6 +357,7 @@ export function toggleSeriesHref(
     selected: readonly TimelineSeriesId[];
     pref?: number;
     tf?: Tf;
+    stl?: boolean;
   },
   id: TimelineSeriesId,
 ): string {
@@ -356,16 +365,29 @@ export function toggleSeriesHref(
   const exists = current.includes(id);
   if (exists) {
     if (current.length <= 1) {
-      return buildQueryHref(state.range, current, state.pref, state.tf);
+      return buildQueryHref(
+        state.range,
+        current,
+        state.pref,
+        state.tf,
+        state.stl,
+      );
     }
     return buildQueryHref(
       state.range,
       current.filter((item) => item !== id),
       state.pref,
       state.tf,
+      state.stl,
     );
   }
-  return buildQueryHref(state.range, [...current, id], state.pref, state.tf);
+  return buildQueryHref(
+    state.range,
+    [...current, id],
+    state.pref,
+    state.tf,
+    state.stl,
+  );
 }
 
 export function rangeWindow(

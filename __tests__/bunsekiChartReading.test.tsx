@@ -202,6 +202,21 @@ describe("buildChartReadingData & ChartReadingSection", () => {
     expect(html).toContain("2. 系列ごとの手法の表");
     expect(html).toContain("3. 複数の足の一致");
     expect(html).toContain("4. 答え合わせ");
+    expect(html).toContain("6. 流れが変わった時期");
+    expect(html).toContain("7. 扇形の比較");
+    expect(html).toContain('data-chart-reading-table="changepoints"');
+    expect(html).toContain('data-chart-reading-table="fan-comparison"');
+    expect(html).toContain('data-reading-fan-series="usdjpy"');
+    expect(html).toContain('data-reading-fan-series="us10y"');
+    expect(html).toContain('data-reading-fan-series="jp10y"');
+    expect(html).toContain('data-fan-winner-label="true"');
+    expect(data.changePoints).toHaveLength(6);
+    expect(data.fanComparisons).toHaveLength(3);
+    for (const fc of data.fanComparisons) {
+      expect(fc.winner === "quantile" || fc.winner === "garch").toBe(true);
+      expect(fc.quantileCov).not.toBeNull();
+      expect(fc.garchCov).not.toBeNull();
+    }
     expect(html).toContain(BACKTEST_SECTION_HEADING);
     expect(html).toContain("過去の割合（n件）");
     expect(html).toContain(CHART_READING_METHOD_LINE);

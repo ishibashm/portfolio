@@ -71,10 +71,12 @@ export {
 
 export {
   buildHeroRows,
+  MAX_HERO_CHANGEPOINTS_PER_ROW,
   type BuildHeroRowsInput,
   type BuildHeroRowsResult,
   type HeroBeyondItem,
   type HeroBollingerPoint,
+  type HeroChangePoint,
   type HeroEventOverlay,
   type HeroFlag,
   type HeroIndicatorOverlay,

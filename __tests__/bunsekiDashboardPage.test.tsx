@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BunsekiDashboardPage, { metadata } from "@/app/bunseki/page";
 import {
   CANDLE_CLOSE_CAPTION,
+  CHANGEPOINT_LEGEND_CAPTION,
   FAN_BAND_CAPTION,
   fracToPercent,
   FUTURE_ZOOM_NOTE,
@@ -12,6 +13,10 @@ import {
   MONTHLY_BAND_CAPTION,
   WEATHER_BAND_CAPTION,
 } from "@/components/bunseki/HeroTimeline";
+import { STL_METHOD_LINE } from "@/components/bunseki/StlSection";
+import { ThermometerGauge } from "@/components/bunseki/ThermometerGauge";
+import { THERMO_METHOD_LINE } from "@/components/bunseki/ThermometerSection";
+import { __resetAdvancedMemoForTests } from "@/lib/bunseki/advanced";
 import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
 import {
   BACKTEST_SECTION_HEADING,
@@ -32,6 +37,11 @@ import {
 import { parseCftcJson } from "@/lib/bunseki/marketParsers";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 import { MLIT_HOUSING_PAGE_URL } from "@/lib/bunseki/mlitHousing";
+import {
+  THERMO_NOTE,
+  thermoColor,
+  type ThermometerResult,
+} from "@/lib/bunseki/thermo";
 import { buildTodayBoard } from "@/lib/todayDirections";
 import { __resetFetchJsonCacheForTest } from "@/lib/todayWeather/fetchJson";
 
@@ -473,6 +483,7 @@ beforeEach(() => {
   __resetMarketCacheForTests();
   __resetFetchJsonCacheForTest();
   __resetHourlyCacheForTests();
+  __resetAdvancedMemoForTests();
   mockGetRegisteredProfile.mockReset();
   mockGetRegisteredProfile.mockResolvedValue(null);
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -485,7 +496,7 @@ afterEach(() => {
 });
 
 describe("BunsekiDashboardPage", () => {
-  it("renders common-axis hero timeline in summary card with 3m default, aligned dates, 15 closed details including #chart-reading, single HERO_NOTE, and no forbidden words or statistical numbers", async () => {
+  it("renders common-axis hero timeline in summary card with 3m default, aligned dates, 17 closed details including #chart-reading/#thermometer/#stl, single HERO_NOTE, and no forbidden words or statistical numbers", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
@@ -578,6 +589,39 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml.split(WEATHER_BAND_CAPTION).length - 1).toBe(1);
     expect(summaryHtml.split(MONTHLY_BAND_CAPTION).length - 1).toBe(1);
     expect(summaryHtml.split(INDICATOR_LEGEND_CAPTION).length - 1).toBe(1);
+    expect(summaryHtml.split(CHANGEPOINT_LEGEND_CAPTION).length - 1).toBe(1);
+
+    // ThermometerGauge in summary card (no stats numbers, shows word + 2 contributors + SVG liquid)
+    expect(summaryHtml).toContain('data-thermo-gauge="true"');
+    expect(summaryHtml).toContain('data-thermo-state="ok"');
+    expect(summaryHtml).toContain('data-thermo-liquid="true"');
+    expect(summaryHtml).toContain("全体の温度：");
+    expect(summaryHtml).toContain('data-thermo-contributors="true"');
+    expect(summaryHtml).toContain("物価が低め・ドル円が高め");
+
+    // STL overlay is OFF by default; toggle link is present
+    expect(summaryHtml).not.toContain('data-hero-line="stl-trend"');
+    expect(summaryHtml).toContain('data-hero-stl-toggle="true"');
+    expect(summaryHtml).toContain("傾向線 入");
+
+    // Change points per row are <= 3 and strictly within displayed 3m window
+    const axisForCp = buildAxis({ todayJst: "2026-12-05", range: "3m" });
+    for (const [id, block] of rowBlocks.entries()) {
+      const cpMatches = Array.from(
+        block.matchAll(/data-hero-changepoint="true" data-date="([^"]+)"/g),
+        (m) => m[1],
+      );
+      expect(
+        cpMatches.length,
+        `row ${id} <= 3 changepoints`,
+      ).toBeLessThanOrEqual(3);
+      for (const dt of cpMatches) {
+        expect(
+          dt >= axisForCp.from && dt <= axisForCp.today,
+          `row ${id} cp ${dt} in window`,
+        ).toBe(true);
+      }
+    }
     for (const [id, block] of rowBlocks.entries()) {
       expect(block, `row ${id} no repeated fan caption`).not.toContain(
         FAN_BAND_CAPTION,
@@ -713,12 +757,14 @@ describe("BunsekiDashboardPage", () => {
     expect(decisionLis.length).toBeGreaterThan(0);
     expect(decisionLis.length).toBeLessThanOrEqual(5);
 
-    // (b) 15 top-level details, all closed by default (including #chart-reading next to #timeline)
+    // (b) 17 top-level details, all closed by default (including #chart-reading, #thermometer, #stl)
     const topDetailsIds = [
       "weather",
       "calendar",
       "timeline",
       "chart-reading",
+      "thermometer",
+      "stl",
       "move",
       "asset",
       "estate",
@@ -735,11 +781,72 @@ describe("BunsekiDashboardPage", () => {
       expect(html).toContain(`<details id="${id}"`);
     }
     const topDetailsMatches = html.match(/<details id="[^"]+"/g) ?? [];
-    expect(topDetailsMatches).toHaveLength(15);
+    expect(topDetailsMatches).toHaveLength(17);
 
     const openDetailsMatches =
       html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
     expect(openDetailsMatches).toHaveLength(0);
+
+    // #thermometer details: closed, loadings table, score history SVG, method, note, no forbidden words or green/red
+    const thermoMatch = /<details id="thermometer"[\s\S]*?<\/details>/.exec(
+      html,
+    );
+    expect(thermoMatch).not.toBeNull();
+    const thermoHtml = thermoMatch![0];
+    expect(thermoHtml).toContain("全体の温度計（構成）");
+    expect(thermoHtml).toContain('data-thermo-history-svg="true"');
+    expect(thermoHtml).toContain('data-thermo-loadings-table="true"');
+    expect(thermoHtml).toContain("説明される分散の割合");
+    expect(thermoHtml).toContain("除いた系列");
+    expect(thermoHtml).toContain(THERMO_METHOD_LINE);
+    expect(thermoHtml).toContain(THERMO_NOTE);
+    expect(thermoHtml).not.toMatch(
+      /emerald|rose-|red-\d|green-|theme-good|theme-bad|#15803d|#b91c1c/,
+    );
+    const thermoPlain = thermoHtml.replace(/<[^>]+>/g, " ");
+    for (const word of [
+      "買い",
+      "売り",
+      "チャンス",
+      "予測",
+      "見込み",
+      "でしょう",
+      "目標",
+      "おすすめ",
+    ]) {
+      expect(
+        thermoPlain,
+        `#thermometer must not contain "${word}"`,
+      ).not.toContain(word);
+    }
+
+    // #stl details: closed, 3 monthly series, sparklines, 12-month bars, method, no forbidden words or green/red
+    const stlMatch = /<details id="stl"[\s\S]*?<\/details>/.exec(html);
+    expect(stlMatch).not.toBeNull();
+    const stlHtml = stlMatch![0];
+    expect(stlHtml).toContain("季節と傾向（STL）");
+    expect(stlHtml).toContain('data-stl-series="watcher"');
+    expect(stlHtml).toContain('data-stl-series="cpi"');
+    expect(stlHtml).toContain('data-stl-series="housing"');
+    expect(stlHtml).toContain('data-stl-sparkline="true"');
+    expect(stlHtml).toContain('data-stl-seasonal-bars="true"');
+    expect(stlHtml).toContain(STL_METHOD_LINE);
+    expect(stlHtml).not.toMatch(
+      /emerald|rose-|red-\d|green-|theme-good|theme-bad|#15803d|#b91c1c/,
+    );
+    const stlPlain = stlHtml.replace(/<[^>]+>/g, " ");
+    for (const word of [
+      "買い",
+      "売り",
+      "チャンス",
+      "予測",
+      "見込み",
+      "でしょう",
+      "目標",
+      "おすすめ",
+    ]) {
+      expect(stlPlain, `#stl must not contain "${word}"`).not.toContain(word);
+    }
 
     // #chart-reading details: single, closed, placed right after #timeline, headings, n<20 「例が少ない」 without numbers, no forbidden words, no green/red
     expect(html.match(/<details id="chart-reading"/g) ?? []).toHaveLength(1);
@@ -758,6 +865,18 @@ describe("BunsekiDashboardPage", () => {
     expect(chartReadingHtml).toContain("2. 系列ごとの手法の表");
     expect(chartReadingHtml).toContain("3. 複数の足の一致");
     expect(chartReadingHtml).toContain("4. 答え合わせ");
+    expect(chartReadingHtml).toContain("6. 流れが変わった時期");
+    expect(chartReadingHtml).toContain("7. 扇形の比較");
+    expect(chartReadingHtml).toContain(
+      'data-chart-reading-table="changepoints"',
+    );
+    expect(chartReadingHtml).toContain(
+      'data-chart-reading-table="fan-comparison"',
+    );
+    expect(chartReadingHtml).toContain('data-reading-fan-series="usdjpy"');
+    expect(chartReadingHtml).toContain('data-fan-winner-label="true"');
+    // Out-of-window 5y changepoints appear in detail table (e.g. usdjpy 2022-04-22)
+    expect(chartReadingHtml).toContain('data-reading-cp-date="2022-04-22"');
     expect(chartReadingHtml).toContain(BACKTEST_SECTION_HEADING);
     expect(chartReadingHtml).toContain("過去の割合（n件）");
     expect(chartReadingHtml).toContain(CHART_READING_METHOD_LINE);
@@ -1162,6 +1281,9 @@ describe("BunsekiDashboardPage", () => {
       "src/components/bunseki/HourlyBand.tsx",
       "src/components/bunseki/ChartReadingSection.tsx",
       "src/components/bunseki/SummaryCard.tsx",
+      "src/components/bunseki/ThermometerGauge.tsx",
+      "src/components/bunseki/ThermometerSection.tsx",
+      "src/components/bunseki/StlSection.tsx",
       "src/components/bunseki/DecisionDetailsSections.tsx",
       "src/components/bunseki/LicenseVerdictsSection.tsx",
       "src/components/bunseki/Sparkline.tsx",
@@ -1184,6 +1306,13 @@ describe("BunsekiDashboardPage", () => {
       "src/lib/bunseki/chart/indicators.ts",
       "src/lib/bunseki/chart/backtest.ts",
       "src/lib/bunseki/chart/timeframe.ts",
+      "src/lib/bunseki/thermo/thermometer.ts",
+      "src/lib/bunseki/thermo/pca.ts",
+      "src/lib/bunseki/thermo/color.ts",
+      "src/lib/bunseki/advanced/stl.ts",
+      "src/lib/bunseki/advanced/changepoint.ts",
+      "src/lib/bunseki/advanced/garch.ts",
+      "src/lib/bunseki/advanced/memo.ts",
     ];
     for (const relPath of files) {
       const src = fs.readFileSync(path.join(ROOT, relPath), "utf8");
@@ -1331,5 +1460,130 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryInvalid).not.toContain('data-hero-candles="true"');
     expect(summaryInvalid).not.toContain("終値から作成");
     expect(summaryInvalid).toContain('data-hero-line="event-avg"');
+  });
+
+  it("overlays STL trend lines on monthly rows when ?stl=1 and preserves range/pref/tf/s/stl mutually", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch());
+
+    const elStl = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({
+        range: "1y",
+        pref: "23",
+        tf: "w",
+        s: "usdjpy,temp",
+        stl: "1",
+      }),
+    });
+    const htmlStl = renderToStaticMarkup(elStl);
+    const summaryStl = extractSummaryCardHtml(htmlStl);
+    const blocksStl = extractHeroRowBlocks(summaryStl);
+
+    // Monthly 3 rows render navy solid STL trend overlay (not gold dashed)
+    for (const mId of ["watcher", "cpi", "housing"]) {
+      const mBlock = blocksStl.get(mId)!;
+      expect(mBlock, `${mId} has stl-trend polyline`).toContain(
+        'data-hero-line="stl-trend"',
+      );
+      expect(mBlock).toMatch(/data-hero-line="stl-trend"[^>]*stroke="#1e3a6e"/);
+      expect(mBlock).not.toMatch(
+        /data-hero-line="stl-trend"[^>]*stroke-dasharray/,
+      );
+    }
+    // Non-monthly rows do not render stl-trend
+    expect(blocksStl.get("usdjpy")).not.toContain('data-hero-line="stl-trend"');
+
+    // Toggle link switches off stl while keeping range, s, pref, tf
+    expect(summaryStl).toContain("傾向線 切");
+    expect(summaryStl).toContain(
+      'href="/bunseki?range=1y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=w"',
+    );
+    // Range, tf links and region form preserve stl=1
+    expect(summaryStl).toContain(
+      'href="/bunseki?range=5y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=w&amp;stl=1"',
+    );
+    expect(summaryStl).toContain(
+      'href="/bunseki?range=1y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=m&amp;stl=1"',
+    );
+    expect(summaryStl).toContain('name="stl" value="1"');
+  });
+
+  it("changes ThermometerGauge SVG liquid height and fill color dynamically by level, and renders fallback wording", () => {
+    const makeResult = (
+      level: number,
+      word: "冷えている" | "ふつう" | "熱い",
+    ): ThermometerResult => ({
+      ok: true,
+      scoreHistory: [
+        { month: "2026-09", score: -1 },
+        { month: "2026-10", score: level * 2 - 1 },
+      ],
+      latest: {
+        month: "2026-10",
+        score: level * 2 - 1,
+        percentile: level * 100,
+        word,
+        level,
+      },
+      contributors: [
+        {
+          id: "watcher",
+          label: "景況感",
+          phrase: "景況感が高め",
+          contribution: 0.8,
+        },
+        {
+          id: "usdjpy",
+          label: "ドル円",
+          phrase: "ドル円が高め",
+          contribution: 0.6,
+        },
+      ],
+      loadings: [],
+      explained: 0.55,
+      series: [],
+      period: { from: "2023-01", to: "2026-10" },
+      nMonths: 46,
+      dropped: [],
+      note: THERMO_NOTE,
+    });
+
+    const coldHtml = renderToStaticMarkup(
+      <ThermometerGauge thermometer={makeResult(0.1, "冷えている")} />,
+    );
+    const hotHtml = renderToStaticMarkup(
+      <ThermometerGauge thermometer={makeResult(0.9, "熱い")} />,
+    );
+
+    const coldRect = /<rect[^>]*data-thermo-liquid="true"[^>]*>/.exec(coldHtml);
+    const hotRect = /<rect[^>]*data-thermo-liquid="true"[^>]*>/.exec(hotHtml);
+    expect(coldRect).not.toBeNull();
+    expect(hotRect).not.toBeNull();
+
+    const attr = (tag: string, name: string) =>
+      new RegExp(`${name}="([^"]+)"`).exec(tag)?.[1];
+
+    expect(Number(attr(hotRect![0], "height"))).toBeGreaterThan(
+      Number(attr(coldRect![0], "height")),
+    );
+    expect(Number(attr(hotRect![0], "y"))).toBeLessThan(
+      Number(attr(coldRect![0], "y")),
+    );
+    expect(attr(coldRect![0], "fill")).toBe(thermoColor(0.1));
+    expect(attr(hotRect![0], "fill")).toBe(thermoColor(0.9));
+    expect(attr(coldRect![0], "fill")).not.toBe(attr(hotRect![0], "fill"));
+    expect(coldHtml).toContain("全体の温度：冷えている");
+    expect(hotHtml).toContain("全体の温度：熱い");
+    expect(hotHtml).toContain("景況感が高め・ドル円が高め");
+    expect(coldHtml.match(/data-thermo-tick="true"/g) ?? []).toHaveLength(3);
+
+    const insuffHtml = renderToStaticMarkup(
+      <ThermometerGauge thermometer={null} failed={false} />,
+    );
+    expect(insuffHtml).toContain("全体の温度：例が少ない");
+
+    const failedHtml = renderToStaticMarkup(
+      <ThermometerGauge thermometer={null} failed={true} />,
+    );
+    expect(failedHtml).toContain("全体の温度：取得できませんでした");
   });
 });

@@ -2,6 +2,15 @@ import { solarTermsForYear } from "@/lib/kanshi";
 import { buildMonthlyCalendar, type CalendarDay } from "@/lib/monthlyCalendar";
 import type { NationalCityWeather } from "@/lib/todayWeather/national";
 import {
+  memoizedChangePoints,
+  memoizedStl,
+  selectDailyFan,
+  standardize,
+  type ChangePointDate,
+  type ChangePointDirection,
+  type FanMethod,
+} from "../advanced";
+import {
   addDays,
   defaultIsHoliday,
   diffDays,
@@ -106,6 +115,14 @@ export interface HeroIndicatorOverlay {
   readonly levels: readonly KeyLevel[];
 }
 
+export interface HeroChangePoint {
+  readonly date: string;
+  readonly direction: ChangePointDirection;
+  readonly meanBefore: number;
+  readonly meanAfter: number;
+  readonly seriesId?: "us10y" | "jp10y";
+}
+
 export interface HeroSubSeries {
   readonly id: "us10y" | "jp10y";
   readonly shortLabel: string;
@@ -113,8 +130,10 @@ export interface HeroSubSeries {
   readonly points: readonly DatePoint[];
   readonly candles?: readonly Ohlc[];
   readonly fan?: FanBand | null;
+  readonly fanMethod?: FanMethod;
   readonly fanInsufficient?: boolean;
   readonly indicators?: HeroIndicatorOverlay | null;
+  readonly changePoints?: readonly HeroChangePoint[];
   readonly today: HeroTodaySummary;
   readonly relation?: string;
 }
@@ -167,6 +186,7 @@ export interface HeroTodaySummary {
   readonly regime?: RegimeResult;
   readonly position?: PositionResult;
   readonly indicatorShortWord?: IndicatorShortWord;
+  readonly fanVolatilityWord?: string;
 }
 
 export interface HeroRow {
@@ -178,10 +198,13 @@ export interface HeroRow {
   readonly candles?: readonly Ohlc[];
   readonly drawAs?: MonthlyDrawAs;
   readonly futurePoints?: readonly DatePoint[];
+  readonly stlTrend?: readonly DatePoint[];
   readonly series?: readonly HeroSubSeries[];
   readonly fan?: FanBand | null;
+  readonly fanMethod?: FanMethod;
   readonly fanInsufficient?: boolean;
   readonly indicators?: HeroIndicatorOverlay | null;
+  readonly changePoints?: readonly HeroChangePoint[];
   readonly seasonBand?: HeroSeasonBand | null;
   readonly eventOverlay?: HeroEventOverlay | null;
   readonly marks?: readonly HeroMark[];
@@ -203,6 +226,7 @@ export interface BuildHeroRowsInput {
   readonly todayJst: string;
   readonly range: HeroRangeKey;
   readonly tf?: Tf;
+  readonly stl?: boolean;
   readonly region?: HeroRegionInput;
   readonly weatherDays?: readonly WeatherDay[];
   readonly prefWeather?: NationalCityWeather | null;
@@ -224,6 +248,102 @@ export interface BuildHeroRowsResult {
 const FAILED_TEXT = "取得できませんでした";
 const MIN_RELATION_ABS_R = 0.3;
 const MAX_OVERLAY_POINTS = 260;
+export const MAX_HERO_CHANGEPOINTS_PER_ROW = 3;
+
+function pickVisibleChangePoints(
+  allCps: readonly ChangePointDate[],
+  axis: HeroAxis,
+  seriesId?: "us10y" | "jp10y",
+): HeroChangePoint[] {
+  const inWindow = allCps.filter(
+    (cp) => cp.date >= axis.from && cp.date <= axis.today,
+  );
+  if (inWindow.length === 0) return [];
+
+  const ranked = [...inWindow].sort((a, b) => {
+    const effDiff =
+      Math.abs(b.meanAfter - b.meanBefore) -
+      Math.abs(a.meanAfter - a.meanBefore);
+    if (Math.abs(effDiff) > 1e-12) return effDiff;
+    return a.date.localeCompare(b.date);
+  });
+
+  return ranked
+    .slice(0, MAX_HERO_CHANGEPOINTS_PER_ROW)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((cp) => ({
+      date: cp.date,
+      direction: cp.direction,
+      meanBefore: cp.meanBefore,
+      meanAfter: cp.meanAfter,
+      ...(seriesId ? { seriesId } : {}),
+    }));
+}
+
+function mergeRatesChangePoints(
+  usCps: readonly ChangePointDate[],
+  usPoints: readonly DatePoint[],
+  jpCps: readonly ChangePointDate[],
+  jpPoints: readonly DatePoint[],
+  axis: HeroAxis,
+): HeroChangePoint[] {
+  const usSd = Math.max(
+    1e-9,
+    standardize(usPoints.map((p) => p.value)).sd || 1,
+  );
+  const jpSd = Math.max(
+    1e-9,
+    standardize(jpPoints.map((p) => p.value)).sd || 1,
+  );
+
+  const candidates: { cp: HeroChangePoint; normEffect: number }[] = [];
+  for (const cp of usCps) {
+    if (cp.date < axis.from || cp.date > axis.today) continue;
+    candidates.push({
+      cp: {
+        date: cp.date,
+        direction: cp.direction,
+        meanBefore: cp.meanBefore,
+        meanAfter: cp.meanAfter,
+        seriesId: "us10y",
+      },
+      normEffect: Math.abs(cp.meanAfter - cp.meanBefore) / usSd,
+    });
+  }
+  for (const cp of jpCps) {
+    if (cp.date < axis.from || cp.date > axis.today) continue;
+    candidates.push({
+      cp: {
+        date: cp.date,
+        direction: cp.direction,
+        meanBefore: cp.meanBefore,
+        meanAfter: cp.meanAfter,
+        seriesId: "jp10y",
+      },
+      normEffect: Math.abs(cp.meanAfter - cp.meanBefore) / jpSd,
+    });
+  }
+
+  if (candidates.length === 0) return [];
+  candidates.sort((a, b) => {
+    const diff = b.normEffect - a.normEffect;
+    if (Math.abs(diff) > 1e-12) return diff;
+    return a.cp.date.localeCompare(b.cp.date);
+  });
+
+  return candidates
+    .slice(0, MAX_HERO_CHANGEPOINTS_PER_ROW)
+    .map((item) => item.cp)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function fanVolatilityShortWord(
+  state: "larger" | "smaller" | "normal" | undefined,
+): string | undefined {
+  if (state === "larger") return "いまは普段より揺れが大きい";
+  if (state === "smaller") return "いまは普段より揺れが小さい";
+  return undefined;
+}
 
 function thinOverlaySeries<T extends { readonly date: string }>(
   items: readonly T[],
@@ -565,6 +685,13 @@ function buildWeatherRow(params: {
     kind: "diff",
     axis,
   });
+  const weatherAllCps = memoizedChangePoints({
+    id: `weather-${city}`,
+    points: contiguousTemps,
+    frequency: "daily",
+    todayJst: axis.today,
+  });
+  const weatherChangePoints = pickVisibleChangePoints(weatherAllCps, axis);
   const dailyClimPoints = climatologyBand(weatherDays, axis.today, axis);
   const climPoints =
     tf === "d"
@@ -658,6 +785,9 @@ function buildWeatherRow(params: {
     futurePoints: forecastPoints.length > 0 ? forecastPoints : undefined,
     ...(weatherIndicators.overlay
       ? { indicators: weatherIndicators.overlay }
+      : {}),
+    ...(weatherChangePoints.length > 0
+      ? { changePoints: weatherChangePoints }
       : {}),
     seasonBand: hasClimatology
       ? { kind: "climatology", points: climPoints }
@@ -867,6 +997,8 @@ function buildMarketSubSeries(params: {
   let visiblePoints: DatePoint[];
   let candles: Ohlc[] | undefined;
   let fan: FanBand | null;
+  let fanMethod: FanMethod | undefined;
+  let fanVolatilityWord: string | undefined;
   let latest: DatePoint | null;
   let pos: PositionResult | null;
   let regime: RegimeResult | null;
@@ -875,13 +1007,16 @@ function buildMarketSubSeries(params: {
   if (tf === "d") {
     visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
     const points5y = clipToWindow(upToToday, win5y.from, win5y.to);
-    fan = buildFanBand({
+    const selectedDaily = selectDailyFan({
+      id,
       points: upToToday,
       kind,
       horizonDays: axis.futureDays,
-      lookbackYears: 5,
       todayJst: axis.today,
     });
+    fan = selectedDaily.fan;
+    fanMethod = selectedDaily.method;
+    fanVolatilityWord = fanVolatilityShortWord(selectedDaily.comparison?.state);
     latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
     pos = latest
       ? positionWord(
@@ -939,6 +1074,7 @@ function buildMarketSubSeries(params: {
     points: visiblePoints,
     ...(candles ? { candles } : {}),
     fan,
+    ...(fanMethod ? { fanMethod } : {}),
     ...(fanInsufficient ? { fanInsufficient: true } : {}),
     ...(subIndicators.overlay ? { indicators: subIndicators.overlay } : {}),
     today: {
@@ -949,6 +1085,7 @@ function buildMarketSubSeries(params: {
       ...(subIndicators.shortWord
         ? { indicatorShortWord: subIndicators.shortWord }
         : {}),
+      ...(fanVolatilityWord ? { fanVolatilityWord } : {}),
     },
     ...(relation ? { relation } : {}),
   };
@@ -999,11 +1136,34 @@ function buildRatesRow(params: {
     usSeries.today.valueText === FAILED_TEXT &&
     jpSeries.today.valueText === FAILED_TEXT;
 
+  const usCps = memoizedChangePoints({
+    id: "us10y",
+    points: us10yPoints,
+    frequency: "daily",
+    todayJst: axis.today,
+  });
+  const jpCps = memoizedChangePoints({
+    id: "jp10y",
+    points: jp10yPoints,
+    frequency: "daily",
+    todayJst: axis.today,
+  });
+  const ratesChangePoints = mergeRatesChangePoints(
+    usCps,
+    us10yPoints,
+    jpCps,
+    jp10yPoints,
+    axis,
+  );
+
   return {
     id: "rates",
     label: "金利",
     kind: "rates",
     series: [usSeries, jpSeries],
+    ...(ratesChangePoints.length > 0
+      ? { changePoints: ratesChangePoints }
+      : {}),
     today: {
       valueText: bothFailed
         ? FAILED_TEXT
@@ -1043,6 +1203,8 @@ function buildMarketRow(params: {
   let visiblePoints: DatePoint[];
   let candles: Ohlc[] | undefined;
   let fan: FanBand | null;
+  let fanMethod: FanMethod | undefined;
+  let fanVolatilityWord: string | undefined;
   let latest: DatePoint | null;
   let pos: PositionResult | null;
   let regime: RegimeResult | null;
@@ -1052,13 +1214,28 @@ function buildMarketRow(params: {
 
   if (tf === "d") {
     visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
-    fan = buildFanBand({
-      points: upToToday,
-      kind,
-      horizonDays: axis.futureDays,
-      lookbackYears: 5,
-      todayJst: axis.today,
-    });
+    if (id === "usdjpy") {
+      const selectedDaily = selectDailyFan({
+        id,
+        points: upToToday,
+        kind,
+        horizonDays: axis.futureDays,
+        todayJst: axis.today,
+      });
+      fan = selectedDaily.fan;
+      fanMethod = selectedDaily.method;
+      fanVolatilityWord = fanVolatilityShortWord(
+        selectedDaily.comparison?.state,
+      );
+    } else {
+      fan = buildFanBand({
+        points: upToToday,
+        kind,
+        horizonDays: axis.futureDays,
+        lookbackYears: 5,
+        todayJst: axis.today,
+      });
+    }
     latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
     pos = latest
       ? positionWord(
@@ -1128,6 +1305,14 @@ function buildMarketRow(params: {
     axis,
   });
 
+  const allCps = memoizedChangePoints({
+    id,
+    points: upToToday,
+    frequency,
+    todayJst: axis.today,
+  });
+  const rowChangePoints = pickVisibleChangePoints(allCps, axis);
+
   const fanInsufficient = latest !== null && fan === null;
 
   const wordParts: string[] = [];
@@ -1185,8 +1370,10 @@ function buildMarketRow(params: {
     points: visiblePoints,
     ...(candles ? { candles } : {}),
     fan,
+    ...(fanMethod ? { fanMethod } : {}),
     ...(fanInsufficient ? { fanInsufficient: true } : {}),
     ...(rowIndicators.overlay ? { indicators: rowIndicators.overlay } : {}),
+    ...(rowChangePoints.length > 0 ? { changePoints: rowChangePoints } : {}),
     ...(includeEventOverlay && tf === "d" ? { eventOverlay } : {}),
     today: {
       valueText: latest ? formatValue(latest.value) : FAILED_TEXT,
@@ -1196,6 +1383,7 @@ function buildMarketRow(params: {
       ...(rowIndicators.shortWord
         ? { indicatorShortWord: rowIndicators.shortWord }
         : {}),
+      ...(fanVolatilityWord ? { fanVolatilityWord } : {}),
     },
     ...(relation ? { relation } : {}),
   };
@@ -1225,13 +1413,21 @@ function shortHousingScopeLabel(label: string): string {
 function buildMonthlyRows(params: {
   readonly axis: HeroAxis;
   readonly region: HeroRegionInput;
+  readonly stl?: boolean;
   readonly cabinetWatcher?: FetchResult<CabinetWatcherData> | null;
   readonly cpiItems?: FetchResult<CpiItemsData> | null;
   readonly mlitHousing?: FetchResult<MlitHousingData> | null;
   readonly decision?: BuildDecisionLinesResult | null;
 }): HeroRow[] {
-  const { axis, region, cabinetWatcher, cpiItems, mlitHousing, decision } =
-    params;
+  const {
+    axis,
+    region,
+    stl = false,
+    cabinetWatcher,
+    cpiItems,
+    mlitHousing,
+    decision,
+  } = params;
   const win5y = rangeWindow("5y", axis.today);
   // 3か月表示では月次の点が少ないため、過去の値域と左端接続用に常に最低過去13か月分を保持する。
   const from13m = addDays(axis.today, -396);
@@ -1293,6 +1489,25 @@ function buildMonthlyRows(params: {
               : null,
         };
 
+  const watcherAllCps = memoizedChangePoints({
+    id: `watcher-${region.watcherRegionKey}`,
+    points: watcherAll,
+    frequency: "monthly",
+    todayJst: axis.today,
+  });
+  const watcherChangePoints = pickVisibleChangePoints(watcherAllCps, axis);
+  const watcherStlTrend = (() => {
+    if (!stl || watcherAll.length === 0) return undefined;
+    const decomposed = memoizedStl({
+      id: `watcher-${region.watcherRegionKey}`,
+      points: watcherAll,
+      todayJst: axis.today,
+    });
+    if (!decomposed) return undefined;
+    const clipped = clipToWindow(decomposed.trend, monthlyFrom, axis.today);
+    return clipped.length >= 2 ? clipped : undefined;
+  })();
+
   const watcherRow: HeroRow = {
     id: "watcher",
     label: "景況感",
@@ -1301,8 +1516,12 @@ function buildMonthlyRows(params: {
     drawAs: watcherAgg.drawAs,
     points: watcherVisible,
     futurePoints: monthlyConnectorToToday(watcherLatest, axis.today),
+    ...(watcherStlTrend ? { stlTrend: watcherStlTrend } : {}),
     ...(watcherOverlayResult.overlay
       ? { indicators: watcherOverlayResult.overlay }
+      : {}),
+    ...(watcherChangePoints.length > 0
+      ? { changePoints: watcherChangePoints }
       : {}),
     seasonBand: watcherBand ? { kind: "monthly", band: watcherBand } : null,
     today: {
@@ -1351,6 +1570,18 @@ function buildMonthlyRows(params: {
         ).shortWord
       : null;
 
+  const cpiStlTrend = (() => {
+    if (!stl || cpiAll.length === 0) return undefined;
+    const decomposed = memoizedStl({
+      id: "cpi-car",
+      points: cpiAll,
+      todayJst: axis.today,
+    });
+    if (!decomposed) return undefined;
+    const clipped = clipToWindow(decomposed.trend, monthlyFrom, axis.today);
+    return clipped.length >= 2 ? clipped : undefined;
+  })();
+
   const cpiRow: HeroRow = {
     id: "cpi",
     label: "物価",
@@ -1359,6 +1590,7 @@ function buildMonthlyRows(params: {
     drawAs: cpiAgg.drawAs,
     points: cpiVisible,
     futurePoints: monthlyConnectorToToday(cpiLatest, axis.today),
+    ...(cpiStlTrend ? { stlTrend: cpiStlTrend } : {}),
     seasonBand: cpiBand ? { kind: "monthly", band: cpiBand } : null,
     today: {
       valueText: cpiLatest ? cpiLatest.value.toFixed(1) : FAILED_TEXT,
@@ -1418,6 +1650,18 @@ function buildMonthlyRows(params: {
         ).shortWord
       : null;
 
+  const housingStlTrend = (() => {
+    if (!stl || housingAll.length === 0) return undefined;
+    const decomposed = memoizedStl({
+      id: `housing-${region.prefCode}`,
+      points: housingAll,
+      todayJst: axis.today,
+    });
+    if (!decomposed) return undefined;
+    const clipped = clipToWindow(decomposed.trend, monthlyFrom, axis.today);
+    return clipped.length >= 2 ? clipped : undefined;
+  })();
+
   const housingRow: HeroRow = {
     id: "housing",
     label: "マンション",
@@ -1426,6 +1670,7 @@ function buildMonthlyRows(params: {
     drawAs: housingAgg.drawAs,
     points: housingVisible,
     futurePoints: monthlyConnectorToToday(housingLatest, axis.today),
+    ...(housingStlTrend ? { stlTrend: housingStlTrend } : {}),
     seasonBand: housingBand ? { kind: "monthly", band: housingBand } : null,
     today: {
       valueText: housingLatest ? housingLatest.value.toFixed(1) : FAILED_TEXT,
@@ -1698,6 +1943,7 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
   const monthlyRows = buildMonthlyRows({
     axis,
     region,
+    stl: input.stl ?? false,
     cabinetWatcher: input.cabinetWatcher,
     cpiItems: input.cpiItems,
     mlitHousing: input.mlitHousing,

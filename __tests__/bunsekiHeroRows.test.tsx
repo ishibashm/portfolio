@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFanPolygons,
   CANDLE_CLOSE_CAPTION,
+  CHANGEPOINT_LEGEND_CAPTION,
   FAN_BAND_CAPTION,
   fracToPercent,
   FUTURE_ZOOM_NOTE,
@@ -791,6 +792,130 @@ describe("HeroTimeline component", () => {
     expect(blocksY.get("usdjpy")).toContain("例が少ない");
     expect(blocksY.get("watcher")).toContain('data-hero-draw-as="yearly"');
     expect(htmlY.split("終値から作成").length - 1).toBe(1);
+  });
+
+  it("renders at most 3 in-window change point ticks per row, omits out-of-window ones, draws STL trend overlay in solid navy, and caps right-hand words to <= 3", () => {
+    const axis = buildAxis({ todayJst: "2026-12-05", range: "3m" });
+    const usdjpyWithCps: HeroRow = {
+      id: "usdjpy",
+      label: "ドル円",
+      kind: "line",
+      points: [
+        { date: "2026-09-10", value: 150 },
+        { date: "2026-10-10", value: 154 },
+        { date: "2026-12-04", value: 158 },
+      ],
+      changePoints: [
+        // Out of 3m window -> MUST NOT render
+        {
+          date: "2025-05-01",
+          direction: "上",
+          meanBefore: 140,
+          meanAfter: 150,
+        },
+        // 4 in-window -> MUST cap at 3
+        {
+          date: "2026-09-20",
+          direction: "上",
+          meanBefore: 148,
+          meanAfter: 152,
+        },
+        {
+          date: "2026-10-15",
+          direction: "下",
+          meanBefore: 152,
+          meanAfter: 149,
+        },
+        {
+          date: "2026-11-05",
+          direction: "上",
+          meanBefore: 149,
+          meanAfter: 155,
+        },
+        {
+          date: "2026-11-25",
+          direction: "上",
+          meanBefore: 155,
+          meanAfter: 159,
+        },
+      ],
+      today: {
+        valueText: "158.00円",
+        position: { percentile: 85, word: "高い方" },
+        regime: {
+          trend: "上向き",
+          vol: "ふつう",
+          text: "上向き・ふつう",
+          slope: 0.5,
+          volRatio: 1,
+        },
+        fanVolatilityWord: "いまは普段より揺れが大きい",
+      },
+    };
+    const usdjpyWith3ExistingWords: HeroRow = {
+      ...usdjpyWithCps,
+      id: "cot-jpy",
+      label: "CFTC投機筋の円",
+      today: {
+        ...usdjpyWithCps.today,
+        indicatorShortWord: "帯の上の外",
+      },
+    };
+    const cpiWithStl: HeroRow = {
+      id: "cpi",
+      label: "物価",
+      subLabel: "自動車CPI",
+      kind: "monthly",
+      points: [
+        { date: "2026-09-01", value: 105 },
+        { date: "2026-10-01", value: 106 },
+        { date: "2026-11-01", value: 107 },
+      ],
+      stlTrend: [
+        { date: "2026-09-01", value: 105.2 },
+        { date: "2026-10-01", value: 105.8 },
+        { date: "2026-11-01", value: 106.4 },
+      ],
+      today: { valueText: "107.0" },
+    };
+
+    const html = renderToStaticMarkup(
+      <HeroTimeline
+        axis={axis}
+        rows={[usdjpyWithCps, usdjpyWith3ExistingWords, cpiWithStl]}
+        stlEnabled={true}
+        stlToggleHref="/bunseki?range=3m&s=usdjpy"
+      />,
+    );
+    const blocks = extractRowBlocks(html);
+
+    // Out-of-window change point omitted; capped at 3 ticks
+    const usdjpyBlock = blocks.get("usdjpy")!;
+    const cpDates = Array.from(
+      usdjpyBlock.matchAll(/data-hero-changepoint="true" data-date="([^"]+)"/g),
+      (m) => m[1],
+    );
+    expect(cpDates).toHaveLength(3);
+    expect(cpDates).not.toContain("2025-05-01");
+    expect(html.split(CHANGEPOINT_LEGEND_CAPTION).length - 1).toBe(1);
+
+    // 2 existing words -> appends fanVolatilityWord (total 3)
+    expect(usdjpyBlock).toContain('data-hero-fan-vol="true"');
+    expect(usdjpyBlock).toContain("いまは普段より揺れが大きい");
+
+    // 3 existing words (position + regime + indicatorShortWord) -> suppresses fanVolatilityWord on row
+    const cotBlock = blocks.get("cot-jpy")!;
+    expect(cotBlock).toContain('data-hero-indicator-word="true"');
+    expect(cotBlock).not.toContain('data-hero-fan-vol="true"');
+
+    // STL trend line drawn in solid navy (no dasharray)
+    const cpiBlock = blocks.get("cpi")!;
+    expect(cpiBlock).toContain('data-hero-line="stl-trend"');
+    expect(cpiBlock).toMatch(/data-hero-line="stl-trend"[^>]*stroke="#1e3a6e"/);
+    expect(cpiBlock).not.toMatch(
+      /data-hero-line="stl-trend"[^>]*stroke-dasharray/,
+    );
+    expect(html).toContain("傾向線 切");
   });
 
   it("renders BB band (0.10-0.14 opacity), subtle MA lines (width 1, opacity 0.7), key level lines, and at most 1 shortWord per row/sub-series", () => {

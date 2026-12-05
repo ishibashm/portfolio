@@ -316,12 +316,231 @@ export function ChartReadingSection({ data }: ChartReadingSectionProps) {
         </section>
 
         {/* 5. 方法の1行説明 */}
-        <p
-          data-chart-reading-method="true"
-          className="border-t border-theme-border/60 pt-2.5 text-xs leading-relaxed text-ink-muted"
+        <section
+          aria-labelledby="chart-reading-method-heading"
+          className="space-y-1 border-t border-theme-border/60 pt-2.5"
         >
-          {CHART_READING_METHOD_LINE}
-        </p>
+          <h2
+            id="chart-reading-method-heading"
+            className="text-sm font-bold text-accent"
+          >
+            5. 方法
+          </h2>
+          <p
+            data-chart-reading-method="true"
+            className="text-xs leading-relaxed text-ink-muted"
+          >
+            {CHART_READING_METHOD_LINE}
+          </p>
+        </section>
+
+        {/* 6. 流れが変わった時期（過去5年分すべて） */}
+        <section
+          aria-labelledby="chart-reading-changepoints-heading"
+          className="min-w-0 space-y-2 border-t border-theme-border/60 pt-3"
+        >
+          <div className="space-y-1">
+            <h2
+              id="chart-reading-changepoints-heading"
+              className="text-sm font-bold text-accent"
+            >
+              6. 流れが変わった時期
+            </h2>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              過去5年データ（日次は週平均に集約）から PELT（BIC
+              ペナルティ）で平均水準が切り替わった時期を検出しています。表示期間外を含め5年分すべてを並べており、過去の動きの目安です。
+            </p>
+          </div>
+          <table
+            data-chart-reading-table="changepoints"
+            className="block w-full min-w-0 border-collapse text-xs md:table"
+          >
+            <thead className="hidden md:table-header-group">
+              <tr className="border-b border-theme-border text-left text-ink-muted">
+                <th scope="col" className="p-2 font-semibold">
+                  系列
+                </th>
+                <th scope="col" className="p-2 font-semibold">
+                  日付
+                </th>
+                <th scope="col" className="p-2 font-semibold">
+                  前後の平均の向き
+                </th>
+              </tr>
+            </thead>
+            <tbody className="block space-y-2 md:table-row-group md:space-y-0 md:divide-y md:divide-theme-border/60">
+              {data.changePoints.flatMap((group) => {
+                if (!group.available) {
+                  return [
+                    <tr
+                      key={`cp-${group.id}-failed`}
+                      data-reading-cp-series={group.id}
+                      className="block rounded-lg border border-theme-border bg-theme-subtle/30 p-2.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                    >
+                      <th
+                        scope="row"
+                        className="block pb-1 text-left font-bold text-ink md:table-cell md:p-2"
+                      >
+                        {group.label}
+                      </th>
+                      <td className="block py-0.5 text-ink-muted md:table-cell md:p-2">
+                        —
+                      </td>
+                      <td className="block py-0.5 text-ink-muted md:table-cell md:p-2">
+                        取得できませんでした
+                      </td>
+                    </tr>,
+                  ];
+                }
+                if (group.points.length === 0) {
+                  return [
+                    <tr
+                      key={`cp-${group.id}-none`}
+                      data-reading-cp-series={group.id}
+                      className="block rounded-lg border border-theme-border bg-theme-subtle/30 p-2.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                    >
+                      <th
+                        scope="row"
+                        className="block pb-1 text-left font-bold text-ink md:table-cell md:p-2"
+                      >
+                        {group.label}
+                      </th>
+                      <td className="block py-0.5 text-ink-muted md:table-cell md:p-2">
+                        —
+                      </td>
+                      <td className="block py-0.5 text-ink-muted md:table-cell md:p-2">
+                        該当なし
+                      </td>
+                    </tr>,
+                  ];
+                }
+                return group.points.map((pt, idx) => (
+                  <tr
+                    key={`cp-${group.id}-${pt.date}-${idx}`}
+                    data-reading-cp-series={group.id}
+                    data-reading-cp-date={pt.date}
+                    className="block rounded-lg border border-theme-border bg-theme-subtle/30 p-2.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                  >
+                    <th
+                      scope="row"
+                      className="block pb-1 text-left font-bold text-ink md:table-cell md:p-2"
+                    >
+                      {group.label}
+                    </th>
+                    <td className="block py-0.5 tabular-nums text-ink md:table-cell md:p-2">
+                      <span className="font-semibold text-ink-muted md:hidden">
+                        日付：
+                      </span>
+                      {pt.date}
+                    </td>
+                    <td className="block py-0.5 tabular-nums text-ink md:table-cell md:p-2">
+                      <span className="font-semibold text-ink-muted md:hidden">
+                        前後の平均の向き：
+                      </span>
+                      {pt.directionText}
+                    </td>
+                  </tr>
+                ));
+              })}
+            </tbody>
+          </table>
+        </section>
+
+        {/* 7. 扇形の比較（経験分位 vs GARCH(1,1)） */}
+        <section
+          aria-labelledby="chart-reading-fan-heading"
+          className="min-w-0 space-y-2 border-t border-theme-border/60 pt-3"
+        >
+          <div className="space-y-1">
+            <h2
+              id="chart-reading-fan-heading"
+              className="text-sm font-bold text-accent"
+            >
+              7. 扇形の比較
+            </h2>
+            <p className="text-xs leading-relaxed text-ink-muted">
+              日足の扇形（過去の動きの幅の目安）について、経験分位と GARCH(1,1)
+              のそれぞれを過去の各起点（未来データ不使用・
+              {data.fanComparisons[0]?.evalHorizonDays ?? 30}
+              日先）で検証し、50%帯・90%帯の実際の割合が基準に近い方式を要点カードに採っています。将来を示すものではありません。
+            </p>
+          </div>
+          <table
+            data-chart-reading-table="fan-comparison"
+            className="block w-full min-w-0 border-collapse text-xs md:table"
+          >
+            <thead className="hidden md:table-header-group">
+              <tr className="border-b border-theme-border text-left text-ink-muted">
+                <th scope="col" className="p-2 font-semibold">
+                  系列
+                </th>
+                <th scope="col" className="p-2 font-semibold">
+                  経験分位（実績割合・平均帯幅）
+                </th>
+                <th scope="col" className="p-2 font-semibold">
+                  GARCH(1,1)（実績割合・平均帯幅）
+                </th>
+                <th scope="col" className="p-2 font-semibold">
+                  採った方式
+                </th>
+                <th scope="col" className="p-2 font-semibold">
+                  いまの揺れの比
+                </th>
+              </tr>
+            </thead>
+            <tbody className="block space-y-2 md:table-row-group md:space-y-0 md:divide-y md:divide-theme-border/60">
+              {data.fanComparisons.map((fc) => (
+                <tr
+                  key={`fan-${fc.id}`}
+                  data-reading-fan-series={fc.id}
+                  data-fan-winner={fc.winner ?? "none"}
+                  className="block rounded-lg border border-theme-border bg-theme-subtle/30 p-2.5 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0"
+                >
+                  <th
+                    scope="row"
+                    className="block pb-1 text-left font-bold text-ink md:table-cell md:p-2 md:align-top"
+                  >
+                    {fc.label}
+                  </th>
+                  <td className="block py-0.5 tabular-nums text-ink md:table-cell md:p-2 md:align-top">
+                    <span className="font-semibold text-ink-muted md:hidden">
+                      経験分位：
+                    </span>
+                    <div>{fc.quantileText}</div>
+                    {fc.quantileCov && (
+                      <div className="text-[11px] text-ink-muted">
+                        平均帯幅：{fc.quantileWidthText}
+                      </div>
+                    )}
+                  </td>
+                  <td className="block py-0.5 tabular-nums text-ink md:table-cell md:p-2 md:align-top">
+                    <span className="font-semibold text-ink-muted md:hidden">
+                      GARCH(1,1)：
+                    </span>
+                    <div>{fc.garchText}</div>
+                    {fc.garchCov && (
+                      <div className="text-[11px] text-ink-muted">
+                        平均帯幅：{fc.garchWidthText}
+                      </div>
+                    )}
+                  </td>
+                  <td className="block py-0.5 font-medium text-accent md:table-cell md:p-2 md:align-top">
+                    <span className="font-semibold text-ink-muted md:hidden">
+                      採った方式：
+                    </span>
+                    <span data-fan-winner-label="true">{fc.winnerLabel}</span>
+                  </td>
+                  <td className="block py-0.5 tabular-nums text-ink md:table-cell md:p-2 md:align-top">
+                    <span className="font-semibold text-ink-muted md:hidden">
+                      いまの揺れの比：
+                    </span>
+                    <span>{fc.ratioText}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </div>
     </details>
   );

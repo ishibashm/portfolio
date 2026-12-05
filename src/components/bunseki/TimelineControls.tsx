@@ -13,6 +13,7 @@ import {
 interface TimelineControlsProps {
   range: RangeKey;
   tf?: Tf;
+  stl?: boolean;
   selected: readonly TimelineSeriesId[];
   series?: readonly TimelineSeriesDef[];
   queryPref?: number;
@@ -23,6 +24,7 @@ const RANGE_KEYS: readonly RangeKey[] = ["3m", "1y", "5y"];
 export function TimelineControls({
   range,
   tf,
+  stl,
   selected,
   series = TIMELINE_SERIES,
   queryPref,
@@ -38,7 +40,7 @@ export function TimelineControls({
           return (
             <Link
               key={key}
-              href={buildQueryHref(key, selected, queryPref, tf)}
+              href={buildQueryHref(key, selected, queryPref, tf, stl)}
               aria-current={active ? "page" : undefined}
               className={
                 active
@@ -63,7 +65,7 @@ export function TimelineControls({
               <Link
                 key={def.id}
                 href={toggleSeriesHref(
-                  { range, selected, pref: queryPref, tf },
+                  { range, selected, pref: queryPref, tf, stl },
                   def.id,
                 )}
                 aria-pressed={active}

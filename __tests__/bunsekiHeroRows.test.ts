@@ -101,6 +101,7 @@ function collectRowTexts(row: HeroRow): string[] {
   if (row.today.word) texts.push(row.today.word);
   if (row.today.position) texts.push(row.today.position.word);
   if (row.today.indicatorShortWord) texts.push(row.today.indicatorShortWord);
+  if (row.today.fanVolatilityWord) texts.push(row.today.fanVolatilityWord);
   if (row.today.regime) {
     texts.push(
       row.today.regime.trend,
@@ -114,6 +115,7 @@ function collectRowTexts(row: HeroRow): string[] {
     if (s.today.word) texts.push(s.today.word);
     if (s.today.position) texts.push(s.today.position.word);
     if (s.today.indicatorShortWord) texts.push(s.today.indicatorShortWord);
+    if (s.today.fanVolatilityWord) texts.push(s.today.fanVolatilityWord);
     if (s.today.regime) {
       texts.push(s.today.regime.trend, s.today.regime.vol, s.today.regime.text);
     }
@@ -535,5 +537,64 @@ describe("bunseki hero rows", () => {
         }
       }
     }
+  });
+
+  it("wires change points (max 3 in-window), optional STL trend overlay (off by default), and daily-only GARCH/quantile fan selection", () => {
+    // Series with 5 clear regime shifts across 5y to verify max 3 per row and window filtering
+    const shiftedUsdjpy = makeWeekdayObs(from5y, "2026-12-04", (i) => {
+      if (i < 220) return 110 + Math.sin(i * 0.2) * 0.8;
+      if (i < 440) return 132 + Math.sin(i * 0.2) * 0.8;
+      if (i < 660) return 120 + Math.sin(i * 0.2) * 0.8;
+      if (i < 880) return 148 + Math.sin(i * 0.2) * 0.8;
+      if (i < 1100) return 135 + Math.sin(i * 0.2) * 0.8;
+      return 158 + Math.sin(i * 0.2) * 0.8;
+    });
+
+    const baseArgs = {
+      todayJst: today,
+      range: "5y" as const,
+      tf: "d" as const,
+      usdjpy: shiftedUsdjpy,
+      us10y,
+      jp10y,
+      cotJpy,
+      weatherDays,
+      cabinetWatcher: { ok: true as const, data: watcher },
+      cpiItems: { ok: true as const, data: cpi },
+      mlitHousing: { ok: true as const, data: mlitBase },
+    };
+
+    const resOff = buildHeroRows(baseArgs);
+    const usdjpy5y = resOff.rows.find((r) => r.id === "usdjpy")!;
+    expect(
+      usdjpy5y.fanMethod === "quantile" || usdjpy5y.fanMethod === "garch",
+    ).toBe(true);
+    expect(usdjpy5y.changePoints).toBeDefined();
+    expect(usdjpy5y.changePoints!.length).toBeGreaterThan(0);
+    expect(usdjpy5y.changePoints!.length).toBeLessThanOrEqual(3);
+    for (const cp of usdjpy5y.changePoints!) {
+      expect(cp.date >= resOff.axis.from && cp.date <= resOff.axis.today).toBe(
+        true,
+      );
+    }
+
+    // Default stl=false: monthly rows omit stlTrend
+    for (const mId of ["watcher", "cpi", "housing"] as const) {
+      expect(resOff.rows.find((r) => r.id === mId)!.stlTrend).toBeUndefined();
+    }
+
+    // stl=true: monthly rows attach stlTrend
+    const resOn = buildHeroRows({ ...baseArgs, stl: true });
+    for (const mId of ["watcher", "cpi", "housing"] as const) {
+      const trend = resOn.rows.find((r) => r.id === mId)!.stlTrend;
+      expect(trend, `${mId} stlTrend`).toBeDefined();
+      expect(trend!.length).toBeGreaterThanOrEqual(2);
+    }
+
+    // Weekly tf keeps barFan (no daily fanMethod / fanVolatilityWord)
+    const resWeekly = buildHeroRows({ ...baseArgs, tf: "w" });
+    const usdjpyW = resWeekly.rows.find((r) => r.id === "usdjpy")!;
+    expect(usdjpyW.fanMethod).toBeUndefined();
+    expect(usdjpyW.today.fanVolatilityWord).toBeUndefined();
   });
 });
