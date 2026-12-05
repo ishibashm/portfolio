@@ -740,7 +740,7 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("名古屋の気温");
     expect(summaryHtml).toContain("晴れ");
     expect(summaryHtml).toContain("景況感（東海）");
-    expect(summaryHtml).toContain("マンション価格（愛知県）");
+    expect(summaryHtml).toContain("マンション（愛知）");
     expect(summaryHtml).toContain(
       'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
     );

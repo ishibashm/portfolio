@@ -22,10 +22,18 @@ const PLOT_PAD_Y = 4;
 export const MIN_MARK_FRAC_GAP = 0.022;
 const MAX_WEEKLY_DOTS = 45;
 const MONTHLY_BAND_MAX_RATIO = 0.15;
+const MAX_FAN_HEIGHT_RATIO = 0.66;
+const FAN_YBOUNDS_PAST_RATIO = 0.6;
+export const SCHEDULE_REF_WIDTH_PX = 295;
+export const SCHEDULE_FLAG_GAP_PX = 6;
+const SCHEDULE_LANE_STEP_PX = 17;
 
 // 紺と金が基調。緑・赤は暦・方位の行の吉凶の印のみ hex で直接指定する。
 const COLOR_NAVY = "#1e3a6e";
 const COLOR_NAVY_LINE = "var(--wg-accent, #1e3a6e)";
+const COLOR_FAN_NAVY = "var(--hero-fan-fill, #1e3a6e)";
+const FAN_90_OPACITY = 0.25;
+const FAN_50_OPACITY = 0.45;
 const COLOR_GOLD_LINE = "#c9a54a";
 const COLOR_GOLD_INK = "#8a6216";
 const COLOR_GOLD_FUTURE_TEXT = "var(--wg-gold, #dfb968)";
@@ -232,58 +240,88 @@ function computeYBounds(
   axis: HeroAxis,
   clampedMonthlyBand: ClampedMonthlyBand | null,
 ): YBounds | null {
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
+  let obsMin = Number.POSITIVE_INFINITY;
+  let obsMax = Number.NEGATIVE_INFINITY;
 
-  const push = (v: number | null | undefined) => {
+  const pushObs = (v: number | null | undefined) => {
     if (v === null || v === undefined || !Number.isFinite(v)) return;
-    if (v < min) min = v;
-    if (v > max) max = v;
+    if (v < obsMin) obsMin = v;
+    if (v > obsMax) obsMax = v;
   };
 
-  for (const p of row.points ?? []) push(p.value);
-  for (const p of row.futurePoints ?? []) push(p.value);
-
-  if (row.fan) {
-    push(row.fan.anchorValue);
-    for (const p of row.fan.points) {
-      push(p.p05);
-      push(p.p95);
-    }
-  }
+  for (const p of row.points ?? []) pushObs(p.value);
+  for (const p of row.futurePoints ?? []) pushObs(p.value);
 
   if (row.seasonBand?.kind === "climatology") {
     for (const p of row.seasonBand.points) {
-      push(p.p25);
-      push(p.p75);
+      pushObs(p.p25);
+      pushObs(p.p75);
     }
   } else if (clampedMonthlyBand) {
-    push(clampedMonthlyBand.anchorValue);
+    pushObs(clampedMonthlyBand.anchorValue);
     for (const p of clampedMonthlyBand.points) {
-      push(p.p25);
-      push(p.p75);
+      pushObs(p.p25);
+      pushObs(p.p75);
     }
   }
 
   if (row.eventOverlay && row.eventOverlay.ok) {
     for (const p of row.eventOverlay.points) {
       if (p.date < axis.from || p.date > axis.to) continue;
-      push(p.p25);
-      push(p.p75);
-      push(p.mean);
+      pushObs(p.p25);
+      pushObs(p.p75);
+      pushObs(p.mean);
     }
   }
 
-  if (!Number.isFinite(min) || !Number.isFinite(max)) return null;
+  if (row.fan) {
+    pushObs(row.fan.anchorValue);
+    let fanMin = row.fan.anchorValue;
+    let fanMax = row.fan.anchorValue;
+    for (const p of row.fan.points) {
+      if (p.date < axis.today || p.date > axis.to) continue;
+      if (Number.isFinite(p.p05) && p.p05 < fanMin) fanMin = p.p05;
+      if (Number.isFinite(p.p95) && p.p95 > fanMax) fanMax = p.p95;
+    }
 
-  if (min === max) {
-    const pad = Math.abs(min) > 0 ? Math.abs(min) * 0.05 : 1;
-    return { min: min - pad, max: max + pad };
+    const obsSpan =
+      Number.isFinite(obsMin) && Number.isFinite(obsMax) ? obsMax - obsMin : 0;
+
+    if (obsSpan > 0) {
+      // 過去の線（実測）を優先し、扇が大きく広がっても過去の線が潰れないよう拡張幅を抑える
+      const maxFanExt = obsSpan * FAN_YBOUNDS_PAST_RATIO;
+      const effUp = Math.min(
+        Math.max(0, fanMax - row.fan.anchorValue),
+        maxFanExt,
+      );
+      const effDown = Math.min(
+        Math.max(0, row.fan.anchorValue - fanMin),
+        maxFanExt,
+      );
+      const min = Math.min(obsMin, row.fan.anchorValue - effDown);
+      const max = Math.max(obsMax, row.fan.anchorValue + effUp);
+      const span = max - min;
+      const pad = span * 0.08;
+      return { min: min - pad, max: max + pad };
+    }
+
+    if (fanMax > fanMin) {
+      const fanSpan = fanMax - fanMin;
+      const pad = fanSpan * 0.25;
+      return { min: fanMin - pad, max: fanMax + pad };
+    }
   }
 
-  const span = max - min;
+  if (!Number.isFinite(obsMin) || !Number.isFinite(obsMax)) return null;
+
+  if (obsMin === obsMax) {
+    const pad = Math.abs(obsMin) > 0 ? Math.abs(obsMin) * 0.05 : 1;
+    return { min: obsMin - pad, max: obsMax + pad };
+  }
+
+  const span = obsMax - obsMin;
   const pad = span * 0.08;
-  return { min: min - pad, max: max + pad };
+  return { min: obsMin - pad, max: obsMax + pad };
 }
 
 function makeValueToY(bounds: YBounds, height: number): (v: number) => number {
@@ -357,48 +395,98 @@ function buildMonthlySeasonPolygon(
   return pointsToSvgAttr([...upper, ...lower]);
 }
 
-function buildFanPolygons(
+export interface FanPolygonShapes {
+  readonly outer90: string;
+  readonly inner50: string;
+  readonly upper50: string;
+  readonly lower50: string;
+}
+
+export function buildFanPolygons(
   fan: FanBand,
   axis: HeroAxis,
   valueToY: (v: number) => number,
-): { outer90: string; inner50: string } | null {
+  height: number = LINE_SVG_HEIGHT,
+): FanPolygonShapes | null {
   const valid = fan.points.filter(
     (p) => p.date >= axis.today && p.date <= axis.to,
   );
   if (valid.length === 0) return null;
 
+  const anchorY = valueToY(fan.anchorValue);
+  const maxFanPx = height * MAX_FAN_HEIGHT_RATIO;
+  const availUp = Math.max(2, anchorY - PLOT_PAD_Y);
+  const availDown = Math.max(2, height - PLOT_PAD_Y - anchorY);
+
+  let maxUp = 0;
+  let maxDown = 0;
+  for (const p of valid) {
+    for (const v of [p.p05, p.p95]) {
+      const dy = valueToY(v) - anchorY;
+      if (dy < 0 && -dy > maxUp) maxUp = -dy;
+      if (dy > 0 && dy > maxDown) maxDown = dy;
+    }
+  }
+
+  // 扇が行の高さいっぱいの直方体にならないよう、今日の値を起点に比率を保ってクランプする
+  const rawTotalPx = maxUp + maxDown;
+  let scale = 1;
+  if (rawTotalPx > maxFanPx && rawTotalPx > 0) {
+    scale = Math.min(scale, maxFanPx / rawTotalPx);
+  }
+  if (maxUp > availUp && maxUp > 0) {
+    scale = Math.min(scale, availUp / maxUp);
+  }
+  if (maxDown > availDown && maxDown > 0) {
+    scale = Math.min(scale, availDown / maxDown);
+  }
+
+  const fanY = (v: number): number => {
+    const scaled = anchorY + (valueToY(v) - anchorY) * scale;
+    return Math.max(PLOT_PAD_Y, Math.min(height - PLOT_PAD_Y, scaled));
+  };
+
   const startPt = {
     x: axis.todayFrac * SVG_WIDTH,
-    y: valueToY(fan.anchorValue),
+    y: fanY(fan.anchorValue),
   };
 
   const upper95 = [
     startPt,
     ...valid.map((p) => ({
       x: axis.dateToFrac(p.date) * SVG_WIDTH,
-      y: valueToY(p.p95),
+      y: fanY(p.p95),
     })),
   ];
   const lower05 = [...valid].reverse().map((p) => ({
     x: axis.dateToFrac(p.date) * SVG_WIDTH,
-    y: valueToY(p.p05),
+    y: fanY(p.p05),
   }));
 
   const upper75 = [
     startPt,
     ...valid.map((p) => ({
       x: axis.dateToFrac(p.date) * SVG_WIDTH,
-      y: valueToY(p.p75),
+      y: fanY(p.p75),
     })),
   ];
-  const lower25 = [...valid].reverse().map((p) => ({
+  const lower25Forward = [
+    startPt,
+    ...valid.map((p) => ({
+      x: axis.dateToFrac(p.date) * SVG_WIDTH,
+      y: fanY(p.p25),
+    })),
+  ];
+  const lower25Reverse = [...valid].reverse().map((p) => ({
     x: axis.dateToFrac(p.date) * SVG_WIDTH,
-    y: valueToY(p.p25),
+    y: fanY(p.p25),
   }));
 
   return {
     outer90: pointsToSvgAttr([...upper95, ...lower05]),
-    inner50: pointsToSvgAttr([...upper75, ...lower25]),
+    inner50: pointsToSvgAttr([...upper75, ...lower25Reverse]),
+    upper50: pointsToSvgAttr(upper75),
+    lower50: pointsToSvgAttr(lower25Forward),
   };
 }
 
@@ -524,13 +612,18 @@ function thinDots(points: readonly DatePoint[]): DatePoint[] {
   return out;
 }
 
-function estimateLabelWidthFrac(label: string): number {
-  let px = 12;
+export function estimateFlagWidthPx(label: string): number {
+  let px = 10; // px-1 (8px) + border (2px)
   for (const ch of label) {
-    px += ch.charCodeAt(0) > 127 ? 10 : 6;
+    if (ch === " ") {
+      px += 4;
+    } else if (ch.charCodeAt(0) > 127) {
+      px += 10.5;
+    } else {
+      px += 6.5;
+    }
   }
-  // 375幅の実描画幅（約 300px）基準で重なりを防ぐ
-  return px / 300;
+  return px;
 }
 
 function PlotZoneBackground({ axis }: { axis: HeroAxis }) {
@@ -587,7 +680,7 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 border-b border-theme-border pb-1 md:grid-cols-[8.5rem_minmax(0,1fr)_12rem] md:items-end md:gap-x-3">
+    <div className="grid min-w-0 grid-cols-1 border-b border-theme-border pb-1 md:grid-cols-[9.5rem_minmax(0,1fr)_12rem] md:items-end md:gap-x-3">
       <div className="hidden text-[11px] font-semibold text-ink-muted md:block">
         項目
       </div>
@@ -778,7 +871,9 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
       : null;
 
   const fanPolygons =
-    valueToY && row.fan ? buildFanPolygons(row.fan, axis, valueToY) : null;
+    valueToY && row.fan
+      ? buildFanPolygons(row.fan, axis, valueToY, height)
+      : null;
 
   const eventShapes =
     valueToY && row.eventOverlay
@@ -841,20 +936,38 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             />
           )}
 
-          {/* 扇形の帯（金の薄帯：中央50%を濃く、90%を薄く。予測線は引かない） */}
+          {/* 扇形の帯（紺の濃淡：90%を薄く、中央50%を濃くし、50%の外縁に細い金の線。予測線は引かない） */}
           {fanPolygons && (
             <>
               <polygon
                 data-hero-band="fan-90"
                 points={fanPolygons.outer90}
-                fill={COLOR_GOLD_LINE}
-                fillOpacity={0.13}
+                fill={COLOR_FAN_NAVY}
+                fillOpacity={FAN_90_OPACITY}
               />
               <polygon
                 data-hero-band="fan-50"
                 points={fanPolygons.inner50}
-                fill={COLOR_GOLD_LINE}
-                fillOpacity={0.26}
+                fill={COLOR_FAN_NAVY}
+                fillOpacity={FAN_50_OPACITY}
+              />
+              <polyline
+                data-hero-band="fan-50-edge"
+                points={fanPolygons.upper50}
+                fill="none"
+                stroke={COLOR_GOLD_LINE}
+                strokeOpacity={0.7}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+              <polyline
+                data-hero-band="fan-50-edge"
+                points={fanPolygons.lower50}
+                fill="none"
+                stroke={COLOR_GOLD_LINE}
+                strokeOpacity={0.7}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
               />
             </>
           )}
@@ -1008,10 +1121,11 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <span
                 aria-hidden="true"
+                data-hero-legend-swatch="fan"
                 className="inline-block h-2 w-3 shrink-0 rounded-sm"
                 style={{
-                  backgroundColor: "rgba(201, 165, 74, 0.34)",
-                  border: "1px solid rgba(201, 165, 74, 0.65)",
+                  backgroundColor: `color-mix(in srgb, ${COLOR_FAN_NAVY} 55%, transparent)`,
+                  border: `1px solid ${COLOR_FAN_NAVY}`,
                 }}
               />
               <span>{FAN_BAND_CAPTION}</span>
@@ -1247,17 +1361,26 @@ function MarksPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
   );
 }
 
-interface PlacedFlag {
+export interface PlacedFlag {
   readonly flag: HeroFlag;
   readonly label: string;
   readonly frac: number;
   readonly lane: number;
   readonly transform: string;
+  readonly leftPx: number;
+  readonly rightPx: number;
 }
 
-function layoutScheduleFlags(
+interface CandidatePlacement {
+  readonly transform: string;
+  readonly leftPx: number;
+  readonly rightPx: number;
+}
+
+export function layoutScheduleFlags(
   flags: readonly HeroFlag[],
   dateToFrac: (date: string) => number,
+  refWidthPx: number = SCHEDULE_REF_WIDTH_PX,
 ): { placed: PlacedFlag[]; laneCount: number } {
   // 引越し目安は近い順に最大2つまで
   let moveCount = 0;
@@ -1270,56 +1393,98 @@ function layoutScheduleFlags(
     filtered.push(f);
   }
 
-  const maxLanes = 3;
-  const laneRightEdges = [-1, -1, -1];
+  const laneRightEdges: number[] = [];
   const placed: PlacedFlag[] = [];
 
   for (const flag of filtered) {
     const frac = dateToFrac(flag.date);
     const label = shortFlagLabel(flag);
-    const widthFrac = estimateLabelWidthFrac(label);
+    const widthPx = estimateFlagWidthPx(label);
+    const x = frac * refWidthPx;
 
-    let leftEdge: number;
-    let rightEdge: number;
-    let transform: string;
-    if (frac + widthFrac / 2 > 0.99) {
-      transform = "translateX(-100%)";
-      leftEdge = frac - widthFrac;
-      rightEdge = frac;
-    } else if (frac - widthFrac / 2 < 0.01) {
-      transform = "translateX(0%)";
-      leftEdge = frac;
-      rightEdge = frac + widthFrac;
-    } else {
-      transform = "translateX(-50%)";
-      leftEdge = frac - widthFrac / 2;
-      rightEdge = frac + widthFrac / 2;
+    const centered: CandidatePlacement = {
+      transform: "translateX(-50%)",
+      leftPx: x - widthPx / 2,
+      rightPx: x + widthPx / 2,
+    };
+    const leftAnchored: CandidatePlacement = {
+      transform: "translateX(0%)",
+      leftPx: x,
+      rightPx: x + widthPx,
+    };
+    const rightAnchored: CandidatePlacement = {
+      transform: "translateX(-100%)",
+      leftPx: x - widthPx,
+      rightPx: x,
+    };
+
+    const preferred: CandidatePlacement =
+      centered.rightPx > refWidthPx - 1
+        ? rightAnchored
+        : centered.leftPx < 1
+          ? leftAnchored
+          : centered;
+
+    const alternatives: CandidatePlacement[] = [];
+    if (
+      preferred.transform !== leftAnchored.transform &&
+      leftAnchored.rightPx <= refWidthPx
+    ) {
+      alternatives.push(leftAnchored);
+    }
+    if (
+      preferred.transform !== rightAnchored.transform &&
+      rightAnchored.leftPx >= 0
+    ) {
+      alternatives.push(rightAnchored);
     }
 
     let chosenLane = -1;
-    for (let lane = 0; lane < maxLanes; lane++) {
-      if (leftEdge >= laneRightEdges[lane] + 0.015) {
+    let chosenPlacement: CandidatePlacement = preferred;
+
+    // 1. 優先配置のまま既存レーンに重ならずに入るか試す
+    for (let lane = 0; lane < laneRightEdges.length; lane++) {
+      if (preferred.leftPx >= laneRightEdges[lane] + SCHEDULE_FLAG_GAP_PX) {
         chosenLane = lane;
+        chosenPlacement = preferred;
         break;
       }
     }
+
+    // 2. 収まらない場合、ピン位置は変えずに寄せ方を変えて既存レーンに入るか試す
     if (chosenLane < 0) {
-      let minRight = laneRightEdges[0];
-      chosenLane = 0;
-      for (let lane = 1; lane < maxLanes; lane++) {
-        if (laneRightEdges[lane] < minRight) {
-          minRight = laneRightEdges[lane];
-          chosenLane = lane;
+      outer: for (const alt of alternatives) {
+        for (let lane = 0; lane < laneRightEdges.length; lane++) {
+          if (alt.leftPx >= laneRightEdges[lane] + SCHEDULE_FLAG_GAP_PX) {
+            chosenLane = lane;
+            chosenPlacement = alt;
+            break outer;
+          }
         }
       }
     }
 
-    laneRightEdges[chosenLane] = rightEdge;
-    placed.push({ flag, label, frac, lane: chosenLane, transform });
+    // 3. それでも重なる場合は新しいレーンへ逃がす（同一レーンで重ねない）
+    if (chosenLane < 0) {
+      chosenLane = laneRightEdges.length;
+      chosenPlacement = preferred;
+      laneRightEdges.push(chosenPlacement.rightPx);
+    } else {
+      laneRightEdges[chosenLane] = chosenPlacement.rightPx;
+    }
+
+    placed.push({
+      flag,
+      label,
+      frac,
+      lane: chosenLane,
+      transform: chosenPlacement.transform,
+      leftPx: chosenPlacement.leftPx,
+      rightPx: chosenPlacement.rightPx,
+    });
   }
 
-  const usedLanes = placed.reduce((acc, p) => Math.max(acc, p.lane + 1), 1);
-  return { placed, laneCount: Math.max(1, Math.min(maxLanes, usedLanes)) };
+  return { placed, laneCount: Math.max(1, laneRightEdges.length) };
 }
 
 function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
@@ -1327,9 +1492,17 @@ function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
     row.flags ?? [],
     axis.dateToFrac,
   );
-  const laneTops =
-    laneCount === 1 ? [5] : laneCount === 2 ? [2, 21] : [2, 19, 36];
-  const height = laneCount === 1 ? 28 : laneCount === 2 ? 40 : 54;
+  const laneTop = (lane: number): number => {
+    if (laneCount === 1) return 5;
+    if (laneCount === 2) return lane === 0 ? 2 : 21;
+    return 2 + lane * SCHEDULE_LANE_STEP_PX;
+  };
+  const height =
+    laneCount === 1
+      ? 28
+      : laneCount === 2
+        ? 40
+        : 2 + laneCount * SCHEDULE_LANE_STEP_PX + 1;
 
   return (
     <div className="min-w-0">
@@ -1349,7 +1522,7 @@ function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
         {placed.map(({ flag, label, frac, lane, transform }, idx) => {
           const leftPct = fracToPercent(frac);
           const isGold = flag.kind === "sq" || flag.kind === "deadline";
-          const topPx = laneTops[lane] ?? 2;
+          const topPx = laneTop(lane);
           return (
             <span key={`flag-wrap-${flag.kind}-${flag.date}-${idx}`}>
               <span
@@ -1431,9 +1604,9 @@ export function HeroTimeline({ axis, rows, weatherSky }: HeroTimelineProps) {
             <div
               key={row.id}
               data-hero-row={rowAttr}
-              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-1.5 md:grid-cols-[8.5rem_minmax(0,1fr)_12rem] md:gap-x-3 md:gap-y-0"
+              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-1.5 md:grid-cols-[9.5rem_minmax(0,1fr)_12rem] md:gap-x-3 md:gap-y-0"
             >
-              {/* ラベル列（モバイル：1行目左、デスクトップ：左列 8.5rem・折り返し） */}
+              {/* ラベル列（モバイル：1行目左、デスクトップ：左列 9.5rem・折り返し） */}
               <div className="min-w-0 md:order-1">
                 <div className="text-xs font-bold leading-snug text-ink">
                   {row.label}

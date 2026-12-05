@@ -750,6 +750,16 @@ function monthlyConnectorToToday(
   ];
 }
 
+function shortHousingScopeLabel(label: string): string {
+  if (label === "東京都" || label === "大阪府" || label === "愛知県") {
+    return label.slice(0, -1);
+  }
+  if (label === "九州・沖縄地方") {
+    return "九州・沖縄";
+  }
+  return label;
+}
+
 function buildMonthlyRows(params: {
   readonly axis: HeroAxis;
   readonly region: HeroRegionInput;
@@ -871,7 +881,7 @@ function buildMonthlyRows(params: {
 
   const housingRow: HeroRow = {
     id: "housing",
-    label: `マンション価格（${housingLabel}）`,
+    label: `マンション（${shortHousingScopeLabel(housingLabel)}）`,
     kind: "monthly",
     points: housingVisible,
     futurePoints: monthlyConnectorToToday(housingLatest, axis.today),

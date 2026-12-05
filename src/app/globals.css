@@ -41,6 +41,7 @@
   --chart-tertiary: #a7bde4;
   --chart-neutral: #7c8292;
   --chart-grid: #e8e2d7;
+  --hero-fan-fill: #1e3a6e;
 }
 
 :root.dark {
@@ -66,6 +67,7 @@
   --chart-tertiary: #a7bde4;
   --chart-neutral: #8b92a6;
   --chart-grid: #2e3347;
+  --hero-fan-fill: #5c8ae0;
 }
 
 @theme inline {

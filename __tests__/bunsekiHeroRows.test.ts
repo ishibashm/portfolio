@@ -310,6 +310,45 @@ describe("bunseki hero rows", () => {
     expect(taxFiling!.daysUntil).toBe(73);
   });
 
+  it("uses short housing row labels that fit cleanly for both prefectures and regions", () => {
+    const aichiHousing = result.rows.find((r) => r.id === "housing")!;
+    expect(aichiHousing.label).toBe("マンション（愛知）");
+
+    const mlitWithScopes = {
+      ...mlitBase,
+      byScope: {
+        ...mlitBase.byScope,
+        東京都: mlitBase.series.aichi,
+        中国地方: mlitBase.series.national,
+      },
+    };
+
+    const tokyoResult = buildHeroRows({
+      todayJst: today,
+      range: "3m",
+      mlitHousing: { ok: true, data: mlitWithScopes },
+    });
+    expect(tokyoResult.rows.find((r) => r.id === "housing")!.label).toBe(
+      "マンション（東京）",
+    );
+
+    const shimaneResult = buildHeroRows({
+      todayJst: today,
+      range: "3m",
+      region: {
+        prefCode: 32,
+        prefName: "島根県",
+        city: "松江",
+        watcherRegionKey: "chugoku",
+        watcherRegionLabel: "中国",
+      },
+      mlitHousing: { ok: true, data: mlitWithScopes },
+    });
+    expect(shimaneResult.rows.find((r) => r.id === "housing")!.label).toBe(
+      "マンション（中国地方）",
+    );
+  });
+
   it("contains zero forbidden words across all generated row copy", () => {
     for (const row of result.rows) {
       const texts = collectRowTexts(row);

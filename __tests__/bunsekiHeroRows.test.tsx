@@ -3,12 +3,17 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  buildFanPolygons,
   FAN_BAND_CAPTION,
   fracToPercent,
   FUTURE_ZOOM_NOTE,
   HeroTimeline,
+  layoutScheduleFlags,
+  LINE_SVG_HEIGHT,
   MIN_MARK_FRAC_GAP,
   MONTHLY_BAND_CAPTION,
+  SCHEDULE_FLAG_GAP_PX,
+  SCHEDULE_REF_WIDTH_PX,
   thinPointMarks,
   WEATHER_BAND_CAPTION,
 } from "@/components/bunseki/HeroTimeline";
@@ -248,10 +253,20 @@ describe("HeroTimeline component", () => {
       /emerald|rose-|red-\d|green-|theme-good|theme-bad/,
     );
 
-    // USDJPY row: fan bands, event overlay, captions, relation, and both position + regime
+    // USDJPY row: navy fan bands (50% darker than 90%, thin gold edge on 50%), navy legend swatch, event overlay, captions, relation, and both position + regime
     const usdjpyHtml = blocks.get("usdjpy")!;
     expect(usdjpyHtml).toContain('data-hero-band="fan-90"');
     expect(usdjpyHtml).toContain('data-hero-band="fan-50"');
+    expect(usdjpyHtml).toContain('data-hero-band="fan-50-edge"');
+    expect(usdjpyHtml).toMatch(
+      /data-hero-band="fan-90"[^>]*fill="var\(--hero-fan-fill, #1e3a6e\)"[^>]*fill-opacity="0\.25"/,
+    );
+    expect(usdjpyHtml).toMatch(
+      /data-hero-band="fan-50"[^>]*fill="var\(--hero-fan-fill, #1e3a6e\)"[^>]*fill-opacity="0\.45"/,
+    );
+    expect(usdjpyHtml).toMatch(
+      /data-hero-legend-swatch="fan"[^>]*--hero-fan-fill/,
+    );
     expect(usdjpyHtml).toContain('data-hero-band="event-iqr"');
     expect(usdjpyHtml).toContain('data-hero-line="event-avg"');
     expect(usdjpyHtml).toContain(FAN_BAND_CAPTION);
@@ -260,6 +275,9 @@ describe("HeroTimeline component", () => {
     expect(usdjpyHtml).toMatch(
       /(高い方|低い方|いつもの範囲)／(上向き|横ばい|下向き)・(荒れている|ふつう|静か)/,
     );
+
+    // Housing label shortened so it does not wrap mid-word
+    expect(blocks.get("housing")!).toContain("マンション（愛知）");
 
     // US10Y & JP10Y & COT-JPY have fan bands and position + regime
     for (const mId of ["us10y", "jp10y", "cot-jpy"]) {
@@ -406,6 +424,133 @@ describe("HeroTimeline component", () => {
     expect(eclipseSpans.length).toBeGreaterThan(0);
     for (const m of eclipseSpans) {
       expect(m[1]).toBe("");
+    }
+  });
+
+  it("clamps oversized 90% fan to <=70% of row height while preserving past-line vertical readability", () => {
+    const axis = buildAxis({ todayJst: "2026-12-05", range: "3m" });
+    const row: HeroRow = {
+      id: "usdjpy",
+      label: "ドル円",
+      kind: "line",
+      points: [
+        { date: "2026-09-10", value: 155 },
+        { date: "2026-10-15", value: 157 },
+        { date: "2026-12-04", value: 159 },
+      ],
+      fan: {
+        kind: "pct",
+        anchorDate: "2026-12-04",
+        anchorValue: 159,
+        gapDays: 1,
+        n: 500,
+        points: [
+          {
+            date: "2026-12-10",
+            horizonDays: 5,
+            p05: 145,
+            p25: 153,
+            p50: 159,
+            p75: 165,
+            p95: 173,
+          },
+          {
+            date: "2027-01-19",
+            horizonDays: 45,
+            p05: 125,
+            p25: 145,
+            p50: 159,
+            p75: 173,
+            p95: 195,
+          },
+        ],
+      },
+      today: { valueText: "159.00円" },
+    };
+
+    const html = renderToStaticMarkup(
+      <HeroTimeline axis={axis} rows={[row]} />,
+    );
+    const fan90Match = /data-hero-band="fan-90" points="([^"]+)"/.exec(html);
+    expect(fan90Match).not.toBeNull();
+    const ys = fan90Match![1]
+      .split(/\s+/)
+      .map((pair) => Number(pair.split(",")[1]));
+    const fanHeight = Math.max(...ys) - Math.min(...ys);
+    expect(fanHeight).toBeLessThanOrEqual(LINE_SVG_HEIGHT * 0.7 + 0.5);
+    expect(fanHeight).toBeGreaterThan(LINE_SVG_HEIGHT * 0.25);
+
+    // Past line must not be squashed flat
+    const pastMatch = /data-hero-line="past" points="([^"]+)"/.exec(html);
+    expect(pastMatch).not.toBeNull();
+    const pastYs = pastMatch![1]
+      .split(/\s+/)
+      .map((pair) => Number(pair.split(",")[1]));
+    const pastHeight = Math.max(...pastYs) - Math.min(...pastYs);
+    expect(pastHeight).toBeGreaterThan(LINE_SVG_HEIGHT * 0.25);
+
+    // Direct buildFanPolygons check on flat valueToY
+    const shapes = buildFanPolygons(
+      row.fan!,
+      axis,
+      (v) => 26 - (v - 159) * 3,
+      LINE_SVG_HEIGHT,
+    );
+    expect(shapes).not.toBeNull();
+    const directYs = shapes!.outer90
+      .split(/\s+/)
+      .map((pair) => Number(pair.split(",")[1]));
+    expect(Math.max(...directYs) - Math.min(...directYs)).toBeLessThanOrEqual(
+      LINE_SVG_HEIGHT * 0.7 + 0.5,
+    );
+  });
+
+  it("lays out schedule flags without any same-lane rectangle overlap at 375px and 1280px widths", () => {
+    for (const range of ["3m", "1y", "5y"] as const) {
+      const hero = buildSampleHero(range);
+      const schedule = hero.rows.find((r) => r.id === "schedule")!;
+      const { placed } = layoutScheduleFlags(
+        schedule.flags ?? [],
+        hero.axis.dateToFrac,
+        SCHEDULE_REF_WIDTH_PX,
+      );
+      expect(placed.length).toBeGreaterThan(0);
+
+      // Verify zero overlap per lane at both narrow (375 viewport ~295px) and wide (1280 viewport ~600px) widths
+      for (const widthPx of [SCHEDULE_REF_WIDTH_PX, 306, 600]) {
+        const byLane = new Map<number, { left: number; right: number }[]>();
+        for (const p of placed) {
+          const w = p.rightPx - p.leftPx;
+          const x = p.frac * widthPx;
+          const left =
+            p.transform === "translateX(-100%)"
+              ? x - w
+              : p.transform === "translateX(0%)"
+                ? x
+                : x - w / 2;
+          const right = left + w;
+          expect(
+            left,
+            `range=${range} width=${widthPx} ${p.label}`,
+          ).toBeGreaterThanOrEqual(-1);
+          expect(
+            right,
+            `range=${range} width=${widthPx} ${p.label}`,
+          ).toBeLessThanOrEqual(widthPx + 1);
+          const list = byLane.get(p.lane) ?? [];
+          list.push({ left, right });
+          byLane.set(p.lane, list);
+        }
+        for (const [lane, rects] of byLane.entries()) {
+          rects.sort((a, b) => a.left - b.left);
+          for (let i = 1; i < rects.length; i++) {
+            expect(
+              rects[i].left - rects[i - 1].right,
+              `range=${range} width=${widthPx} lane=${lane} overlap`,
+            ).toBeGreaterThanOrEqual(SCHEDULE_FLAG_GAP_PX - 0.1);
+          }
+        }
+      }
     }
   });
 
