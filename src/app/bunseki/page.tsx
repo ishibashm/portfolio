@@ -82,8 +82,9 @@ import { getRegisteredProfile } from "@/lib/todayWeather/registeredOrigin";
 import { getHonmeiStar } from "@/utils/ephemerisEngine";
 import { parseJapanDateTime, todayInJapan } from "@/utils/japanDate";
 
-// 取得結果は marketSources のメモリに最大24時間置く。頁そのものは毎回描く（ビルド時には取りに行かない）
-export const dynamic = "force-dynamic";
+// 取得結果は marketSources のメモリに最大24時間置く（県ごとのキー）。頁そのものは毎回描く（ビルド時には取りに行かない）。
+// cookies()（登録地の読み取り）と searchParams を読むので動的描画になり、ログイン利用者の頁は共有キャッシュに載らない。
+// force-dynamic は書かない（索引しない頁なので sitemap の見張りとも整合する）。
 export const revalidate = 0;
 
 const PAGE_TITLE = "多角的な分析（暦・方位・天気・市場・アノマリー）";
