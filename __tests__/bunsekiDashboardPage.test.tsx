@@ -286,6 +286,9 @@ describe("BunsekiDashboardPage", () => {
     const eventLis = eventSectionMatch![0].match(/<li\b/g) ?? [];
     expect(eventLis.length).toBeGreaterThan(0);
     expect(eventLis.length).toBeLessThanOrEqual(3);
+    expect(eventSectionMatch![0]).toMatch(
+      /・(差は不明瞭|補正後も差あり|偶然の可能性|件数不足)|（件数不足）/,
+    );
 
     const decisionSectionMatch = /次に決める時期[\s\S]*$/.exec(summaryHtml);
     expect(decisionSectionMatch).not.toBeNull();

@@ -135,13 +135,13 @@ describe("highlights", () => {
     expect(rally?.text).toContain("残り");
     expect(rally?.short).toContain("いま〜");
     expect(rally?.short).toContain("残り");
-    expect(rally?.short).toContain("｜上昇52%・平均+0.08%・n=24");
+    expect(rally?.short).toContain("｜上昇52%・平均+0.08%・n=24・差は不明瞭");
     expect(rally?.short).not.toContain("差ははっきりしない");
 
     const futureItem = items.find((it) => !it.ongoing);
     expect(futureItem).toBeDefined();
     expect(futureItem?.short).toMatch(
-      /^\d+\/\d+（あと\d+日）.+｜上昇52%・平均\+0\.08%・n=24$/,
+      /^\d+\/\d+（あと\d+日）.+｜上昇52%・平均\+0\.08%・n=24・差は不明瞭$/,
     );
 
     const forbidden = ["予測", "上がるでしょう", "下がるでしょう", "目標"];
@@ -179,6 +179,57 @@ describe("highlights", () => {
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
       expect(item.short).toContain("｜n=3（件数不足）");
+    }
+  });
+
+  it("appends short verdict labels to upcomingEvents short for all 4 verdicts", () => {
+    const cases: {
+      comp: FlagComparison;
+      expectedShort: string;
+    }[] = [
+      {
+        comp: makeComp(41, 0.03, 0.56, 0.4, 0.5),
+        expectedShort: "｜上昇56%・平均+0.03%・n=41・差は不明瞭",
+      },
+      {
+        comp: makeComp(20, 0.2, 0.7, 0.001, 0.002),
+        expectedShort: "｜上昇70%・平均+0.20%・n=20・補正後も差あり",
+      },
+      {
+        comp: makeComp(20, 0.1, 0.6, 0.02, 0.03),
+        expectedShort: "｜上昇60%・平均+0.10%・n=20・偶然の可能性",
+      },
+      {
+        comp: makeComp(20, 0.05, 0.5, null, null),
+        expectedShort: "｜上昇50%・平均+0.05%・n=20・件数不足",
+      },
+    ];
+
+    for (const { comp, expectedShort } of cases) {
+      const comparisons: EventComparisonsResult = {
+        testsCount: 10,
+        bonferroniAlpha: 0.005,
+        rows: EVENT_DEFS.map((event) => ({
+          event,
+          available: true,
+          byTarget: {
+            usdjpy: comp,
+            us10y: null,
+            jp10y: null,
+          },
+        })),
+      };
+
+      const items = upcomingEvents({
+        today: "2026-12-05",
+        calendarFrom: "2026-12-05",
+        calendarTo: "2027-02-28",
+        comparisons,
+        limit: 1,
+      });
+
+      expect(items).toHaveLength(1);
+      expect(items[0].short).toContain(expectedShort);
     }
   });
 });

@@ -166,6 +166,19 @@ function eventDayFlag(day: CalendarEventDay, id: EventId): boolean {
   }
 }
 
+function shortVerdict(verdict: HighlightVerdict): string {
+  switch (verdict) {
+    case "差ははっきりしない":
+      return "差は不明瞭";
+    case "補正後も差あり":
+      return "補正後も差あり";
+    case "補正前のみ差あり（偶然の可能性）":
+      return "偶然の可能性";
+    case "件数不足":
+      return "件数不足";
+  }
+}
+
 export function classifyVerdict(
   comp: FlagComparison | null,
   bonferroniAlpha: number,
@@ -259,7 +272,7 @@ export function upcomingEvents(params: {
       ? `過去5年のドル円 上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%（n=${past.n}）${past.verdict}`
       : `過去5年のドル円（n=${past.n}）${past.verdict}`;
     const shortPastText = hasEnoughPast
-      ? `上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%・n=${past.n}`
+      ? `上昇${Math.round(past.upRatio! * 100)}%・平均${past.mean! >= 0 ? "+" : "−"}${Math.abs(past.mean!).toFixed(2)}%・n=${past.n}・${shortVerdict(past.verdict)}`
       : `n=${past.n}（件数不足）`;
 
     const whenText = span.ongoing
