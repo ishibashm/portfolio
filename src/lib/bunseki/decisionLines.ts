@@ -188,12 +188,13 @@ function percentileLevel(percentile: number): "高め" | "低め" | "通常" {
   return "通常";
 }
 
-function formatYoyPlain(value: number, connective = false): string {
-  const rounded = Number(value.toFixed(1));
-  const absText = Math.abs(rounded).toFixed(1);
-  if (rounded > 0) return connective ? `${absText}%高く` : `${absText}%高い`;
-  if (rounded < 0) return connective ? `${absText}%低く` : `${absText}%低い`;
-  return connective ? "前年と同水準で" : "前年と同水準";
+function percentileLevelPlain(
+  percentile: number,
+): "高い方" | "低い方" | "いつもの範囲" {
+  const level = percentileLevel(percentile);
+  if (level === "高め") return "高い方";
+  if (level === "低め") return "低い方";
+  return "いつもの範囲";
 }
 
 function deduplicateSources(list: readonly SourceInfo[]): SourceInfo[] {
@@ -244,8 +245,8 @@ export function buildDecisionLines(
       .slice(0, 2)
       .join("・");
     const moveShort = moveLabels
-      ? `${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）は${moveLabels}。あと${movePrimary.daysUntil}日`
-      : `${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）が候補。あと${movePrimary.daysUntil}日`;
+      ? `次の目安は${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）の${moveLabels}（あと${movePrimary.daysUntil}日）`
+      : `次の目安は${formatMonthDay(movePrimary.date)}（${movePrimary.weekdayLabel}）（あと${movePrimary.daysUntil}日）`;
     lines.push({
       id: "move",
       group: "move",
@@ -280,12 +281,12 @@ export function buildDecisionLines(
     let shortMovePart: string;
     if (moveHints.notable.length > 0) {
       movePart = moveHints.notable[0].text;
-      shortMovePart = `${moveHints.notable[0].label}の動きは大きめ`;
+      shortMovePart = "直近の動きは大きめ";
     } else {
       const sampleCount = moveHints.all[0].stats.n;
       const suffix = moveHints.all.length > 1 ? "ほか" : "";
       movePart = `直近20観測は過去5年の中でいつもの範囲です（上位25%超なし・n=${sampleCount}${suffix}）`;
-      shortMovePart = "直近の動きは通常";
+      shortMovePart = "直近の動きは通常の範囲";
     }
     const assetSources = deduplicateSources(
       moveHints.all.map((item) => marketSourceForHint(item.id)),
@@ -294,7 +295,7 @@ export function buildDecisionLines(
       id: "asset",
       group: "asset",
       title: "資産の見直し",
-      short: `${formatMonthDay(reviewDates.nextHalfYear.date)}まで${reviewDates.nextHalfYear.daysUntil}日。${shortMovePart}`,
+      short: `${shortMovePart}。次の区切りは${formatMonthDay(reviewDates.nextHalfYear.date)}（あと${reviewDates.nextHalfYear.daysUntil}日）`,
       text: `資産の見直し：${reviewPart}｜${movePart}`,
       detailAnchor: "#asset",
       muted: moveHints.notable.length === 0,
@@ -323,13 +324,13 @@ export function buildDecisionLines(
         ? `過去5年の${formatRankPosition(loanPercentile5y.percentile)}（n=${loanPercentile5y.n}）`
         : `過去5年の件数不足（n=${clipped.length}）`;
       const shortPosText = loanPercentile5y
-        ? `過去5年では${percentileLevel(loanPercentile5y.percentile)}`
-        : "過去5年は件数不足";
+        ? `過去5年では${percentileLevelPlain(loanPercentile5y.percentile)}`
+        : "過去5年の件数不足";
       lines.push({
         id: "loan",
         group: "loan",
         title: "住宅ローン（長期金利）",
-        short: `日本の長期金利は${loanLatest.value.toFixed(2)}%。${shortPosText}`,
+        short: `${shortPosText}（日本の長期金利 ${loanLatest.value.toFixed(2)}%）`,
         text: `住宅ローン（借り換え）：日本10年債 ${loanLatest.value.toFixed(2)}%（財務省・${loanLatest.date}）、${posText}。フラット35の金利は載せていません`,
         detailAnchor: "#economy",
         sources: [marketToSourceInfo("jp10y")],
@@ -352,6 +353,7 @@ export function buildDecisionLines(
 
     const parts: string[] = [];
     const shortParts: string[] = [];
+    let firstDirection: number | null = null;
     for (const item of targetItems) {
       const yoy = item.yoyDistribution;
       if (yoy.latestYoyPct === null) continue;
@@ -369,19 +371,31 @@ export function buildDecisionLines(
         `${item.name} 前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}（${meta.join("・")}）`,
       );
       const roundedYoy = Number(yoy.latestYoyPct.toFixed(1));
+      const absText = Math.abs(roundedYoy).toFixed(1);
+      const dir = Math.sign(roundedYoy);
       if (shortParts.length === 0) {
+        firstDirection = dir;
         const subject =
           item.id === "household-durables"
             ? "家電の物価"
             : `${item.name}の物価`;
-        shortParts.push(
-          roundedYoy === 0
-            ? `${subject}は前年と同水準`
-            : `${subject}は前年より${formatYoyPlain(yoy.latestYoyPct)}`,
-        );
+        if (dir > 0) {
+          shortParts.push(`${subject}は前年より高い（${absText}%）`);
+        } else if (dir < 0) {
+          shortParts.push(`${subject}は前年より低い（${absText}%）`);
+        } else {
+          shortParts.push(`${subject}は前年と同水準`);
+        }
       } else {
         const shortName = item.id === "household-durables" ? "家電" : item.name;
-        shortParts.push(`${shortName}は${formatYoyPlain(yoy.latestYoyPct)}`);
+        const particle = dir === firstDirection ? "も" : "は";
+        if (dir > 0) {
+          shortParts.push(`${shortName}${particle}高い（${absText}%）`);
+        } else if (dir < 0) {
+          shortParts.push(`${shortName}${particle}低い（${absText}%）`);
+        } else {
+          shortParts.push(`${shortName}${particle}前年と同水準`);
+        }
       }
     }
 
@@ -409,10 +423,10 @@ export function buildDecisionLines(
   const startD = Number(deadlineStatus.startDate.slice(8, 10));
   const deadlineShort =
     deadlineStatus.status === "upcoming"
-      ? `確定申告の受付は${startM}/${startD}から（あと${deadlineStatus.daysToStart}日）`
+      ? `次の期限は確定申告。受付は${startM}/${startD}から（あと${deadlineStatus.daysToStart}日）`
       : deadlineStatus.status === "open"
         ? deadlineStatus.daysToEnd === 0
-          ? "確定申告の受付は本日が締切"
+          ? "確定申告の受付は本日締切"
           : `確定申告は受付中（期限まであと${deadlineStatus.daysToEnd}日）`
         : "確定申告の受付は終了";
   lines.push({
@@ -458,7 +472,7 @@ export function buildDecisionLines(
       out5y.length,
     );
     const businessShort = currentTokaiPct
-      ? `東海の街の景況感は、過去5年では${percentileLevel(currentTokaiPct.percentile)}`
+      ? `東海の街の景況感は、過去5年では${percentileLevelPlain(currentTokaiPct.percentile)}`
       : `東海の街の景況感は現状${curTokai.latest.value.toFixed(1)}`;
     lines.push({
       id: "business",
@@ -486,10 +500,8 @@ export function buildDecisionLines(
 
     const estateParts: string[] = [];
     const estateSources: SourceInfo[] = [];
-    let housingShortClause: string | null = null;
-    let housingShortConnective: string | null = null;
-    let housingHighSuffix = "";
-    let landShortClause: string | null = null;
+    let housingShort: string | null = null;
+    let landShort: string | null = null;
 
     if (housingOk) {
       const condo = input.mlitHousing.data.series.aichi.condo;
@@ -504,23 +516,22 @@ export function buildDecisionLines(
           `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・前年同月比${formatSigned(yoy.latestYoyPct, 1, "%")}${pos}）`,
         );
         const roundedYoy = Number(yoy.latestYoyPct.toFixed(1));
-        housingShortClause =
-          roundedYoy === 0
-            ? "愛知のマンション価格は前年と同水準"
-            : `愛知のマンション価格は前年比${formatYoyPlain(yoy.latestYoyPct)}`;
-        housingShortConnective =
-          roundedYoy === 0
-            ? "愛知のマンション価格は前年と同水準で"
-            : `愛知のマンション価格は前年比${formatYoyPlain(yoy.latestYoyPct, true)}`;
-        if (hasPct && percentileLevel(yoy.percentile!) === "高め") {
-          housingHighSuffix = "（高め）";
+        const absYoy = Math.abs(roundedYoy).toFixed(1);
+        const isHigh = hasPct && percentileLevel(yoy.percentile!) === "高め";
+        if (isHigh) {
+          housingShort = `愛知のマンション価格は高い方（前年比${roundedYoy < 0 ? "−" : ""}${absYoy}%）`;
+        } else if (roundedYoy > 0) {
+          housingShort = `愛知のマンション価格は前年より高い（${absYoy}%）`;
+        } else if (roundedYoy < 0) {
+          housingShort = `愛知のマンション価格は前年より低い（${absYoy}%）`;
+        } else {
+          housingShort = "愛知のマンション価格は前年と同水準";
         }
       } else {
         estateParts.push(
           `愛知マンション指数 ${condo.latest.value.toFixed(1)}（${formatYearMonth(condo.latest.date)}・n=${condo.n}）`,
         );
-        housingShortClause = `愛知のマンション指数は${condo.latest.value.toFixed(1)}`;
-        housingShortConnective = `愛知のマンション指数は${condo.latest.value.toFixed(1)}で`;
+        housingShort = `愛知のマンション指数は${condo.latest.value.toFixed(1)}`;
       }
     }
 
@@ -532,22 +543,36 @@ export function buildDecisionLines(
         estateParts.push(
           `愛知住宅地地価 ${latestY.year}年前年変動率平均${formatSigned(latestY.aichi.meanYoyPct, 1, "%")}（継続${latestY.aichi.yoyCount}地点）`,
         );
-        landShortClause = `地価は${formatYoyPlain(latestY.aichi.meanYoyPct)}`;
+        const roundedLand = Number(latestY.aichi.meanYoyPct.toFixed(1));
+        const absLand = Math.abs(roundedLand).toFixed(1);
+        if (roundedLand > 0) {
+          landShort = housingOk
+            ? `地価も上がっている（${absLand}%）`
+            : `愛知の地価は上がっている（${absLand}%）`;
+        } else if (roundedLand < 0) {
+          landShort = housingOk
+            ? `地価は下がっている（${absLand}%）`
+            : `愛知の地価は下がっている（${absLand}%）`;
+        } else {
+          landShort = housingOk
+            ? "地価は前年と同水準"
+            : "愛知の地価は前年と同水準";
+        }
       } else {
         estateParts.push(
           `愛知住宅地地価 ${latestY.year}年中央値${latestY.aichi.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（${latestY.aichi.n}地点）`,
         );
-        landShortClause = `地価は${Math.round(latestY.aichi.medianPriceYenPerSqm / 10000)}万円/㎡`;
+        landShort = `${housingOk ? "" : "愛知の"}地価は${Math.round(latestY.aichi.medianPriceYenPerSqm / 10000)}万円/㎡`;
       }
     }
 
     let estateShort: string;
-    if (housingShortConnective && landShortClause) {
-      estateShort = `${housingShortConnective}、${landShortClause}${housingHighSuffix}`;
-    } else if (housingShortClause) {
-      estateShort = `${housingShortClause}${housingHighSuffix}`;
+    if (housingShort && landShort) {
+      estateShort = `${housingShort}。${landShort}`;
+    } else if (housingShort) {
+      estateShort = housingShort;
     } else {
-      estateShort = `愛知の${landShortClause ?? "地価"}`;
+      estateShort = landShort ?? "愛知の地価";
     }
 
     lines.push({

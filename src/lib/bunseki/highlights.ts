@@ -8,6 +8,11 @@ import {
 import type { CorrelationBasis, CorrelationCell } from "./correlation";
 import type { EventComparisonsResult, FlagComparison } from "./eventComparison";
 
+export type CorrelationRelation =
+  | "一緒に動きやすい"
+  | "逆に動きやすい"
+  | "ほぼ関係なし";
+
 export interface CorrelationHighlight {
   readonly a: string;
   readonly b: string;
@@ -15,6 +20,9 @@ export interface CorrelationHighlight {
   readonly n: number;
   readonly p: number;
   readonly rangeLabel: string;
+  readonly pairLabel: string;
+  readonly relation: CorrelationRelation;
+  readonly life: string;
   readonly short: string;
   readonly stats: string;
   readonly text: string;
@@ -28,6 +36,27 @@ export function correlationStrength(r: number): CorrelationStrength {
   if (absR < 0.6) return "やや強い";
   return "強い";
 }
+
+export function formatCorrelationRelation(r: number): CorrelationRelation {
+  if (Math.abs(r) < 0.2) return "ほぼ関係なし";
+  return r >= 0.2 ? "一緒に動きやすい" : "逆に動きやすい";
+}
+
+const SERIES_PLAIN_LABELS: Record<string, string> = {
+  usdjpy: "ドル円",
+  us10y: "米国の長期金利",
+  jp10y: "日本の長期金利",
+  wti: "原油",
+  "cot-vix": "投機筋のVIX先物買い",
+  "cot-es": "投機筋の株先物買い",
+  "cot-jpy": "投機筋の円買い",
+  cpanxw: "不安のものさし",
+  temp: "名古屋の気温",
+  precip: "名古屋の雨",
+  "mansion-aichi": "愛知のマンション価格",
+  "watcher-tokai": "東海の街の景況感",
+  "cpi-car": "自動車の物価",
+};
 
 interface SeriesPlainPhrase {
   readonly rise: string;
@@ -139,6 +168,65 @@ export function formatCorrelationPlain(params: {
   return `${phraseA.rise}${basisUnit(basis)}は、${bClause}（${strength}${dirLabel}）`;
 }
 
+interface KnownLifeRule {
+  readonly sign: 1 | -1;
+  readonly text: string;
+}
+
+const KNOWN_CORRELATION_LIFE: Record<string, KnownLifeRule> = {
+  "us10y|usdjpy": {
+    sign: 1,
+    text: "過去の傾向では、米金利が上がる日はドル円も上がりやすい。金利のニュースは円安の合図になりやすい",
+  },
+  "cot-jpy|usdjpy": {
+    sign: -1,
+    text: "過去の傾向では、ドル円が上がる週は投機筋の円買いが減りやすい。円安の局面では、円を買う建玉が細りやすい",
+  },
+  "cot-es|wti": {
+    sign: 1,
+    text: "過去の傾向では、原油が上がる週は投機筋の株先物買いも増えやすい。原油高と株の楽観が重なりやすい",
+  },
+  "us10y|wti": {
+    sign: 1,
+    text: "過去の傾向では、米金利が上がる日は原油も上がりやすい。金利と原油が同じ方向に振れやすい",
+  },
+  "watcher-tokai|wti": {
+    sign: -1,
+    text: "過去の傾向では、原油が上がる月は東海の街の景況感が悪くなりやすい。燃料高のときは街の景気が控えめになりやすい",
+  },
+  "cot-es|cot-vix": {
+    sign: -1,
+    text: "過去の傾向では、不安を買う動き（VIX先物）と株を買う動きは同時には増えにくい",
+  },
+  "usdjpy|wti": {
+    sign: 1,
+    text: "過去の傾向では、ドル円が上がる日は原油も上がりやすい。円安と原油高が重なりやすい",
+  },
+};
+
+export function formatCorrelationLife(params: {
+  readonly aId: string;
+  readonly aLabel: string;
+  readonly bId: string;
+  readonly bLabel: string;
+  readonly r: number;
+  readonly basis: CorrelationBasis;
+}): string {
+  if (Math.abs(params.r) < 0.2) {
+    return "過去の傾向では、この二つの関係ははっきりしない";
+  }
+  const key = [params.aId, params.bId].sort().join("|");
+  const known = KNOWN_CORRELATION_LIFE[key];
+  if (known && Math.sign(params.r) === known.sign) {
+    return known.text;
+  }
+  const plain = formatCorrelationPlain(params).replace(
+    /（(?:弱い|やや強い|強い)[^）]*）$/,
+    "",
+  );
+  return `過去の傾向では、${plain}`;
+}
+
 function isExcludedPair(
   idA: string,
   idB: string,
@@ -191,7 +279,9 @@ export function topCorrelations(
           ? `同じ向きに動きやすい +${absR.toFixed(2)}`
           : `逆向きに動きやすい −${absR.toFixed(2)}`;
       const weak = absR < 0.2 ? "（弱い）" : "";
-      const short = formatCorrelationPlain({
+      const pairLabel = `${SERIES_PLAIN_LABELS[defA.id] ?? defA.label}と${SERIES_PLAIN_LABELS[defB.id] ?? defB.label}`;
+      const relation = formatCorrelationRelation(cell.r);
+      const life = formatCorrelationLife({
         aId: defA.id,
         aLabel: defA.label,
         bId: defB.id,
@@ -199,6 +289,7 @@ export function topCorrelations(
         r: cell.r,
         basis: cell.basis,
       });
+      const short = `${pairLabel}：${relation}`;
       const stats = `${sign}${absR.toFixed(2)}・n=${cell.n}`;
       const text = `${defA.label}と${defB.label}：${dir}（n=${cell.n}・${rangeLabel}）${weak}`;
 
@@ -209,6 +300,9 @@ export function topCorrelations(
         n: cell.n,
         p: cell.p,
         rangeLabel,
+        pairLabel,
+        relation,
+        life,
         short,
         stats,
         text,

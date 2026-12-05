@@ -196,38 +196,47 @@ describe("decisionLines", () => {
     const moveLine = res.lines.find((l) => l.group === "move")!;
     expect(moveLine.astrology).toBe(true);
     expect(moveLine.text).toContain("占い上の目安");
-    expect(moveLine.short).toContain("。あと");
+    expect(moveLine.short).toMatch(/^次の目安は\d+\/\d+（.）.+（あと\d+日）$/);
     expect(res.details.move.secondary).not.toBeNull();
     expect(
       res.details.move.secondary!.date > res.details.move.primary!.date,
     ).toBe(true);
 
+    // asset
+    const assetLine = res.lines.find((l) => l.group === "asset")!;
+    expect(assetLine.short).toMatch(
+      /^直近の動きは(大きめ|通常の範囲)。次の区切りは\d+\/\d+（あと\d+日）$/,
+    );
+
     // loan explicitly states Flat35 is not shown
     const loanLine = res.lines.find((l) => l.group === "loan")!;
     expect(loanLine.text).toContain("フラット35の金利は載せていません");
     expect(loanLine.text).toContain("n=");
-    expect(loanLine.short).toContain("日本の長期金利は");
-    expect(loanLine.short).toContain("過去5年では");
+    expect(loanLine.short).toMatch(
+      /^過去5年では(高い方|低い方|いつもの範囲)（日本の長期金利 \d+\.\d{2}%）$/,
+    );
 
     // business never uses 仕入れの目安
     const bizLine = res.lines.find((l) => l.group === "business")!;
     expect(bizLine.text).not.toContain("仕入れの目安");
     expect(bizLine.text).toContain("現状判断DI");
     expect(bizLine.text).toContain("先行き判断DI");
-    expect(bizLine.short).toContain("東海の街の景況感は");
+    expect(bizLine.short).toMatch(
+      /^東海の街の景況感は、過去5年では(高い方|低い方|いつもの範囲)$/,
+    );
 
     // purchase includes both automobiles and household-durables
     const purchaseLine = res.lines.find((l) => l.group === "purchase")!;
     expect(purchaseLine.text).toContain("自動車");
     expect(purchaseLine.text).toContain("家庭用耐久財");
-    expect(purchaseLine.short).toContain("自動車の物価は");
-    expect(purchaseLine.short).toContain("家電は");
+    expect(purchaseLine.short).toContain("自動車の物価は前年より");
+    expect(purchaseLine.short).toMatch(/家電(も|は)(高い|低い|前年と同水準)/);
     expect(res.details.purchase.items).toHaveLength(4);
 
     // deadline
     const dlLine = res.lines.find((l) => l.group === "deadline")!;
     expect(dlLine.text).toContain("あと73日");
-    expect(dlLine.short).toBe("確定申告の受付は2/16から（あと73日）");
+    expect(dlLine.short).toBe("次の期限は確定申告。受付は2/16から（あと73日）");
     expect(res.details.deadline.notShown).toHaveLength(3);
 
     // estate
@@ -236,7 +245,7 @@ describe("decisionLines", () => {
     expect(estateLine.text).toContain("地価");
     expect(estateLine.text).toContain("地点");
     expect(estateLine.short).toContain("愛知のマンション価格は");
-    expect(estateLine.short).toContain("地価は");
+    expect(estateLine.short).toMatch(/地価(も|は)/);
     expect(res.details.estate.housing).not.toBeNull();
     expect(res.details.estate.landPriceYears).toHaveLength(2);
   });

@@ -8,7 +8,9 @@ import type {
 import {
   classifyVerdict,
   correlationStrength,
+  formatCorrelationLife,
   formatCorrelationPlain,
+  formatCorrelationRelation,
   topCorrelations,
   upcomingEvents,
 } from "@/lib/bunseki/highlights";
@@ -77,22 +79,31 @@ describe("highlights", () => {
     expect(top).toHaveLength(2);
     expect(top[0].a).toBe("usdjpy");
     expect(top[0].b).toBe("us10y");
+    expect(top[0].pairLabel).toBe("ドル円と米国の長期金利");
+    expect(top[0].relation).toBe("一緒に動きやすい");
+    expect(top[0].life).toBe(
+      "過去の傾向では、米金利が上がる日はドル円も上がりやすい。金利のニュースは円安の合図になりやすい",
+    );
     expect(top[0].text).toBe(
       "ドル円と米10年債：同じ向きに動きやすい +0.34（n=242・1年）",
     );
-    expect(top[0].short).toBe(
-      "ドル円が上がる日は、米国の長期金利も上がりやすい（やや強い同じ向き）",
-    );
+    expect(top[0].short).toBe("ドル円と米国の長期金利：一緒に動きやすい");
     expect(top[0].stats).toBe("+0.34・n=242");
     expect(top[1].a).toBe("usdjpy");
     expect(top[1].b).toBe("temp");
+    expect(top[1].pairLabel).toBe("ドル円と名古屋の気温");
+    expect(top[1].relation).toBe("ほぼ関係なし");
+    expect(top[1].life).toBe("過去の傾向では、この二つの関係ははっきりしない");
     expect(top[1].text).toBe(
       "ドル円と名古屋の平均気温：逆向きに動きやすい −0.15（n=240・1年）（弱い）",
     );
-    expect(top[1].short).toBe(
-      "ドル円が上がる日は、名古屋の気温は下がりやすい（弱い逆）",
-    );
+    expect(top[1].short).toBe("ドル円と名古屋の気温：ほぼ関係なし");
     expect(top[1].stats).toBe("−0.15・n=240");
+
+    for (const item of top) {
+      expect(item.life.startsWith("過去の傾向では、")).toBe(true);
+      expect(item.life).not.toMatch(/[−+]?0\.\d+|n=\d+|p\s*[=＜<]|%/);
+    }
   });
 
   it("formats correlationStrength and formatCorrelationPlain for known and unknown ids", () => {
@@ -121,6 +132,75 @@ describe("highlights", () => {
         basis: "monthly",
       }),
     ).toBe("指標Aが上がる月は、指標Bも上がりやすい（強い同じ向き）");
+  });
+
+  it("formats formatCorrelationRelation and formatCorrelationLife without statistical numbers", () => {
+    expect(formatCorrelationRelation(0.19)).toBe("ほぼ関係なし");
+    expect(formatCorrelationRelation(-0.19)).toBe("ほぼ関係なし");
+    expect(formatCorrelationRelation(0.2)).toBe("一緒に動きやすい");
+    expect(formatCorrelationRelation(-0.2)).toBe("逆に動きやすい");
+
+    // Weak correlation
+    expect(
+      formatCorrelationLife({
+        aId: "usdjpy",
+        aLabel: "ドル円",
+        bId: "us10y",
+        bLabel: "米10年債",
+        r: 0.15,
+        basis: "daily",
+      }),
+    ).toBe("過去の傾向では、この二つの関係ははっきりしない");
+
+    // Known pair in both orders
+    const expectedUsdjpyCotJpy =
+      "過去の傾向では、ドル円が上がる週は投機筋の円買いが減りやすい。円安の局面では、円を買う建玉が細りやすい";
+    expect(
+      formatCorrelationLife({
+        aId: "usdjpy",
+        aLabel: "ドル円",
+        bId: "cot-jpy",
+        bLabel: "日本円先物 COT",
+        r: -0.53,
+        basis: "weekly",
+      }),
+    ).toBe(expectedUsdjpyCotJpy);
+    expect(
+      formatCorrelationLife({
+        aId: "cot-jpy",
+        aLabel: "日本円先物 COT",
+        bId: "usdjpy",
+        bLabel: "ドル円",
+        r: -0.53,
+        basis: "weekly",
+      }),
+    ).toBe(expectedUsdjpyCotJpy);
+
+    // Known pair with opposite sign falls back without strength parentheses
+    expect(
+      formatCorrelationLife({
+        aId: "usdjpy",
+        aLabel: "ドル円",
+        bId: "us10y",
+        bLabel: "米10年債",
+        r: -0.45,
+        basis: "daily",
+      }),
+    ).toBe("過去の傾向では、ドル円が上がる日は、米国の長期金利は下がりやすい");
+
+    // Unknown pair falls back without strength parentheses
+    const unknownLife = formatCorrelationLife({
+      aId: "unknown-a",
+      aLabel: "指標A",
+      bId: "unknown-b",
+      bLabel: "指標B",
+      r: 0.72,
+      basis: "monthly",
+    });
+    expect(unknownLife).toBe(
+      "過去の傾向では、指標Aが上がる月は、指標Bも上がりやすい",
+    );
+    expect(unknownLife).not.toMatch(/[−+]?0\.\d+|n=\d+|p\s*[=＜<]|%/);
   });
 
   it("classifies all 4 verdicts correctly", () => {
@@ -270,6 +350,7 @@ describe("highlights", () => {
 
       expect(items).toHaveLength(1);
       expect(items[0].short).toContain(expectedShort);
+      expect(items[0].short).not.toMatch(/上昇\d+%|平均|n=\d+|p\s*[=＜<]|%/);
     }
   });
 });

@@ -260,13 +260,13 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("いまの要点");
     expect(summaryHtml).toContain("今日");
     expect(summaryHtml).toContain("次に決める時期");
-    expect(summaryHtml).toContain("いま目立つ相関");
+    expect(summaryHtml).toContain("いま目立つ関係（過去の傾向・");
     expect(summaryHtml).toContain("次に来るイベント（ドル円の過去5年）");
 
-    // Section order: 今日 -> 次に決める時期 -> いま目立つ相関 -> 次に来るイベント
+    // Section order: 今日 -> 次に決める時期 -> いま目立つ関係 -> 次に来るイベント
     const idxToday = summaryHtml.indexOf(">今日<");
     const idxDecision = summaryHtml.indexOf(">次に決める時期<");
-    const idxCorr = summaryHtml.indexOf(">いま目立つ相関");
+    const idxCorr = summaryHtml.indexOf(">いま目立つ関係");
     const idxEvents = summaryHtml.indexOf(">次に来るイベント");
     expect(idxToday).toBeGreaterThan(-1);
     expect(idxDecision).toBeGreaterThan(idxToday);
@@ -293,9 +293,11 @@ describe("BunsekiDashboardPage", () => {
     // Uses plain short format rather than verbose correlation/event text
     expect(summaryHtml).not.toContain("同じ向きに動きやすい");
     expect(summaryHtml).not.toContain("逆向きに動きやすい");
+    expect(summaryHtml).not.toContain("やや強い逆");
+    expect(summaryHtml).not.toContain("やや強い同じ向き");
     expect(summaryHtml).not.toContain("差ははっきりしない");
 
-    const decisionSectionMatch = /次に決める時期[\s\S]*?いま目立つ相関/.exec(
+    const decisionSectionMatch = /次に決める時期[\s\S]*?いま目立つ関係/.exec(
       summaryHtml,
     );
     expect(decisionSectionMatch).not.toBeNull();
@@ -303,12 +305,13 @@ describe("BunsekiDashboardPage", () => {
     expect(decisionLis.length).toBeGreaterThan(0);
     expect(decisionLis.length).toBeLessThanOrEqual(7);
 
-    const corrSectionMatch = /いま目立つ相関[\s\S]*?次に来るイベント/.exec(
+    const corrSectionMatch = /いま目立つ関係[\s\S]*?次に来るイベント/.exec(
       summaryHtml,
     );
     expect(corrSectionMatch).not.toBeNull();
     const corrLis = corrSectionMatch![0].match(/<li\b/g) ?? [];
     expect(corrLis.length).toBeLessThanOrEqual(3);
+    expect(corrSectionMatch![0]).not.toMatch(/[−+]?0\.\d+|n=\d+|p\s*[=＜<]|%/);
 
     const eventSectionMatch = /次に来るイベント[\s\S]*$/.exec(summaryHtml);
     expect(eventSectionMatch).not.toBeNull();

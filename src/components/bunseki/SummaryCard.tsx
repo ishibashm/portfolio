@@ -171,11 +171,11 @@ export function SummaryCard({
         )}
       </div>
 
-      {/* ④ いま目立つ相関 */}
+      {/* ④ いま目立つ関係 */}
       <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-bold text-accent">
-            いま目立つ相関（{rangeLabel}）
+            いま目立つ関係（過去の傾向・{rangeLabel}）
           </h2>
           <a
             href="#correlation"
@@ -190,17 +190,19 @@ export function SummaryCard({
           </p>
         ) : visibleCorrelations.length === 0 ? (
           <p className="text-[13px] leading-snug text-ink-muted">
-            目立つ相関はありません
+            目立つ関係はありません
           </p>
         ) : (
-          <ul className="space-y-0.5 sm:space-y-1">
+          <ul className="space-y-1 sm:space-y-1.5">
             {visibleCorrelations.map((item) => (
               <li
                 key={`${item.a}-${item.b}`}
                 className="text-[13px] leading-snug"
               >
-                <span>{item.short}</span>{" "}
-                <span className="text-xs text-ink-muted">{item.stats}</span>
+                <p>
+                  {item.pairLabel}：{item.relation}
+                </p>
+                <p className="text-xs text-ink-muted">{item.life}</p>
               </li>
             ))}
           </ul>
