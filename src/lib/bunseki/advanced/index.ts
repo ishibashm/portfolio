@@ -42,3 +42,20 @@ export {
   type GarchFanInput,
   type PickBetterFanResult,
 } from "./garch";
+
+export {
+  __resetAdvancedMemoForTests,
+  FAN_EVAL_HORIZON_DAYS,
+  FAN_EVAL_MAX_ORIGINS,
+  memoizedChangePoints,
+  memoizedFanEvaluation,
+  memoizedStl,
+  selectDailyFan,
+  STL_TREND_DIFF_MONTHS,
+  stlMonthlyProfile,
+  stlTrendDirection,
+  type FanEvaluationResult,
+  type SelectedDailyFanResult,
+  type StlMonthlyProfileItem,
+  type StlTrendDirection,
+} from "./memo";
