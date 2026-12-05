@@ -63,6 +63,7 @@ mcp.json
 # ... (rest)
 # zip files
 *.zip
+!__tests__/fixtures/bunseki/*.zip
 
 # images
 # public/images
