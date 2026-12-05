@@ -94,9 +94,14 @@ export interface CpiItemsData {
   readonly items: readonly CpiItemSummary[];
 }
 
+export interface CpiRawCsvPair {
+  readonly csv2020: string | null;
+  readonly csv2025: string | null;
+}
+
 const YYYYMM_RE = /^(\d{4})(\d{2})$/;
 
-function parseCsvLine(line: string): string[] {
+export function parseCsvLine(line: string): string[] {
   const cells: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -422,15 +427,48 @@ export function buildCpiItemsData(
   };
 }
 
-async function fetchCpiCsv(
-  url: string,
-  baseYear: CpiBaseYear,
-): Promise<Record<CpiItemId, MonthlyPoint[]> | null> {
+async function fetchCpiCsvText(url: string): Promise<string | null> {
   try {
     const res = await marketFetch(url);
     if (!res.ok) return null;
     const buf = await res.arrayBuffer();
-    const text = decodeShiftJis(buf);
+    return decodeShiftJis(buf);
+  } catch {
+    return null;
+  }
+}
+
+export function fetchCpiRawCsvs(
+  now: () => number = Date.now,
+): Promise<FetchResult<CpiRawCsvPair>> {
+  return cached(
+    "stat:cpi:raw-csv",
+    async () => {
+      try {
+        const [r20, r25] = await Promise.allSettled([
+          fetchCpiCsvText(CPI_2020_BASE_URL),
+          fetchCpiCsvText(CPI_2025_BASE_URL),
+        ]);
+        const csv2020 = r20.status === "fulfilled" ? r20.value : null;
+        const csv2025 = r25.status === "fulfilled" ? r25.value : null;
+        if (!csv2020 && !csv2025) {
+          return { ok: false, reason: DECISION_FETCH_FAIL_REASON };
+        }
+        return { ok: true, data: { csv2020, csv2025 } };
+      } catch {
+        return { ok: false, reason: DECISION_FETCH_FAIL_REASON };
+      }
+    },
+    now,
+  );
+}
+
+function parseCpiCsvSafe(
+  text: string | null,
+  baseYear: CpiBaseYear,
+): Record<CpiItemId, MonthlyPoint[]> | null {
+  if (!text) return null;
+  try {
     const parsed = parseCpiCsv(text, baseYear);
     const total = Object.values(parsed).reduce(
       (acc, arr) => acc + arr.length,
@@ -449,12 +487,12 @@ export function fetchCpiItems(
     "stat:cpi:items",
     async () => {
       try {
-        const [r20, r25] = await Promise.allSettled([
-          fetchCpiCsv(CPI_2020_BASE_URL, 2020),
-          fetchCpiCsv(CPI_2025_BASE_URL, 2025),
-        ]);
-        const p20 = r20.status === "fulfilled" ? r20.value : null;
-        const p25 = r25.status === "fulfilled" ? r25.value : null;
+        const raw = await fetchCpiRawCsvs(now);
+        if (!raw.ok) {
+          return raw;
+        }
+        const p20 = parseCpiCsvSafe(raw.data.csv2020, 2020);
+        const p25 = parseCpiCsvSafe(raw.data.csv2025, 2025);
         if (!p20 && !p25) {
           return { ok: false, reason: DECISION_FETCH_FAIL_REASON };
         }
