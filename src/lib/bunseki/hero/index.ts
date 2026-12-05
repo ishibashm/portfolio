@@ -78,6 +78,7 @@ export {
   type HeroRowId,
   type HeroRowKind,
   type HeroSeasonBand,
+  type HeroSubSeries,
   type HeroTodaySummary,
   type HeroTone,
 } from "./rows";

@@ -8,12 +8,15 @@ import {
   fracToPercent,
   FUTURE_ZOOM_NOTE,
   HeroTimeline,
+  KOYOMI_EVENTS_HEIGHT,
   layoutScheduleFlags,
   LINE_SVG_HEIGHT,
+  MAX_FLAG_LANES,
   MIN_MARK_FRAC_GAP,
   MONTHLY_BAND_CAPTION,
   SCHEDULE_FLAG_GAP_PX,
   SCHEDULE_REF_WIDTH_PX,
+  SPARK_SVG_HEIGHT,
   thinPointMarks,
   WEATHER_BAND_CAPTION,
 } from "@/components/bunseki/HeroTimeline";
@@ -102,8 +105,10 @@ function extractRowBlocks(html: string): Map<string, string> {
   while ((m = re.exec(html)) !== null) {
     starts.push({ id: m[1], index: m.index });
   }
+  const legendStart = html.indexOf('data-hero-legend="true"');
+  const limit = legendStart >= 0 ? legendStart : html.length;
   for (let i = 0; i < starts.length; i++) {
-    const end = i + 1 < starts.length ? starts[i + 1].index : html.length;
+    const end = i + 1 < starts.length ? starts[i + 1].index : limit;
     map.set(starts[i].id, html.slice(starts[i].index, end));
   }
   return map;
@@ -184,7 +189,7 @@ function buildSampleHero(range: "3m" | "1y" | "5y") {
 }
 
 describe("HeroTimeline component", () => {
-  it("renders all 11 rows in mobile-first order with shared viewBox, bands, flags, position+regime words, and aligned left percentages", () => {
+  it("renders all 8 consolidated rows in display order with shared viewBox, dual-line rates, 2-lane koyomi-events, sparklines, and a single unified legend", () => {
     const hero = buildSampleHero("3m");
     const html = renderToStaticMarkup(
       <HeroTimeline axis={hero.axis} rows={hero.rows} weatherSky="晴れ" />,
@@ -196,17 +201,19 @@ describe("HeroTimeline component", () => {
     );
     expect(rowIds).toEqual([
       "weather",
-      "koyomi",
       "usdjpy",
-      "events",
-      "astro",
-      "us10y",
-      "jp10y",
+      "koyomi-events",
+      "rates",
       "cot-jpy",
       "watcher",
       "cpi",
       "housing",
     ]);
+
+    // Old split row IDs must not remain
+    for (const legacyId of ["koyomi", "events", "astro", "us10y", "jp10y"]) {
+      expect(html).not.toContain(`data-hero-row="${legacyId}"`);
+    }
 
     const blocks = extractRowBlocks(html);
 
@@ -218,6 +225,28 @@ describe("HeroTimeline component", () => {
       expect(svgs[0]).toContain('preserveAspectRatio="none"');
     }
 
+    // Compact row SVG heights: line rows (36-40px), koyomi-events (36-44px), sparklines (18-22px)
+    expect(blocks.get("weather")).toContain(
+      `viewBox="0 0 1000 ${LINE_SVG_HEIGHT}"`,
+    );
+    expect(blocks.get("usdjpy")).toContain(
+      `viewBox="0 0 1000 ${LINE_SVG_HEIGHT}"`,
+    );
+    expect(blocks.get("rates")).toContain(
+      `viewBox="0 0 1000 ${LINE_SVG_HEIGHT}"`,
+    );
+    expect(blocks.get("cot-jpy")).toContain(
+      `viewBox="0 0 1000 ${LINE_SVG_HEIGHT}"`,
+    );
+    expect(blocks.get("koyomi-events")).toContain(
+      `viewBox="0 0 1000 ${KOYOMI_EVENTS_HEIGHT}"`,
+    );
+    for (const sparkId of ["watcher", "cpi", "housing"]) {
+      expect(blocks.get(sparkId)).toContain(
+        `viewBox="0 0 1000 ${SPARK_SVG_HEIGHT}"`,
+      );
+    }
+
     // Header labels: 過去 / 今日 12/5 (fixed at 72%) / これから; 3m has no zoom note
     expect(html).toContain(">過去<");
     expect(html).toContain(">今日 12/5<");
@@ -225,22 +254,63 @@ describe("HeroTimeline component", () => {
     expect(html).toContain("left:72.00%");
     expect(html).not.toContain(FUTURE_ZOOM_NOTE);
 
-    // Weather row: climatology band, 平年の幅 caption, solid past line, dashed forecast line, Nagoya label
+    // Single unified legend outside rows (captions must NOT be repeated inside rows)
+    expect(html.match(/data-hero-legend="true"/g) ?? []).toHaveLength(1);
+    expect(html.split(FAN_BAND_CAPTION).length - 1).toBe(1);
+    expect(html.split(EVENT_AVG_LABEL).length - 1).toBe(1);
+    expect(html.split(WEATHER_BAND_CAPTION).length - 1).toBe(1);
+    expect(html.split(MONTHLY_BAND_CAPTION).length - 1).toBe(1);
+    expect(html).toMatch(/data-hero-legend-swatch="fan"[^>]*--hero-fan-fill/);
+    for (const [id, block] of blocks.entries()) {
+      expect(block, `row ${id} should not repeat fan caption`).not.toContain(
+        FAN_BAND_CAPTION,
+      );
+      expect(block, `row ${id} should not repeat event caption`).not.toContain(
+        EVENT_AVG_LABEL,
+      );
+      expect(
+        block,
+        `row ${id} should not repeat weather caption`,
+      ).not.toContain(WEATHER_BAND_CAPTION);
+      expect(
+        block,
+        `row ${id} should not repeat monthly caption`,
+      ).not.toContain(MONTHLY_BAND_CAPTION);
+    }
+
+    // Weather row: climatology band, solid past line, dashed forecast line, Nagoya label
     const weatherHtml = blocks.get("weather")!;
     expect(weatherHtml).toContain("名古屋の気温");
     expect(weatherHtml).toContain("晴れ 6〜14℃");
     expect(weatherHtml).toContain('data-hero-band="climatology"');
-    expect(weatherHtml).toContain(WEATHER_BAND_CAPTION);
     expect(weatherHtml).toContain('data-hero-line="past"');
     expect(weatherHtml).toContain('data-hero-line="dashed"');
     expect(weatherHtml).toContain('vector-effect="non-scaling-stroke"');
 
-    // Koyomi row: 占い上の目安 + green/red hex ONLY in koyomi row
-    const koyomiHtml = blocks.get("koyomi")!;
-    expect(koyomiHtml).toContain("占い上の目安");
-    expect(koyomiHtml).toContain("#15803d");
+    // Koyomi-events row: no repeated 占い上の目安, green/red hex ONLY in koyomi-events, combined marks + 2-lane flags + beyond
+    const koyomiEventsHtml = blocks.get("koyomi-events")!;
+    expect(koyomiEventsHtml).toContain("暦と予定");
+    expect(koyomiEventsHtml).not.toContain("占い上の目安");
+    expect(koyomiEventsHtml).toContain("#15803d");
+    expect(koyomiEventsHtml).toContain('data-hero-mark="lucky"');
+    expect(koyomiEventsHtml).toContain('data-hero-mark="setsuiri"');
+    expect(koyomiEventsHtml).toContain('data-hero-mark="newMoon"');
+    expect(koyomiEventsHtml).toContain('data-hero-mark="fullMoon"');
+    expect(koyomiEventsHtml).toContain("→ 確定申告 2/16（あと73日）");
+    expect(koyomiEventsHtml).toContain("次は12/7 大雪");
+    expect(koyomiEventsHtml).toMatch(/次：引越し \d+\/\d+（あと\d+日）/);
+
+    const laneAttrs = Array.from(
+      koyomiEventsHtml.matchAll(/data-hero-lane="(\d+)"/g),
+      (m) => Number(m[1]),
+    );
+    expect(laneAttrs.length).toBeGreaterThan(0);
+    for (const lane of laneAttrs) {
+      expect(lane).toBeLessThan(MAX_FLAG_LANES);
+    }
+
     for (const [id, block] of blocks.entries()) {
-      if (id === "koyomi") continue;
+      if (id === "koyomi-events") continue;
       expect(block, `row ${id} must not use green hex`).not.toContain(
         "#15803d",
       );
@@ -253,7 +323,7 @@ describe("HeroTimeline component", () => {
       /emerald|rose-|red-\d|green-|theme-good|theme-bad/,
     );
 
-    // USDJPY row: navy fan bands (50% darker than 90%, thin gold edge on 50%), navy legend swatch, event overlay, captions, relation, and both position + regime
+    // USDJPY row: navy fan bands, event overlay, relation, and position + regime
     const usdjpyHtml = blocks.get("usdjpy")!;
     expect(usdjpyHtml).toContain('data-hero-band="fan-90"');
     expect(usdjpyHtml).toContain('data-hero-band="fan-50"');
@@ -264,32 +334,59 @@ describe("HeroTimeline component", () => {
     expect(usdjpyHtml).toMatch(
       /data-hero-band="fan-50"[^>]*fill="var\(--hero-fan-fill, #1e3a6e\)"[^>]*fill-opacity="0\.45"/,
     );
-    expect(usdjpyHtml).toMatch(
-      /data-hero-legend-swatch="fan"[^>]*--hero-fan-fill/,
-    );
     expect(usdjpyHtml).toContain('data-hero-band="event-iqr"');
     expect(usdjpyHtml).toContain('data-hero-line="event-avg"');
-    expect(usdjpyHtml).toContain(FAN_BAND_CAPTION);
-    expect(usdjpyHtml).toContain(EVENT_AVG_LABEL);
     expect(usdjpyHtml).toContain("米国10年債と一緒に動きやすい");
     expect(usdjpyHtml).toMatch(
       /(高い方|低い方|いつもの範囲)／(上向き|横ばい|下向き)・(荒れている|ふつう|静か)/,
     );
 
-    // Housing label shortened so it does not wrap mid-word
-    expect(blocks.get("housing")!).toContain("マンション（愛知）");
+    // Rates row: dual lines (us10y + jp10y), dual fans, 2 right-end summaries, and relation
+    const ratesHtml = blocks.get("rates")!;
+    expect(ratesHtml).toContain("金利");
+    expect(ratesHtml).toContain(
+      'data-hero-line="past" data-hero-series="us10y"',
+    );
+    expect(ratesHtml).toContain(
+      'data-hero-line="past" data-hero-series="jp10y"',
+    );
+    expect(ratesHtml).toContain(
+      'data-hero-band="fan-90" data-hero-series="us10y"',
+    );
+    expect(ratesHtml).toContain(
+      'data-hero-band="fan-90" data-hero-series="jp10y"',
+    );
+    expect(ratesHtml).toContain(
+      'data-hero-band="fan-50" data-hero-series="us10y"',
+    );
+    expect(ratesHtml).toContain(
+      'data-hero-band="fan-50" data-hero-series="jp10y"',
+    );
+    expect(ratesHtml).toContain('data-hero-rate-summary="us10y"');
+    expect(ratesHtml).toContain('data-hero-rate-summary="jp10y"');
+    expect(ratesHtml).toMatch(/米 \d+\.\d+%/);
+    expect(ratesHtml).toMatch(/日 \d+\.\d+%/);
+    expect(ratesHtml).toMatch(
+      /(高い方|低い方|いつもの範囲)／(上向き|横ばい|下向き)/,
+    );
+    expect(ratesHtml).toContain("ドル円と一緒に動きやすい");
 
-    // US10Y & JP10Y & COT-JPY have fan bands and position + regime
-    for (const mId of ["us10y", "jp10y", "cot-jpy"]) {
-      const mHtml = blocks.get(mId)!;
-      expect(mHtml, `${mId} fan-90`).toContain('data-hero-band="fan-90"');
-      expect(mHtml, `${mId} fan-50`).toContain('data-hero-band="fan-50"');
-      expect(mHtml, `${mId} position+regime`).toMatch(
-        /(高い方|低い方|いつもの範囲)／(上向き|横ばい|下向き)・(荒れている|ふつう|静か)/,
-      );
-    }
+    // COT-JPY has fan bands and position + regime
+    const cotHtml = blocks.get("cot-jpy")!;
+    expect(cotHtml).toContain('data-hero-band="fan-90"');
+    expect(cotHtml).toContain('data-hero-band="fan-50"');
+    expect(cotHtml).toMatch(
+      /(高い方|低い方|いつもの範囲)／(上向き|横ばい|下向き)・(荒れている|ふつう|静か)/,
+    );
 
-    // Monthly rows: seasonal band & dashed connector, no statistical % in visible text
+    // Monthly sparkline rows: short labels + subLabels, dashed connector, no statistical % in visible text
+    expect(blocks.get("watcher")!).toContain("景況感");
+    expect(blocks.get("watcher")!).toContain("東海");
+    expect(blocks.get("cpi")!).toContain("物価");
+    expect(blocks.get("cpi")!).toContain("自動車CPI");
+    expect(blocks.get("housing")!).toContain("マンション");
+    expect(blocks.get("housing")!).toContain("愛知");
+
     for (const mId of ["watcher", "cpi", "housing"]) {
       const mHtml = blocks.get(mId)!;
       expect(mHtml, `${mId} dashed connector`).toContain(
@@ -298,25 +395,14 @@ describe("HeroTimeline component", () => {
       const visibleText = mHtml.replace(/<[^>]+>/g, " ");
       expect(visibleText, `${mId} no YoY percent`).not.toMatch(/\d+\.\d+%/);
     }
-    // cpi fixture spans >= 3 years so thin monthly-season band (opacity 0.12) and caption are drawn
     expect(blocks.get("cpi")!, "cpi seasonal band").toContain(
       'data-hero-band="monthly-season"',
     );
     expect(blocks.get("cpi")!, "cpi seasonal opacity").toContain(
       'fill-opacity="0.12"',
     );
-    expect(blocks.get("cpi")!, "cpi seasonal caption").toContain(
-      MONTHLY_BAND_CAPTION,
-    );
 
-    // Schedule (events) row: multi-lane short flags, concise right label, beyond 確定申告 2/16 (あと73日)
-    const eventsHtml = blocks.get("events")!;
-    expect(eventsHtml).toContain("→ 確定申告 2/16（あと73日）");
-    expect(eventsHtml).toMatch(/次：引越し \d+\/\d+（あと\d+日）/);
-    expect(eventsHtml).toContain('data-hero-lane="0"');
-    expect(eventsHtml).toContain('data-hero-lane="1"');
-
-    // Date alignment across rows: USDJPY event flag and Astro setsuiri mark on same date share exact left%
+    // Date alignment across rows: USDJPY event flag and koyomi-events setsuiri mark on same date share exact left%
     const usdjpyRow = hero.rows.find((r) => r.id === "usdjpy")!;
     const nextEventDate = usdjpyRow.eventOverlay!.event.date;
     const expectedPct = fracToPercent(hero.axis.dateToFrac(nextEventDate));
@@ -326,11 +412,10 @@ describe("HeroTimeline component", () => {
     ).exec(usdjpyHtml);
     expect(usdjpyFlagMatch).not.toBeNull();
 
-    const astroHtml = blocks.get("astro")!;
-    const astroMarkMatch = new RegExp(
-      `data-date="${nextEventDate}"[^>]*style="[^"]*left:${expectedPct}`,
-    ).exec(astroHtml);
-    expect(astroMarkMatch).not.toBeNull();
+    const setsuiriMarkMatch = new RegExp(
+      `data-hero-mark="setsuiri" data-date="${nextEventDate}"[^>]*style="[^"]*left:${expectedPct}`,
+    ).exec(koyomiEventsHtml);
+    expect(setsuiriMarkMatch).not.toBeNull();
   });
 
   it("renders 例が少ない and omits event overlay curve when eventOverlay.ok is false", () => {
@@ -369,24 +454,41 @@ describe("HeroTimeline component", () => {
     expect(html).toContain('data-hero-flag="event"');
   });
 
-  it("keeps failed rows visible with 取得できませんでした", () => {
+  it("keeps failed rows visible with 取得できませんでした (including combined rates row)", () => {
     const axis = buildAxis({ todayJst: "2026-12-05", range: "3m" });
-    const failedRow: HeroRow = {
-      id: "us10y",
-      label: "米国10年債",
-      kind: "line",
-      points: [],
-      fan: null,
+    const failedRatesRow: HeroRow = {
+      id: "rates",
+      label: "金利",
+      kind: "rates",
+      series: [
+        {
+          id: "us10y",
+          shortLabel: "米",
+          label: "米国10年債",
+          points: [],
+          fan: null,
+          today: { valueText: "取得できませんでした" },
+        },
+        {
+          id: "jp10y",
+          shortLabel: "日",
+          label: "日本10年債",
+          points: [],
+          fan: null,
+          today: { valueText: "取得できませんでした" },
+        },
+      ],
       today: { valueText: "取得できませんでした" },
     };
     const html = renderToStaticMarkup(
-      <HeroTimeline axis={axis} rows={[failedRow]} />,
+      <HeroTimeline axis={axis} rows={[failedRatesRow]} />,
     );
-    expect(html).toContain('data-hero-row="us10y"');
-    expect(html).toContain("取得できませんでした");
+    expect(html).toContain('data-hero-row="rates"');
+    expect(html).toContain("米 取得できませんでした");
+    expect(html).toContain("日 取得できませんでした");
   });
 
-  it("thins dense calendar marks in 5y view with >=6px spacing, drops 大安-only marks, shows future zoom note, and renders icon-only eclipses", () => {
+  it("thins dense calendar marks in 5y view with >=6px spacing, drops 大安-only marks, shows future zoom note in legend, and renders icon-only eclipses", () => {
     const axis5y = buildAxis({ todayJst: "2026-12-05", range: "5y" });
     const marks: HeroMark[] = [
       { date: "2026-10-01", label: "大安", kind: "lucky", tone: "good" },
@@ -404,7 +506,7 @@ describe("HeroTimeline component", () => {
       expect(gap).toBeGreaterThanOrEqual(MIN_MARK_FRAC_GAP - 1e-9);
     }
 
-    // 5y full render: future zoom note shown, no 大安-only marks, eclipse rendered without text pill
+    // 5y full render: future zoom note shown once, no 大安-only marks, eclipse rendered without text pill
     const hero5y = buildSampleHero("5y");
     const html5y = renderToStaticMarkup(
       <HeroTimeline axis={hero5y.axis} rows={hero5y.rows} weatherSky="晴れ" />,
@@ -412,12 +514,11 @@ describe("HeroTimeline component", () => {
     expect(html5y).toContain(FUTURE_ZOOM_NOTE);
     expect(html5y).toContain("left:72.00%");
     const blocks5y = extractRowBlocks(html5y);
-    const koyomi5y = blocks5y.get("koyomi")!;
-    expect(koyomi5y).not.toMatch(/title="\d+\/\d+ 大安"/);
+    const koyomiEvents5y = blocks5y.get("koyomi-events")!;
+    expect(koyomiEvents5y).not.toMatch(/title="\d+\/\d+ 大安"/);
 
-    const astro5y = blocks5y.get("astro")!;
     const eclipseSpans = Array.from(
-      astro5y.matchAll(
+      koyomiEvents5y.matchAll(
         /<span[^>]*data-hero-mark="eclipse"[^>]*>([^<]*)<\/span>/g,
       ),
     );
@@ -505,16 +606,20 @@ describe("HeroTimeline component", () => {
     );
   });
 
-  it("lays out schedule flags without any same-lane rectangle overlap at 375px and 1280px widths", () => {
+  it("lays out koyomi-events flags in at most 2 lanes without any same-lane rectangle overlap at 375px and 1280px widths", () => {
     for (const range of ["3m", "1y", "5y"] as const) {
       const hero = buildSampleHero(range);
-      const schedule = hero.rows.find((r) => r.id === "schedule")!;
-      const { placed } = layoutScheduleFlags(
-        schedule.flags ?? [],
+      const combined = hero.rows.find((r) => r.id === "koyomi-events")!;
+      const { placed, laneCount } = layoutScheduleFlags(
+        combined.flags ?? [],
         hero.axis.dateToFrac,
         SCHEDULE_REF_WIDTH_PX,
       );
       expect(placed.length).toBeGreaterThan(0);
+      expect(laneCount).toBeLessThanOrEqual(MAX_FLAG_LANES);
+      for (const p of placed) {
+        expect(p.lane).toBeLessThan(MAX_FLAG_LANES);
+      }
 
       // Verify zero overlap per lane at both narrow (375 viewport ~295px) and wide (1280 viewport ~600px) widths
       for (const widthPx of [SCHEDULE_REF_WIDTH_PX, 306, 600]) {

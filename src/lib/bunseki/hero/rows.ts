@@ -60,20 +60,27 @@ import {
 
 export type HeroTone = "good" | "bad" | "neutral";
 
-export type HeroRowKind = "line" | "marks" | "flags" | "monthly" | "bars";
+export type HeroRowKind = "line" | "rates" | "koyomi-events" | "monthly";
 
 export type HeroRowId =
   | "weather"
-  | "calendar"
-  | "astro"
   | "usdjpy"
-  | "us10y"
-  | "jp10y"
+  | "koyomi-events"
+  | "rates"
   | "cot-jpy"
   | "watcher"
   | "cpi"
-  | "housing"
-  | "schedule";
+  | "housing";
+
+export interface HeroSubSeries {
+  readonly id: "us10y" | "jp10y";
+  readonly shortLabel: string;
+  readonly label: string;
+  readonly points: readonly DatePoint[];
+  readonly fan?: FanBand | null;
+  readonly today: HeroTodaySummary;
+  readonly relation?: string;
+}
 
 export interface HeroMark {
   readonly date: string;
@@ -127,9 +134,11 @@ export interface HeroTodaySummary {
 export interface HeroRow {
   readonly id: HeroRowId;
   readonly label: string;
+  readonly subLabel?: string;
   readonly kind: HeroRowKind;
   readonly points?: readonly DatePoint[];
   readonly futurePoints?: readonly DatePoint[];
+  readonly series?: readonly HeroSubSeries[];
   readonly fan?: FanBand | null;
   readonly seasonBand?: HeroSeasonBand | null;
   readonly eventOverlay?: HeroEventOverlay | null;
@@ -231,6 +240,13 @@ function pickCpiCarPoints(
     : [...auto.base2025.points];
 }
 
+type RelationSeriesKey = "usdjpy" | "us10y" | "jp10y" | "cot-jpy" | "weather";
+
+interface RelationMatch {
+  readonly text: string;
+  readonly absR: number;
+}
+
 function computeRelations(params: {
   readonly todayJst: string;
   readonly city: string;
@@ -239,11 +255,11 @@ function computeRelations(params: {
   readonly jp10y: readonly DatePoint[];
   readonly cotJpy: readonly DatePoint[];
   readonly temp: readonly DatePoint[];
-}): Partial<Record<HeroRowId, string>> {
+}): Partial<Record<RelationSeriesKey, RelationMatch>> {
   const win5y = rangeWindow("5y", params.todayJst);
 
   const specs: {
-    id: HeroRowId;
+    id: RelationSeriesKey;
     label: string;
     input: CorrelationSeriesInput;
   }[] = [
@@ -305,7 +321,7 @@ function computeRelations(params: {
   ];
 
   const matrix = correlationMatrix(specs.map((s) => s.input));
-  const relations: Partial<Record<HeroRowId, string>> = {};
+  const relations: Partial<Record<RelationSeriesKey, RelationMatch>> = {};
 
   for (let i = 0; i < specs.length; i++) {
     let bestJ = -1;
@@ -314,6 +330,13 @@ function computeRelations(params: {
 
     for (let j = 0; j < specs.length; j++) {
       if (i === j) continue;
+      // 金利行内で米10年債と日10年債が統合されたため、金利同士の内部相関より他行との関係を優先する
+      if (
+        (specs[i].id === "us10y" && specs[j].id === "jp10y") ||
+        (specs[i].id === "jp10y" && specs[j].id === "us10y")
+      ) {
+        continue;
+      }
       const cell = matrix[i]?.[j];
       if (!cell || cell.r === null || !cell.significant) continue;
       const absR = Math.abs(cell.r);
@@ -329,7 +352,10 @@ function computeRelations(params: {
       const partnerLabel = specs[bestJ].label;
       const relWord = formatCorrelationRelation(bestR);
       if (relWord !== "ほぼ関係なし") {
-        relations[specs[i].id] = `${partnerLabel}と${relWord}`;
+        relations[specs[i].id] = {
+          text: `${partnerLabel}と${relWord}`,
+          absR: bestAbsR,
+        };
       }
     }
   }
@@ -443,7 +469,10 @@ function buildWeatherRow(params: {
   };
 }
 
-function buildCalendarRow(axis: HeroAxis): HeroRow {
+function buildCalendarData(axis: HeroAxis): {
+  marks: HeroMark[];
+  todayText: string;
+} {
   const days: CalendarDay[] = [];
   for (const { year, month } of enumerateYearMonths(axis.from, axis.to)) {
     const cal = buildMonthlyCalendar(year, month);
@@ -514,34 +543,16 @@ function buildCalendarRow(axis: HeroAxis): HeroRow {
     }
   }
 
-  const isTodayGood = Boolean(
-    todayEntry &&
-    (todayEntry.rokuyo === "大安" || todayEntry.luckyLabels.length > 0),
-  );
-  const isTodayBadDoyou = Boolean(
-    todayEntry && todayEntry.inDoyou && !todayEntry.isMabi,
-  );
-  const word = isTodayGood
-    ? isTodayBadDoyou
-      ? "吉日（土用）"
-      : "吉日"
-    : isTodayBadDoyou
-      ? "土用"
-      : undefined;
-
   return {
-    id: "calendar",
-    label: "暦・方位",
-    kind: "marks",
     marks,
-    today: {
-      valueText: todayParts.length > 0 ? todayParts.join("・") : "—",
-      ...(word ? { word } : {}),
-    },
+    todayText: todayParts.length > 0 ? todayParts.join("・") : "—",
   };
 }
 
-function buildAstroRow(axis: HeroAxis): HeroRow {
+function buildAstroData(axis: HeroAxis): {
+  marks: HeroMark[];
+  todayText: string | null;
+} {
   const marks: HeroMark[] = [];
 
   const { newMoon, fullMoon } = moonPhaseDays(axis.from, axis.to);
@@ -611,29 +622,143 @@ function buildAstroRow(axis: HeroAxis): HeroRow {
     }
   }
 
-  let valueText: string;
+  let todayText: string | null = null;
   if (todayHits.length > 0) {
-    valueText = todayHits.join("・");
+    todayText = todayHits.join("・");
   } else {
     const nextMark = marks.find((m) => m.date > axis.today);
-    valueText = nextMark
-      ? `次は${formatMonthDay(nextMark.date)} ${nextMark.label}`
-      : "該当なし";
+    if (nextMark) {
+      todayText = `次は${formatMonthDay(nextMark.date)} ${nextMark.label}`;
+    }
   }
 
+  return { marks, todayText };
+}
+
+function buildMarketSubSeries(params: {
+  readonly id: "us10y" | "jp10y";
+  readonly shortLabel: string;
+  readonly label: string;
+  readonly kind: "pct" | "diff";
+  readonly allPoints: readonly DatePoint[];
+  readonly axis: HeroAxis;
+  readonly formatValue: (v: number) => string;
+  readonly relation?: string;
+}): HeroSubSeries {
+  const {
+    id,
+    shortLabel,
+    label,
+    kind,
+    allPoints,
+    axis,
+    formatValue,
+    relation,
+  } = params;
+
+  const upToToday = allPoints.filter((p) => p.date <= axis.today);
+  const visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
+  const win5y = rangeWindow("5y", axis.today);
+  const points5y = clipToWindow(upToToday, win5y.from, win5y.to);
+
+  const fan = buildFanBand({
+    points: upToToday,
+    kind,
+    horizonDays: axis.futureDays,
+    lookbackYears: 5,
+    todayJst: axis.today,
+  });
+
+  const latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
+  const pos = latest
+    ? positionWord(
+        latest.value,
+        points5y.map((p) => p.value),
+      )
+    : null;
+  const regime = regimeWords(points5y, kind);
+
+  const wordParts: string[] = [];
+  if (pos) wordParts.push(pos.word);
+  if (regime) wordParts.push(regime.text);
+
   return {
-    id: "astro",
-    label: "天文",
-    kind: "marks",
-    marks,
+    id,
+    shortLabel,
+    label,
+    points: visiblePoints,
+    fan,
     today: {
-      valueText,
+      valueText: latest ? formatValue(latest.value) : FAILED_TEXT,
+      ...(wordParts.length > 0 ? { word: wordParts.join("・") } : {}),
+      ...(pos ? { position: pos } : {}),
+      ...(regime ? { regime } : {}),
     },
+    ...(relation ? { relation } : {}),
+  };
+}
+
+function buildRatesRow(params: {
+  readonly us10yPoints: readonly DatePoint[];
+  readonly jp10yPoints: readonly DatePoint[];
+  readonly axis: HeroAxis;
+  readonly us10yRelation?: RelationMatch;
+  readonly jp10yRelation?: RelationMatch;
+}): HeroRow {
+  const { us10yPoints, jp10yPoints, axis, us10yRelation, jp10yRelation } =
+    params;
+
+  const usSeries = buildMarketSubSeries({
+    id: "us10y",
+    shortLabel: "米",
+    label: "米国10年債",
+    kind: "diff",
+    allPoints: us10yPoints,
+    axis,
+    formatValue: (v) => `${v.toFixed(2)}%`,
+    relation: us10yRelation?.text,
+  });
+
+  const jpSeries = buildMarketSubSeries({
+    id: "jp10y",
+    shortLabel: "日",
+    label: "日本10年債",
+    kind: "diff",
+    allPoints: jp10yPoints,
+    axis,
+    formatValue: (v) => `${v.toFixed(2)}%`,
+    relation: jp10yRelation?.text,
+  });
+
+  const strongestRelation = (() => {
+    if (us10yRelation && jp10yRelation) {
+      return us10yRelation.absR >= jp10yRelation.absR
+        ? us10yRelation.text
+        : jp10yRelation.text;
+    }
+    return us10yRelation?.text ?? jp10yRelation?.text;
+  })();
+
+  const bothFailed =
+    usSeries.today.valueText === FAILED_TEXT &&
+    jpSeries.today.valueText === FAILED_TEXT;
+
+  return {
+    id: "rates",
+    label: "金利",
+    kind: "rates",
+    series: [usSeries, jpSeries],
+    today: {
+      valueText: bothFailed
+        ? FAILED_TEXT
+        : `米 ${usSeries.today.valueText} / 日 ${jpSeries.today.valueText}`,
+    },
+    ...(strongestRelation ? { relation: strongestRelation } : {}),
   };
 }
 
 function buildMarketRow(params: {
-  readonly id: "usdjpy" | "us10y" | "jp10y" | "cot-jpy";
+  readonly id: "usdjpy" | "cot-jpy";
   readonly label: string;
   readonly kind: "pct" | "diff";
   readonly allPoints: readonly DatePoint[];
@@ -804,7 +929,8 @@ function buildMonthlyRows(params: {
 
   const watcherRow: HeroRow = {
     id: "watcher",
-    label: `景況感（${region.watcherRegionLabel}）`,
+    label: "景況感",
+    subLabel: region.watcherRegionLabel,
     kind: "monthly",
     points: watcherVisible,
     futurePoints: monthlyConnectorToToday(watcherLatest, axis.today),
@@ -840,7 +966,8 @@ function buildMonthlyRows(params: {
 
   const cpiRow: HeroRow = {
     id: "cpi",
-    label: "物価（自動車CPI）",
+    label: "物価",
+    subLabel: "自動車CPI",
     kind: "monthly",
     points: cpiVisible,
     futurePoints: monthlyConnectorToToday(cpiLatest, axis.today),
@@ -881,7 +1008,8 @@ function buildMonthlyRows(params: {
 
   const housingRow: HeroRow = {
     id: "housing",
-    label: `マンション（${shortHousingScopeLabel(housingLabel)}）`,
+    label: "マンション",
+    subLabel: shortHousingScopeLabel(housingLabel),
     kind: "monthly",
     points: housingVisible,
     futurePoints: monthlyConnectorToToday(housingLatest, axis.today),
@@ -895,7 +1023,29 @@ function buildMonthlyRows(params: {
   return [watcherRow, cpiRow, housingRow];
 }
 
-function buildScheduleRow(axis: HeroAxis): HeroRow {
+function shortFlagSummary(flag: HeroFlag): string {
+  const md = formatMonthDay(flag.date);
+  if (flag.kind === "move") return `引越し ${md}`;
+  if (flag.kind === "sq") return `SQ ${md}`;
+  if (flag.kind === "yearEnd") return "年末";
+  if (flag.kind === "deadline") return `申告 ${md}`;
+  return flag.label;
+}
+
+function shortBeyondSummary(item: HeroBeyondItem): string {
+  if (item.label.includes("確定申告")) {
+    return `申告 ${formatMonthDay(item.date)}`;
+  }
+  if (item.label.includes("引越し")) {
+    return `引越し ${formatMonthDay(item.date)}`;
+  }
+  return item.label;
+}
+
+function buildKoyomiEventsRow(axis: HeroAxis): HeroRow {
+  const calendar = buildCalendarData(axis);
+  const astro = buildAstroData(axis);
+
   const flags: HeroFlag[] = [];
   const beyond: HeroBeyondItem[] = [];
 
@@ -1018,21 +1168,37 @@ function buildScheduleRow(axis: HeroAxis): HeroRow {
   flags.sort((a, b) => a.date.localeCompare(b.date));
   beyond.sort((a, b) => a.daysUntil - b.daysUntil);
 
-  const first = flags[0] ?? beyond[0];
-  const valueText = first
-    ? first.daysUntil === 0
-      ? `本日：${first.label}`
-      : `${first.label}（あと${first.daysUntil}日）`
-    : "予定なし";
+  const marks = [...calendar.marks, ...astro.marks].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+
+  const todayHeader = astro.todayText
+    ? `${calendar.todayText}・${astro.todayText}`
+    : calendar.todayText;
+
+  let nextScheduleText: string | undefined;
+  const firstFlag = flags[0];
+  if (firstFlag) {
+    const short = shortFlagSummary(firstFlag);
+    nextScheduleText =
+      firstFlag.daysUntil === 0
+        ? `本日：${short}`
+        : `次：${short}（あと${firstFlag.daysUntil}日）`;
+  } else if (beyond[0]) {
+    const short = shortBeyondSummary(beyond[0]);
+    nextScheduleText = `次：${short}（あと${beyond[0].daysUntil}日）`;
+  }
 
   return {
-    id: "schedule",
-    label: "予定",
-    kind: "flags",
+    id: "koyomi-events",
+    label: "暦と予定",
+    kind: "koyomi-events",
+    marks,
     flags,
     ...(beyond.length > 0 ? { beyond } : {}),
     today: {
-      valueText,
+      valueText: todayHeader,
+      ...(nextScheduleText ? { word: nextScheduleText } : {}),
     },
   };
 }
@@ -1078,11 +1244,8 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
     city: region.city,
     weatherDays,
     prefWeather: input.prefWeather ?? null,
-    relation: relations.weather,
+    relation: relations.weather?.text,
   });
-
-  const calendarRow = buildCalendarRow(axis);
-  const astroRow = buildAstroRow(axis);
 
   const usdjpyRow = buildMarketRow({
     id: "usdjpy",
@@ -1091,28 +1254,18 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
     allPoints: usdjpyPoints,
     axis,
     formatValue: (v) => `${v.toFixed(2)}円`,
-    relation: relations.usdjpy,
+    relation: relations.usdjpy?.text,
     includeEventOverlay: true,
   });
 
-  const us10yRow = buildMarketRow({
-    id: "us10y",
-    label: "米国10年債",
-    kind: "diff",
-    allPoints: us10yPoints,
-    axis,
-    formatValue: (v) => `${v.toFixed(2)}%`,
-    relation: relations.us10y,
-  });
+  const koyomiEventsRow = buildKoyomiEventsRow(axis);
 
-  const jp10yRow = buildMarketRow({
-    id: "jp10y",
-    label: "日本10年債",
-    kind: "diff",
-    allPoints: jp10yPoints,
+  const ratesRow = buildRatesRow({
+    us10yPoints,
+    jp10yPoints,
     axis,
-    formatValue: (v) => `${v.toFixed(2)}%`,
-    relation: relations.jp10y,
+    us10yRelation: relations.us10y,
+    jp10yRelation: relations.jp10y,
   });
 
   const cotJpyRow = buildMarketRow({
@@ -1122,7 +1275,7 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
     allPoints: cotJpyPoints,
     axis,
     formatValue: (v) => formatSigned(v, 1, "%"),
-    relation: relations["cot-jpy"],
+    relation: relations["cot-jpy"]?.text,
   });
 
   const monthlyRows = buildMonthlyRows({
@@ -1134,18 +1287,13 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
     decision: input.decision,
   });
 
-  const scheduleRow = buildScheduleRow(axis);
-
   const rows: HeroRow[] = [
     weatherRow,
-    calendarRow,
-    astroRow,
     usdjpyRow,
-    us10yRow,
-    jp10yRow,
+    koyomiEventsRow,
+    ratesRow,
     cotJpyRow,
     ...monthlyRows,
-    scheduleRow,
   ];
 
   return { axis, rows };

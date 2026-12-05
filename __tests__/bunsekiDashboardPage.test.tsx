@@ -394,9 +394,10 @@ function extractHeroRowBlocks(summaryHtml: string): Map<string, string> {
   while ((m = re.exec(summaryHtml)) !== null) {
     starts.push({ id: m[1], index: m.index });
   }
+  const legendStart = summaryHtml.indexOf('data-hero-legend="true"');
+  const limit = legendStart >= 0 ? legendStart : summaryHtml.length;
   for (let i = 0; i < starts.length; i++) {
-    const end =
-      i + 1 < starts.length ? starts[i + 1].index : summaryHtml.length;
+    const end = i + 1 < starts.length ? starts[i + 1].index : limit;
     map.set(starts[i].id, summaryHtml.slice(starts[i].index, end));
   }
   return map;
@@ -426,7 +427,7 @@ describe("BunsekiDashboardPage", () => {
     const html = renderToStaticMarkup(element);
     const summaryHtml = extractSummaryCardHtml(html);
 
-    // (a) Common-axis hero rows, display order & IDs
+    // (a) Common-axis hero rows, display order & consolidated IDs (8 rows)
     expect(summaryHtml).toContain("いまの要点");
     const rowIds = Array.from(
       summaryHtml.matchAll(/data-hero-row="([^"]+)"/g),
@@ -434,17 +435,17 @@ describe("BunsekiDashboardPage", () => {
     );
     expect(rowIds).toEqual([
       "weather",
-      "koyomi",
       "usdjpy",
-      "events",
-      "astro",
-      "us10y",
-      "jp10y",
+      "koyomi-events",
+      "rates",
       "cot-jpy",
       "watcher",
       "cpi",
       "housing",
     ]);
+    for (const legacyId of ["koyomi", "events", "astro", "us10y", "jp10y"]) {
+      expect(summaryHtml).not.toContain(`data-hero-row="${legacyId}"`);
+    }
 
     const rowBlocks = extractHeroRowBlocks(summaryHtml);
 
@@ -467,15 +468,41 @@ describe("BunsekiDashboardPage", () => {
     );
     expect(html).toContain("対象期間：3か月");
 
-    // Fan band caption, event overlay average caption, seasonal bands & schedule beyond
-    expect(summaryHtml).toContain(FAN_BAND_CAPTION);
-    expect(summaryHtml).toContain(EVENT_AVG_LABEL);
+    // Unified legend appears once; captions are not repeated under individual rows
+    expect(summaryHtml.match(/data-hero-legend="true"/g) ?? []).toHaveLength(1);
+    expect(summaryHtml.split(FAN_BAND_CAPTION).length - 1).toBe(1);
+    expect(summaryHtml.split(EVENT_AVG_LABEL).length - 1).toBe(1);
+    expect(summaryHtml.split(WEATHER_BAND_CAPTION).length - 1).toBe(1);
+    expect(summaryHtml.split(MONTHLY_BAND_CAPTION).length - 1).toBe(1);
+    for (const [id, block] of rowBlocks.entries()) {
+      expect(block, `row ${id} no repeated fan caption`).not.toContain(
+        FAN_BAND_CAPTION,
+      );
+      expect(block, `row ${id} no repeated weather caption`).not.toContain(
+        WEATHER_BAND_CAPTION,
+      );
+      expect(block, `row ${id} no repeated monthly caption`).not.toContain(
+        MONTHLY_BAND_CAPTION,
+      );
+    }
+
     expect(rowBlocks.get("weather")).toContain('data-hero-band="climatology"');
-    expect(rowBlocks.get("weather")).toContain(WEATHER_BAND_CAPTION);
     expect(rowBlocks.get("cpi")).toContain('data-hero-band="monthly-season"');
-    expect(rowBlocks.get("cpi")).toContain(MONTHLY_BAND_CAPTION);
-    expect(rowBlocks.get("events")).toContain("→ 確定申告 2/16（あと73日）");
-    expect(rowBlocks.get("events")).toMatch(/次：引越し \d+\/\d+（あと\d+日）/);
+    expect(rowBlocks.get("koyomi-events")).toContain(
+      "→ 確定申告 2/16（あと73日）",
+    );
+    expect(rowBlocks.get("koyomi-events")).toMatch(
+      /次：引越し \d+\/\d+（あと\d+日）/,
+    );
+    // Rates row has both US and JP lines and right-hand values
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-line="past" data-hero-series="us10y"',
+    );
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-line="past" data-hero-series="jp10y"',
+    );
+    expect(rowBlocks.get("rates")).toMatch(/米 \d+\.\d+%/);
+    expect(rowBlocks.get("rates")).toMatch(/日 \d+\.\d+%/);
 
     // Position alignment: left% matches buildAxis("3m").dateToFrac (today = 72.00%) across rows
     const axis3m = buildAxis({ todayJst: "2026-12-05", range: "3m" });
@@ -486,7 +513,7 @@ describe("BunsekiDashboardPage", () => {
     );
     expect(summaryHtml).toContain(`left:${todayPct}`);
 
-    // USDJPY event flag and Astro setsuiri mark on 2026-12-07 share exact left%
+    // USDJPY event flag and koyomi-events setsuiri mark on 2026-12-07 share exact left%
     const sharedDate = "2026-12-07";
     const sharedPct = fracToPercent(axis3m.dateToFrac(sharedDate));
     expect(rowBlocks.get("usdjpy")).toMatch(
@@ -494,8 +521,10 @@ describe("BunsekiDashboardPage", () => {
         `data-hero-flag="event" data-date="${sharedDate}"[^>]*style="[^"]*left:${sharedPct}`,
       ),
     );
-    expect(rowBlocks.get("astro")).toMatch(
-      new RegExp(`data-date="${sharedDate}"[^>]*style="[^"]*left:${sharedPct}`),
+    expect(rowBlocks.get("koyomi-events")).toMatch(
+      new RegExp(
+        `data-hero-mark="setsuiri" data-date="${sharedDate}"[^>]*style="[^"]*left:${sharedPct}`,
+      ),
     );
 
     // HERO_NOTE appears exactly once in #summary; old correlation/upcoming blocks are removed
@@ -586,10 +615,10 @@ describe("BunsekiDashboardPage", () => {
       /\br\s*=|\bn\s*=\s*\d+|\bp\s*[=＜<]|上位\d+%|下位\d+%|前年比[−+]?\d|前年より(?:高い|低い)（\d/,
     );
 
-    // Green and red hex colors appear ONLY in the koyomi row
-    expect(rowBlocks.get("koyomi")).toContain("#15803d");
+    // Green and red hex colors appear ONLY in the koyomi-events row
+    expect(rowBlocks.get("koyomi-events")).toContain("#15803d");
     for (const [id, block] of rowBlocks.entries()) {
-      if (id === "koyomi") continue;
+      if (id === "koyomi-events") continue;
       expect(block, `row ${id} must not use green hex`).not.toContain(
         "#15803d",
       );
@@ -739,8 +768,11 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("地域：愛知県（?pref）");
     expect(summaryHtml).toContain("名古屋の気温");
     expect(summaryHtml).toContain("晴れ");
-    expect(summaryHtml).toContain("景況感（東海）");
-    expect(summaryHtml).toContain("マンション（愛知）");
+    const aichiRows = extractHeroRowBlocks(summaryHtml);
+    expect(aichiRows.get("watcher")).toContain("景況感");
+    expect(aichiRows.get("watcher")).toContain("東海");
+    expect(aichiRows.get("housing")).toContain("マンション");
+    expect(aichiRows.get("housing")).toContain("愛知");
     expect(summaryHtml).toContain(
       'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
     );
@@ -764,7 +796,9 @@ describe("BunsekiDashboardPage", () => {
     const summaryHtml = extractSummaryCardHtml(html);
 
     expect(summaryHtml).toContain("地域：島根県（?pref）");
-    expect(summaryHtml).toContain("景況感（中国）");
+    const shimaneRows = extractHeroRowBlocks(summaryHtml);
+    expect(shimaneRows.get("watcher")).toContain("景況感");
+    expect(shimaneRows.get("watcher")).toContain("中国");
     expect(html).toContain("この県の系列は公表されていません");
     expect(summaryHtml).toContain("この県の地価：取得できませんでした");
   });
@@ -792,7 +826,9 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).not.toContain('name="pref"');
     expect(summaryHtml).toContain("大阪の気温");
     expect(summaryHtml).toContain("くもり");
-    expect(summaryHtml).toContain("景況感（近畿）");
+    const osakaRows = extractHeroRowBlocks(summaryHtml);
+    expect(osakaRows.get("watcher")).toContain("景況感");
+    expect(osakaRows.get("watcher")).toContain("近畿");
     expect(summaryHtml).toContain("あなたの本命星（一白水星）の吉方位は");
     expect(summaryHtml).not.toContain("登録すると表示");
   });

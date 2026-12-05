@@ -97,6 +97,7 @@ function makeDailyWeather(from: string, to: string): WeatherDay[] {
 
 function collectRowTexts(row: HeroRow): string[] {
   const texts: string[] = [row.label, row.today.valueText];
+  if (row.subLabel) texts.push(row.subLabel);
   if (row.today.word) texts.push(row.today.word);
   if (row.today.position) texts.push(row.today.position.word);
   if (row.today.regime) {
@@ -107,6 +108,15 @@ function collectRowTexts(row: HeroRow): string[] {
     );
   }
   if (row.relation) texts.push(row.relation);
+  for (const s of row.series ?? []) {
+    texts.push(s.label, s.shortLabel, s.today.valueText);
+    if (s.today.word) texts.push(s.today.word);
+    if (s.today.position) texts.push(s.today.position.word);
+    if (s.today.regime) {
+      texts.push(s.today.regime.trend, s.today.regime.vol, s.today.regime.text);
+    }
+    if (s.relation) texts.push(s.relation);
+  }
   for (const m of row.marks ?? []) texts.push(m.label);
   for (const f of row.flags ?? []) texts.push(f.label);
   for (const b of row.beyond ?? []) texts.push(b.label);
@@ -195,19 +205,16 @@ describe("bunseki hero rows", () => {
     );
   });
 
-  it("orders rows from top to bottom as specified", () => {
+  it("orders rows from top to bottom as specified (8 consolidated rows)", () => {
     expect(result.rows.map((r) => r.id)).toEqual([
       "weather",
-      "calendar",
-      "astro",
       "usdjpy",
-      "us10y",
-      "jp10y",
+      "koyomi-events",
+      "rates",
       "cot-jpy",
       "watcher",
       "cpi",
       "housing",
-      "schedule",
     ]);
   });
 
@@ -227,46 +234,59 @@ describe("bunseki hero rows", () => {
     );
   });
 
-  it("builds calendar row excluding 仏滅・赤口 from bad marks and using only good/bad/neutral tones", () => {
-    const cal = result.rows[1];
-    expect(cal.kind).toBe("marks");
-    const marks = cal.marks ?? [];
+  it("builds combined koyomi-events row with calendar marks (no 仏滅/赤口), astro marks, schedule flags, and beyond 確定申告", () => {
+    const combined = result.rows.find((r) => r.id === "koyomi-events")!;
+    expect(combined.kind).toBe("koyomi-events");
+    expect(combined.label).toBe("暦と予定");
+
+    const marks = combined.marks ?? [];
     expect(marks.length).toBeGreaterThan(0);
 
-    // Must include future marks beyond today
+    // Calendar marks: include future marks, never emit 仏滅/赤口, lucky uses good tone
     expect(marks.some((m) => m.date > today)).toBe(true);
-
-    // Must NEVER emit 仏滅 or 赤口 as marks
     for (const m of marks) {
       expect(m.label).not.toContain("仏滅");
       expect(m.label).not.toContain("赤口");
       expect(["good", "bad", "neutral"]).toContain(m.tone);
     }
-
-    // 吉日 uses tone "good"
     expect(
       marks.some((m) => m.tone === "good" && m.label.includes("大安")),
     ).toBe(true);
-  });
 
-  it("builds astro row with neutral marks including moon phases, setsuiri, mercury retrograde", () => {
-    const astro = result.rows[2];
-    expect(astro.kind).toBe("marks");
-    const marks = astro.marks ?? [];
-    const kinds = new Set(marks.map((m) => m.kind));
-    expect(kinds.has("newMoon")).toBe(true);
-    expect(kinds.has("fullMoon")).toBe(true);
-    expect(kinds.has("setsuiri")).toBe(true);
-    expect(kinds.has("mercuryRetro")).toBe(true);
-    for (const m of marks) {
+    // Astro marks: neutral tone for moon phases, setsuiri, mercury retrograde
+    const astroKinds = new Set(marks.map((m) => m.kind));
+    expect(astroKinds.has("newMoon")).toBe(true);
+    expect(astroKinds.has("fullMoon")).toBe(true);
+    expect(astroKinds.has("setsuiri")).toBe(true);
+    expect(astroKinds.has("mercuryRetro")).toBe(true);
+    for (const m of marks.filter(
+      (x) => x.kind !== "lucky" && x.kind !== "doyou",
+    )) {
       expect(m.tone).toBe("neutral");
     }
+
+    // Schedule flags and beyond 確定申告
+    const flags = combined.flags ?? [];
+    expect(flags.some((f) => f.kind === "sq")).toBe(true);
+    expect(
+      flags.some((f) => f.kind === "yearEnd" && f.date === "2026-12-31"),
+    ).toBe(true);
+    expect(flags.some((f) => f.kind === "move")).toBe(true);
+
+    const beyond = combined.beyond ?? [];
+    const taxFiling = beyond.find((b) => b.label.includes("確定申告"));
+    expect(taxFiling).toBeDefined();
+    expect(taxFiling!.date).toBe("2027-02-16");
+    expect(taxFiling!.daysUntil).toBe(73);
+
+    // Right-hand summary includes calendar + astro + next schedule
+    expect(combined.today.valueText).toContain("次は12/7 大雪");
+    expect(combined.today.word).toMatch(/次：引越し \d+\/\d+（あと\d+日）/);
   });
 
-  it("builds market rows with fan bands, positionWord+regimeWords, USDJPY eventOverlay, and 5y relations", () => {
+  it("builds market rows and combined rates row with dual sub-series fans, positionWord+regimeWords, USDJPY eventOverlay, and 5y relations", () => {
     const usdjpyRow = result.rows.find((r) => r.id === "usdjpy")!;
-    const us10yRow = result.rows.find((r) => r.id === "us10y")!;
-    const jp10yRow = result.rows.find((r) => r.id === "jp10y")!;
+    const ratesRow = result.rows.find((r) => r.id === "rates")!;
     const cotRow = result.rows.find((r) => r.id === "cot-jpy")!;
 
     expect(usdjpyRow.fan).not.toBeNull();
@@ -278,41 +298,46 @@ describe("bunseki hero rows", () => {
     expect(usdjpyRow.today.position).toBeDefined();
     expect(usdjpyRow.today.regime).toBeDefined();
 
-    // US10Y uses kind="diff"
-    expect(us10yRow.fan).not.toBeNull();
-    expect(us10yRow.fan!.kind).toBe("diff");
-    expect(jp10yRow.fan).not.toBeNull();
-    expect(jp10yRow.fan!.kind).toBe("diff");
+    // Combined rates row has us10y + jp10y sub-series with diff fans & summaries
+    expect(ratesRow.kind).toBe("rates");
+    expect(ratesRow.label).toBe("金利");
+    expect(ratesRow.series).toHaveLength(2);
+    const [usSub, jpSub] = ratesRow.series!;
+    expect(usSub.id).toBe("us10y");
+    expect(usSub.shortLabel).toBe("米");
+    expect(usSub.fan).not.toBeNull();
+    expect(usSub.fan!.kind).toBe("diff");
+    expect(usSub.today.position).toBeDefined();
+    expect(usSub.today.regime).toBeDefined();
+
+    expect(jpSub.id).toBe("jp10y");
+    expect(jpSub.shortLabel).toBe("日");
+    expect(jpSub.fan).not.toBeNull();
+    expect(jpSub.fan!.kind).toBe("diff");
+    expect(jpSub.today.position).toBeDefined();
+    expect(jpSub.today.regime).toBeDefined();
+
     expect(cotRow.fan).not.toBeNull();
     expect(cotRow.fan!.kind).toBe("diff");
 
     // Strong synthetic correlation between USDJPY and US10Y -> relation attached without numbers
     expect(usdjpyRow.relation).toBe("米国10年債と一緒に動きやすい");
-    expect(us10yRow.relation).toBe("ドル円と一緒に動きやすい");
+    expect(ratesRow.relation).toBe("ドル円と一緒に動きやすい");
     expect(usdjpyRow.relation).not.toMatch(/0\.\d|n=|%/);
   });
 
-  it("builds schedule row with flags in axis and beyond for 確定申告 (2/16, 73 days away)", () => {
-    const schedule = result.rows.find((r) => r.id === "schedule")!;
-    expect(schedule.kind).toBe("flags");
+  it("uses short monthly labels with concise region subLabels", () => {
+    const aichiWatcher = result.rows.find((r) => r.id === "watcher")!;
+    expect(aichiWatcher.label).toBe("景況感");
+    expect(aichiWatcher.subLabel).toBe("東海");
 
-    const flags = schedule.flags ?? [];
-    expect(flags.some((f) => f.kind === "sq")).toBe(true);
-    expect(
-      flags.some((f) => f.kind === "yearEnd" && f.date === "2026-12-31"),
-    ).toBe(true);
-    expect(flags.some((f) => f.kind === "move")).toBe(true);
+    const cpiRow = result.rows.find((r) => r.id === "cpi")!;
+    expect(cpiRow.label).toBe("物価");
+    expect(cpiRow.subLabel).toBe("自動車CPI");
 
-    const beyond = schedule.beyond ?? [];
-    const taxFiling = beyond.find((b) => b.label.includes("確定申告"));
-    expect(taxFiling).toBeDefined();
-    expect(taxFiling!.date).toBe("2027-02-16");
-    expect(taxFiling!.daysUntil).toBe(73);
-  });
-
-  it("uses short housing row labels that fit cleanly for both prefectures and regions", () => {
     const aichiHousing = result.rows.find((r) => r.id === "housing")!;
-    expect(aichiHousing.label).toBe("マンション（愛知）");
+    expect(aichiHousing.label).toBe("マンション");
+    expect(aichiHousing.subLabel).toBe("愛知");
 
     const mlitWithScopes = {
       ...mlitBase,
@@ -328,9 +353,9 @@ describe("bunseki hero rows", () => {
       range: "3m",
       mlitHousing: { ok: true, data: mlitWithScopes },
     });
-    expect(tokyoResult.rows.find((r) => r.id === "housing")!.label).toBe(
-      "マンション（東京）",
-    );
+    const tokyoHousing = tokyoResult.rows.find((r) => r.id === "housing")!;
+    expect(tokyoHousing.label).toBe("マンション");
+    expect(tokyoHousing.subLabel).toBe("東京");
 
     const shimaneResult = buildHeroRows({
       todayJst: today,
@@ -344,9 +369,9 @@ describe("bunseki hero rows", () => {
       },
       mlitHousing: { ok: true, data: mlitWithScopes },
     });
-    expect(shimaneResult.rows.find((r) => r.id === "housing")!.label).toBe(
-      "マンション（中国地方）",
-    );
+    const shimaneHousing = shimaneResult.rows.find((r) => r.id === "housing")!;
+    expect(shimaneHousing.label).toBe("マンション");
+    expect(shimaneHousing.subLabel).toBe("中国地方");
   });
 
   it("contains zero forbidden words across all generated row copy", () => {

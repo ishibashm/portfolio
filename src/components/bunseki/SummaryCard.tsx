@@ -74,12 +74,12 @@ export function SummaryCard({
     <section
       id="summary"
       aria-labelledby="summary-heading"
-      className="wg-card min-w-0 space-y-2.5 overflow-x-hidden p-3 sm:space-y-3 sm:p-5"
+      className="wg-card min-w-0 space-y-1.5 overflow-x-hidden p-2.5 sm:space-y-2 sm:p-3.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <h1
           id="summary-heading"
-          className="text-base font-bold tracking-tight sm:text-xl"
+          className="text-base font-bold tracking-tight sm:text-lg"
         >
           いまの要点
         </h1>
@@ -107,11 +107,13 @@ export function SummaryCard({
       {/* 主役：横に1本通った共通の時間軸 */}
       <HeroTimeline axis={hero.axis} rows={hero.rows} weatherSky={weatherSky} />
 
-      {/* 注記（時間軸の直下に1回だけ） */}
-      <p className="text-xs leading-snug text-ink-muted">{HERO_NOTE}</p>
+      {/* 注記（時間軸・凡例の直下に1回だけ） */}
+      <p data-hero-note="true" className="text-xs leading-snug text-ink-muted">
+        {HERO_NOTE}
+      </p>
 
       {/* 方位の今日（天気は時間軸の行に入ったので重複させない） */}
-      <div className="border-t border-theme-border/60 pt-2">
+      <div className="border-t border-theme-border/60 pt-1.5">
         <div
           className={`grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.directionFailed ? "text-ink-muted" : "text-ink"}`}
         >
@@ -142,7 +144,7 @@ export function SummaryCard({
       </div>
 
       {/* 次に決める時期（最大5行、折り返さない） */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-2">
+      <div className="space-y-0.5 border-t border-theme-border/60 pt-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-bold text-accent">次に決める時期</h2>
           <a
@@ -184,7 +186,7 @@ export function SummaryCard({
       </div>
 
       {/* 地域の切り替えフォーム */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-theme-border/60 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-theme-border/60 pt-1.5">
         <span className="text-xs font-medium text-ink">
           {regionHeadingText(region)}
         </span>

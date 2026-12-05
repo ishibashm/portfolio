@@ -559,8 +559,8 @@ export default async function BunsekiDashboardPage({
   const cotTiles = snapshot.tiles.filter((t) => COT_IDS.has(t.info.id));
 
   return (
-    <main className="wg-page min-h-screen px-3 py-4 sm:px-4 sm:py-8">
-      <div className="mx-auto max-w-[1700px] min-w-0 space-y-4 sm:space-y-5">
+    <main className="wg-page min-h-screen px-2.5 py-2 sm:px-4 sm:py-3">
+      <div className="mx-auto max-w-[1700px] min-w-0 space-y-3 sm:space-y-4">
         <SummaryCard
           range={range}
           selected={selected}

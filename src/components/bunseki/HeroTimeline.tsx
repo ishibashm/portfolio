@@ -5,32 +5,36 @@ import {
   type ClimatologyPoint,
   type FanBand,
   type HeroAxis,
-  type HeroBeyondItem,
   type HeroEventOverlay,
   type HeroFlag,
   type HeroMark,
   type HeroRow,
   type HeroRowId,
+  type HeroSubSeries,
   type MonthlySeasonBand,
 } from "@/lib/bunseki/hero";
 
 export const SVG_WIDTH = 1000;
-export const LINE_SVG_HEIGHT = 52;
-export const MARK_SVG_HEIGHT = 28;
-const PLOT_PAD_Y = 4;
+export const LINE_SVG_HEIGHT = 38;
+export const KOYOMI_EVENTS_HEIGHT = 42;
+export const SPARK_SVG_HEIGHT = 20;
+const PLOT_PAD_Y = 3;
+const SPARK_PLOT_PAD_Y = 2;
 /** 印の最小間隔：360px 描画幅で 6px 以上の余白を確保（中心間約 8px 相当）。 */
 export const MIN_MARK_FRAC_GAP = 0.022;
 const MAX_WEEKLY_DOTS = 45;
 const MONTHLY_BAND_MAX_RATIO = 0.15;
 const MAX_FAN_HEIGHT_RATIO = 0.66;
+const RATES_FAN_HEIGHT_RATIO = 0.52;
 const FAN_YBOUNDS_PAST_RATIO = 0.6;
 export const SCHEDULE_REF_WIDTH_PX = 295;
 export const SCHEDULE_FLAG_GAP_PX = 6;
-const SCHEDULE_LANE_STEP_PX = 17;
+export const MAX_FLAG_LANES = 2;
 
-// 紺と金が基調。緑・赤は暦・方位の行の吉凶の印のみ hex で直接指定する。
+// 紺と金が基調。緑・赤は暦と予定の行の吉凶の印のみ hex で直接指定する。
 const COLOR_NAVY = "#1e3a6e";
 const COLOR_NAVY_LINE = "var(--wg-accent, #1e3a6e)";
+const COLOR_JP_RATE_LINE = "var(--wg-gold-decor, #c9a54a)";
 const COLOR_FAN_NAVY = "var(--hero-fan-fill, #1e3a6e)";
 const FAN_90_OPACITY = 0.25;
 const FAN_50_OPACITY = 0.45;
@@ -51,29 +55,27 @@ export const MONTHLY_BAND_CAPTION = "帯は例年の前月比の幅";
 const FAILED_TEXT = "取得できませんでした";
 
 /**
- * 375幅の最初の画面（高さ812）に 天気・暦方位・ドル円・予定 の4行が収まる表示順。
+ * 1280・375共通の表示順。
+ * 375幅の最初の画面（高さ812）に 気温・ドル円・暦と予定・金利 の4行以上が収まる。
  */
 export const HERO_ROW_DISPLAY_ORDER: readonly HeroRowId[] = [
   "weather",
-  "calendar",
   "usdjpy",
-  "schedule",
-  "astro",
-  "us10y",
-  "jp10y",
+  "koyomi-events",
+  "rates",
   "cot-jpy",
   "watcher",
   "cpi",
   "housing",
 ];
 
+const GROUP_DIVIDER_BEFORE = new Set<HeroRowId>(["rates", "watcher"]);
+
 const ORDER_INDEX = new Map<HeroRowId, number>(
   HERO_ROW_DISPLAY_ORDER.map((id, idx) => [id, idx]),
 );
 
 export function heroRowAttrId(id: HeroRowId): string {
-  if (id === "calendar") return "koyomi";
-  if (id === "schedule") return "events";
   return id;
 }
 
@@ -102,8 +104,8 @@ function edgeTranslateX(frac: number): string {
   return "translateX(-50%)";
 }
 
-function markPriority(rowId: HeroRowId, mark: HeroMark): number {
-  if (rowId === "calendar") {
+function markPriority(track: "calendar" | "astro", mark: HeroMark): number {
+  if (track === "calendar") {
     // 優先順位：天赦日 ＞ 凶日 ＞ 一粒万倍日 ＞ 大安
     if (mark.label.includes("天赦日")) return 4;
     if (mark.tone === "bad") return 3;
@@ -111,12 +113,9 @@ function markPriority(rowId: HeroRowId, mark: HeroMark): number {
     if (mark.label.includes("大安")) return 1;
     return 0;
   }
-  if (rowId === "astro") {
-    if (mark.kind === "eclipse") return 4;
-    if (mark.kind === "setsuiri") return 3;
-    if (mark.kind === "newMoon" || mark.kind === "fullMoon") return 2;
-    return 1;
-  }
+  if (mark.kind === "eclipse") return 4;
+  if (mark.kind === "setsuiri") return 3;
+  if (mark.kind === "newMoon" || mark.kind === "fullMoon") return 2;
   return 1;
 }
 
@@ -125,7 +124,7 @@ function markPriority(rowId: HeroRowId, mark: HeroMark): number {
  * 優先度の高い（稀な）印を残す。
  */
 export function thinPointMarks(
-  rowId: HeroRowId,
+  track: "calendar" | "astro",
   marks: readonly HeroMark[],
   dateToFrac: (date: string) => number,
   minFracGap: number = MIN_MARK_FRAC_GAP,
@@ -134,7 +133,7 @@ export function thinPointMarks(
     .map((m) => ({
       mark: m,
       frac: dateToFrac(m.date),
-      priority: markPriority(rowId, m),
+      priority: markPriority(track, m),
     }))
     .sort((a, b) => {
       if (b.priority !== a.priority) return b.priority - a.priority;
@@ -324,10 +323,69 @@ function computeYBounds(
   return { min: obsMin - pad, max: obsMax + pad };
 }
 
-function makeValueToY(bounds: YBounds, height: number): (v: number) => number {
-  const usable = height - PLOT_PAD_Y * 2;
+function computeMultiSeriesYBounds(
+  series: readonly HeroSubSeries[],
+  axis: HeroAxis,
+): YBounds | null {
+  let obsMin = Number.POSITIVE_INFINITY;
+  let obsMax = Number.NEGATIVE_INFINITY;
+
+  const pushObs = (v: number | null | undefined) => {
+    if (v === null || v === undefined || !Number.isFinite(v)) return;
+    if (v < obsMin) obsMin = v;
+    if (v > obsMax) obsMax = v;
+  };
+
+  for (const s of series) {
+    for (const p of s.points) pushObs(p.value);
+    if (s.fan) pushObs(s.fan.anchorValue);
+  }
+
+  if (!Number.isFinite(obsMin) || !Number.isFinite(obsMax)) return null;
+
+  const obsSpan = obsMax - obsMin;
+  let min = obsMin;
+  let max = obsMax;
+
+  if (obsSpan > 0) {
+    const maxFanExt = obsSpan * FAN_YBOUNDS_PAST_RATIO;
+    for (const s of series) {
+      if (!s.fan) continue;
+      let fanMin = s.fan.anchorValue;
+      let fanMax = s.fan.anchorValue;
+      for (const p of s.fan.points) {
+        if (p.date < axis.today || p.date > axis.to) continue;
+        if (Number.isFinite(p.p05) && p.p05 < fanMin) fanMin = p.p05;
+        if (Number.isFinite(p.p95) && p.p95 > fanMax) fanMax = p.p95;
+      }
+      const effUp = Math.min(
+        Math.max(0, fanMax - s.fan.anchorValue),
+        maxFanExt,
+      );
+      const effDown = Math.min(
+        Math.max(0, s.fan.anchorValue - fanMin),
+        maxFanExt,
+      );
+      min = Math.min(min, s.fan.anchorValue - effDown);
+      max = Math.max(max, s.fan.anchorValue + effUp);
+    }
+    const span = max - min;
+    const pad = span * 0.08;
+    return { min: min - pad, max: max + pad };
+  }
+
+  const pad = Math.abs(obsMin) > 0 ? Math.abs(obsMin) * 0.05 : 1;
+  return { min: obsMin - pad, max: obsMax + pad };
+}
+
+function makeValueToY(
+  bounds: YBounds,
+  height: number,
+  padY: number = PLOT_PAD_Y,
+): (v: number) => number {
+  const usable = height - padY * 2;
   const span = bounds.max - bounds.min;
-  return (v: number) => PLOT_PAD_Y + ((bounds.max - v) / span) * usable;
+  return (v: number) => padY + ((bounds.max - v) / span) * usable;
 }
 
 function pointsToSvgAttr(pts: readonly { x: number; y: number }[]): string {
@@ -407,6 +465,7 @@ export function buildFanPolygons(
   axis: HeroAxis,
   valueToY: (v: number) => number,
   height: number = LINE_SVG_HEIGHT,
+  maxHeightRatio: number = MAX_FAN_HEIGHT_RATIO,
 ): FanPolygonShapes | null {
   const valid = fan.points.filter(
     (p) => p.date >= axis.today && p.date <= axis.to,
@@ -414,7 +473,7 @@ export function buildFanPolygons(
   if (valid.length === 0) return null;
 
   const anchorY = valueToY(fan.anchorValue);
-  const maxFanPx = height * MAX_FAN_HEIGHT_RATIO;
+  const maxFanPx = height * maxHeightRatio;
   const availUp = Math.max(2, anchorY - PLOT_PAD_Y);
   const availDown = Math.max(2, height - PLOT_PAD_Y - anchorY);
 
@@ -529,35 +588,17 @@ export function shortFlagLabel(flag: HeroFlag): string {
   return flag.label;
 }
 
-function shortBeyondLabel(item: HeroBeyondItem): string {
-  if (item.label.includes("確定申告")) {
-    return `申告 ${formatMonthDay(item.date)}`;
-  }
-  if (item.label.includes("引越し")) {
-    return `引越し ${formatMonthDay(item.date)}`;
-  }
-  return item.label;
+export function compactFlagLabel(flag: HeroFlag): string {
+  if (flag.kind === "move") return "引越";
+  if (flag.kind === "sq") return "SQ";
+  if (flag.kind === "yearEnd") return "年末";
+  if (flag.kind === "deadline") return "申告";
+  return flag.label;
 }
 
 function shortEventLabel(label: string): string {
   if (label.startsWith("節入り")) return "節入り";
   return label;
-}
-
-function formatScheduleRightText(row: HeroRow): string {
-  const firstFlag = row.flags?.[0];
-  if (firstFlag) {
-    const short = shortFlagLabel(firstFlag);
-    return firstFlag.daysUntil === 0
-      ? `本日：${short}`
-      : `次：${short}（あと${firstFlag.daysUntil}日）`;
-  }
-  const firstBeyond = row.beyond?.[0];
-  if (firstBeyond) {
-    const short = shortBeyondLabel(firstBeyond);
-    return `次：${short}（あと${firstBeyond.daysUntil}日）`;
-  }
-  return row.today.valueText;
 }
 
 function stripStatsFromMonthlyWord(
@@ -576,12 +617,7 @@ function stripStatsFromMonthlyWord(
 function buildTodayWords(row: HeroRow): string | undefined {
   if (row.today.valueText === FAILED_TEXT) return undefined;
 
-  if (
-    row.id === "usdjpy" ||
-    row.id === "us10y" ||
-    row.id === "jp10y" ||
-    row.id === "cot-jpy"
-  ) {
+  if (row.id === "usdjpy" || row.id === "cot-jpy") {
     const parts: string[] = [];
     if (row.today.position?.word) parts.push(row.today.position.word);
     if (row.today.regime?.text) parts.push(row.today.regime.text);
@@ -596,6 +632,15 @@ function buildTodayWords(row: HeroRow): string | undefined {
   }
 
   return row.today.word;
+}
+
+function buildRateSubWords(sub: HeroSubSeries): string | undefined {
+  if (sub.today.valueText === FAILED_TEXT) return undefined;
+  const parts: string[] = [];
+  if (sub.today.position?.word) parts.push(sub.today.position.word);
+  if (sub.today.regime?.trend) parts.push(sub.today.regime.trend);
+  if (parts.length > 0) return parts.join("／");
+  return sub.today.word;
 }
 
 function thinDots(points: readonly DatePoint[]): DatePoint[] {
@@ -613,14 +658,14 @@ function thinDots(points: readonly DatePoint[]): DatePoint[] {
 }
 
 export function estimateFlagWidthPx(label: string): number {
-  let px = 10; // px-1 (8px) + border (2px)
+  let px = 8; // px-[3px] (6px) + border (2px)
   for (const ch of label) {
     if (ch === " ") {
-      px += 4;
+      px += 3.5;
     } else if (ch.charCodeAt(0) > 127) {
-      px += 10.5;
+      px += 10.2;
     } else {
-      px += 6.5;
+      px += 6.2;
     }
   }
   return px;
@@ -663,7 +708,6 @@ function PlotZoneBackground({ axis }: { axis: HeroAxis }) {
 function AxisHeader({ axis }: { axis: HeroAxis }) {
   const todayPct = fracToPercent(axis.todayFrac);
   const todayLabel = `今日 ${formatMonthDay(axis.today)}`;
-  const showFutureZoomNote = axis.range === "1y" || axis.range === "5y";
 
   const ticks = axisTicks(axis);
   const visibleTicks: { date: string; label: string; frac: number }[] = [];
@@ -680,22 +724,17 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 border-b border-theme-border pb-1 md:grid-cols-[9.5rem_minmax(0,1fr)_12rem] md:items-end md:gap-x-3">
-      <div className="hidden text-[11px] font-semibold text-ink-muted md:block">
+    <div className="grid min-w-0 grid-cols-1 border-b border-theme-border/70 pb-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:items-end md:gap-x-2">
+      <div className="hidden text-[10px] font-semibold text-ink-muted md:block">
         項目
       </div>
       <div className="min-w-0">
-        {showFutureZoomNote && (
-          <div className="mb-0.5 text-right text-[10px] leading-tight text-ink-muted">
-            {FUTURE_ZOOM_NOTE}
-          </div>
-        )}
-        <div className="relative h-8 w-full min-w-0 overflow-hidden rounded-t">
+        <div className="relative h-7 w-full min-w-0 overflow-hidden rounded-t">
           <PlotZoneBackground axis={axis} />
 
           {/* 過去ラベル */}
           <span
-            className="absolute top-0.5 text-[10px] font-medium text-ink-muted"
+            className="absolute top-0.5 text-[10px] font-medium leading-none text-ink-muted"
             style={{ left: "4px" }}
           >
             過去
@@ -705,7 +744,7 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
           <span
             data-hero-today-label="true"
             data-date={axis.today}
-            className="absolute top-0.5 whitespace-nowrap rounded px-1 text-[10px] font-bold"
+            className="absolute top-0.5 whitespace-nowrap rounded px-1 text-[10px] font-bold leading-tight"
             style={{
               left: todayPct,
               transform: "translateX(-50%)",
@@ -718,7 +757,7 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
 
           {/* これからラベル（紺地でも読める金に近い淡色・右端寄せで重なりゼロ） */}
           <span
-            className="absolute top-0.5 whitespace-nowrap text-[10px] font-semibold"
+            className="absolute top-0.5 whitespace-nowrap text-[10px] font-semibold leading-none"
             style={{
               right: "4px",
               color: COLOR_GOLD_FUTURE_TEXT,
@@ -743,7 +782,7 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
           ))}
         </div>
       </div>
-      <div className="hidden text-right text-[11px] font-semibold text-ink-muted md:block">
+      <div className="hidden text-right text-[10px] font-semibold text-ink-muted md:block">
         今日の値・判定
       </div>
     </div>
@@ -798,7 +837,9 @@ function buildMonthlyPastLineCoords(
 }
 
 function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
-  const height = LINE_SVG_HEIGHT;
+  const isSpark = row.kind === "monthly";
+  const height = isSpark ? SPARK_SVG_HEIGHT : LINE_SVG_HEIGHT;
+  const padY = isSpark ? SPARK_PLOT_PAD_Y : PLOT_PAD_Y;
   const pastPoints = row.points ?? [];
   const futurePoints = row.futurePoints ?? [];
 
@@ -808,14 +849,14 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
       : null;
 
   const bounds = computeYBounds(row, axis, clampedMonthlyBand);
-  const valueToY = bounds ? makeValueToY(bounds, height) : null;
+  const valueToY = bounds ? makeValueToY(bounds, height, padY) : null;
 
   let pastSvgPoints: string | null = null;
   let monthlyVisibleDots: DatePoint[] = [];
   let monthlyFallbackBefore: DatePoint | null = null;
 
   if (valueToY) {
-    if (row.kind === "monthly") {
+    if (isSpark) {
       const mCoords = buildMonthlyPastLineCoords(pastPoints, axis, valueToY);
       pastSvgPoints = mCoords.linePoints;
       monthlyVisibleDots = mCoords.visibleDots;
@@ -843,7 +884,7 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
     } else {
       dashedFuturePts = [...futurePoints];
     }
-  } else if (row.kind === "monthly" && monthlyFallbackBefore) {
+  } else if (isSpark && monthlyFallbackBefore) {
     dashedFuturePts = [
       { date: axis.from, value: monthlyFallbackBefore.value },
       { date: axis.today, value: monthlyFallbackBefore.value },
@@ -880,16 +921,21 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
       ? buildEventOverlayShapes(row.eventOverlay, axis, valueToY)
       : null;
 
-  // HTML の点（CFTC 週次・月次・天気予報点）
+  // HTML の点（CFTC 週次・月次スパーク・天気予報点）
   let dotPoints: DatePoint[] = [];
-  let largeDots = false;
-  if (row.kind === "monthly") {
+  let dotSize = 4;
+  let dotHalo = false;
+  if (isSpark) {
     dotPoints = monthlyVisibleDots;
-    largeDots = monthlyVisibleDots.length > 0 && monthlyVisibleDots.length <= 4;
+    dotSize =
+      monthlyVisibleDots.length > 0 && monthlyVisibleDots.length <= 4 ? 4 : 3;
+    dotHalo = dotSize === 4;
   } else if (row.id === "cot-jpy") {
     dotPoints = thinDots(pastPoints);
+    dotSize = 4;
   } else if (row.id === "weather" && futurePoints.length > 0) {
     dotPoints = [...futurePoints];
+    dotSize = 4;
   }
 
   const isFailed =
@@ -986,7 +1032,7 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
                 points={eventShapes.meanLine}
                 fill="none"
                 stroke={COLOR_EVENT_ORANGE}
-                strokeWidth={1.6}
+                strokeWidth={1.5}
                 strokeDasharray="3 2"
                 vectorEffect="non-scaling-stroke"
               />
@@ -1000,7 +1046,7 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
               points={pastSvgPoints}
               fill="none"
               stroke={COLOR_NAVY_LINE}
-              strokeWidth={1.7}
+              strokeWidth={isSpark ? 1.4 : 1.6}
               vectorEffect="non-scaling-stroke"
             />
           )}
@@ -1012,7 +1058,7 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
               points={dashedSvgPoints}
               fill="none"
               stroke={COLOR_NAVY_LINE}
-              strokeWidth={1.5}
+              strokeWidth={isSpark ? 1.3 : 1.4}
               strokeDasharray="4 3"
               vectorEffect="non-scaling-stroke"
             />
@@ -1024,7 +1070,6 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
           dotPoints.map((pt) => {
             const leftPct = fracToPercent(axis.dateToFrac(pt.date));
             const topPct = `${((valueToY(pt.value) / height) * 100).toFixed(2)}%`;
-            const size = largeDots ? 7 : 5;
             return (
               <span
                 key={`dot-${pt.date}`}
@@ -1034,12 +1079,12 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
                 style={{
                   left: leftPct,
                   top: topPct,
-                  width: `${size}px`,
-                  height: `${size}px`,
+                  width: `${dotSize}px`,
+                  height: `${dotSize}px`,
                   transform: "translate(-50%, -50%)",
                   backgroundColor: COLOR_NAVY_LINE,
-                  boxShadow: largeDots
-                    ? "0 0 0 1.5px var(--wg-surface, #ffffff)"
+                  boxShadow: dotHalo
+                    ? "0 0 0 1px var(--wg-surface, #ffffff)"
                     : undefined,
                 }}
               />
@@ -1078,285 +1123,134 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
         )}
 
         {isFailed && (
-          <span className="absolute inset-0 flex items-center justify-center text-[11px] text-ink-muted">
+          <span className="absolute inset-0 flex items-center justify-center text-[10px] text-ink-muted">
             {FAILED_TEXT}
           </span>
         )}
       </div>
-
-      {/* 気温の季節の帯のラベル */}
-      {row.id === "weather" && climatologyPolygons.length > 0 && (
-        <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-tight text-ink-muted">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2 w-3 shrink-0 rounded-sm"
-            style={{
-              backgroundColor: "rgba(201, 165, 74, 0.35)",
-              border: "1px solid rgba(201, 165, 74, 0.6)",
-            }}
-          />
-          <span>{WEATHER_BAND_CAPTION}</span>
-        </div>
-      )}
-
-      {/* 月次の季節の帯のラベル */}
-      {row.kind === "monthly" && monthlySeasonPolygon && (
-        <div className="mt-0.5 flex items-center gap-1 text-[10px] leading-tight text-ink-muted">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2 w-3 shrink-0 rounded-sm"
-            style={{
-              backgroundColor: "rgba(201, 165, 74, 0.25)",
-              border: "1px solid rgba(201, 165, 74, 0.5)",
-            }}
-          />
-          <span>{MONTHLY_BAND_CAPTION}</span>
-        </div>
-      )}
-
-      {/* ドル円の凡例（375では1行ずつ・色見本つき） */}
-      {row.id === "usdjpy" && (fanPolygons || row.eventOverlay) && (
-        <div className="mt-0.5 flex flex-col gap-0.5 text-[10px] leading-tight text-ink-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
-          {fanPolygons && (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                data-hero-legend-swatch="fan"
-                className="inline-block h-2 w-3 shrink-0 rounded-sm"
-                style={{
-                  backgroundColor: `color-mix(in srgb, ${COLOR_FAN_NAVY} 55%, transparent)`,
-                  border: `1px solid ${COLOR_FAN_NAVY}`,
-                }}
-              />
-              <span>{FAN_BAND_CAPTION}</span>
-            </span>
-          )}
-          {row.eventOverlay && (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                className="inline-block h-0.5 w-3 shrink-0"
-                style={{ backgroundColor: COLOR_EVENT_ORANGE }}
-              />
-              <span>
-                {row.eventOverlay.ok
-                  ? row.eventOverlay.label
-                  : `${row.eventOverlay.event.label} ${formatMonthDay(row.eventOverlay.event.date)}：${row.eventOverlay.reason ?? "例が少ない"}`}
-              </span>
-            </span>
-          )}
-        </div>
-      )}
     </div>
   );
 }
 
-function MarksPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
-  const height = MARK_SVG_HEIGHT;
-  const rawMarks = row.marks ?? [];
+function rateSeriesColor(id: HeroSubSeries["id"]): string {
+  return id === "us10y" ? COLOR_NAVY_LINE : COLOR_JP_RATE_LINE;
+}
 
-  // 1年・5年表示では大安のみの印を出さない（天赦日・一粒万倍日・凶日のみ残す）
-  const filteredMarks =
-    row.id === "calendar" && (axis.range === "1y" || axis.range === "5y")
-      ? rawMarks.filter(
-          (m) =>
-            m.tone === "bad" ||
-            m.label.includes("天赦日") ||
-            m.label.includes("一粒万倍日"),
-        )
-      : rawMarks;
+function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
+  const height = LINE_SVG_HEIGHT;
+  const series = row.series ?? [];
+  const bounds = computeMultiSeriesYBounds(series, axis);
+  const valueToY = bounds ? makeValueToY(bounds, height, PLOT_PAD_Y) : null;
 
-  const rangeMarks = filteredMarks.filter(
-    (m) => m.endDate && m.endDate > m.date,
-  );
-  const pointMarks = thinPointMarks(
-    row.id,
-    filteredMarks.filter((m) => !m.endDate || m.endDate <= m.date),
-    axis.dateToFrac,
-  );
-  const showEclipseText = axis.range === "3m";
+  const rendered = series.map((s) => {
+    const color = rateSeriesColor(s.id);
+    const pastSvgPoints =
+      valueToY && s.points.length >= 2
+        ? pointsToSvgAttr(
+            s.points.map((p) => ({
+              x: axis.dateToFrac(p.date) * SVG_WIDTH,
+              y: valueToY(p.value),
+            })),
+          )
+        : null;
+    const fanPolygons =
+      valueToY && s.fan
+        ? buildFanPolygons(
+            s.fan,
+            axis,
+            valueToY,
+            height,
+            RATES_FAN_HEIGHT_RATIO,
+          )
+        : null;
+    return { sub: s, color, pastSvgPoints, fanPolygons };
+  });
+
+  const allFailed =
+    series.length === 0 ||
+    series.every(
+      (s) => s.today.valueText === FAILED_TEXT && s.points.length === 0,
+    );
 
   return (
-    <div
-      className="relative w-full overflow-hidden rounded"
-      style={{ height: `${height}px` }}
-    >
-      <PlotZoneBackground axis={axis} />
+    <div className="min-w-0">
+      <div
+        className="relative w-full overflow-hidden rounded"
+        style={{ height: `${height}px` }}
+      >
+        <PlotZoneBackground axis={axis} />
 
-      <svg
-        viewBox={`0 0 ${SVG_WIDTH} ${height}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        className="relative block h-full w-full"
-      />
+        <svg
+          viewBox={`0 0 ${SVG_WIDTH} ${height}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="relative block h-full w-full"
+        >
+          {/* 扇形（2系列それぞれ。塗りは紺の濃淡、縁の色で米国・日本を区別） */}
+          {rendered.map(({ sub, color, fanPolygons }) =>
+            fanPolygons ? (
+              <g key={`fan-${sub.id}`}>
+                <polygon
+                  data-hero-band="fan-90"
+                  data-hero-series={sub.id}
+                  points={fanPolygons.outer90}
+                  fill={COLOR_FAN_NAVY}
+                  fillOpacity={FAN_90_OPACITY}
+                />
+                <polygon
+                  data-hero-band="fan-50"
+                  data-hero-series={sub.id}
+                  points={fanPolygons.inner50}
+                  fill={COLOR_FAN_NAVY}
+                  fillOpacity={FAN_50_OPACITY}
+                />
+                <polyline
+                  data-hero-band="fan-50-edge"
+                  data-hero-series={sub.id}
+                  points={fanPolygons.upper50}
+                  fill="none"
+                  stroke={color}
+                  strokeOpacity={0.85}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <polyline
+                  data-hero-band="fan-50-edge"
+                  data-hero-series={sub.id}
+                  points={fanPolygons.lower50}
+                  fill="none"
+                  stroke={color}
+                  strokeOpacity={0.85}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            ) : null,
+          )}
 
-      {/* 期間帯（暦の土用＝赤 hex、天文の水星逆行＝紺） */}
-      {rangeMarks.map((m, idx) => {
-        const startFrac = axis.dateToFrac(m.date);
-        const endFrac = axis.dateToFrac(m.endDate ?? m.date);
-        const widthFrac = Math.max(0.006, endFrac - startFrac);
-        const isKoyomiBad = row.id === "calendar" && m.tone === "bad";
+          {/* 過去の実線（米国＝紺、日本＝金） */}
+          {rendered.map(({ sub, color, pastSvgPoints }) =>
+            pastSvgPoints ? (
+              <polyline
+                key={`line-${sub.id}`}
+                data-hero-line="past"
+                data-hero-series={sub.id}
+                points={pastSvgPoints}
+                fill="none"
+                stroke={color}
+                strokeWidth={sub.id === "us10y" ? 1.7 : 1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : null,
+          )}
+        </svg>
 
-        return (
-          <span
-            key={`range-${m.kind}-${m.date}-${idx}`}
-            data-hero-mark={m.kind}
-            data-date={m.date}
-            title={`${formatMonthDay(m.date)}〜${formatMonthDay(m.endDate ?? m.date)} ${m.label}`}
-            className="absolute rounded-sm"
-            style={
-              isKoyomiBad
-                ? {
-                    left: fracToPercent(startFrac),
-                    width: fracToPercent(widthFrac),
-                    bottom: "2px",
-                    height: "6px",
-                    backgroundColor: KOYOMI_BAD_BG,
-                    borderBottom: `2px solid ${KOYOMI_BAD_HEX}`,
-                  }
-                : {
-                    left: fracToPercent(startFrac),
-                    width: fracToPercent(widthFrac),
-                    bottom: "3px",
-                    height: "7px",
-                    backgroundColor: "rgba(30, 58, 110, 0.22)",
-                  }
-            }
-          />
-        );
-      })}
-
-      {/* 点マーク（暦の吉日＝緑 hex、天文の新月/満月/節入り/食＝紺と金） */}
-      {pointMarks.map((m, idx) => {
-        const frac = axis.dateToFrac(m.date);
-        const leftPct = fracToPercent(frac);
-
-        if (row.id === "calendar") {
-          const isTensha = m.label.includes("天赦日");
-          const size = isTensha ? 8 : 6;
-          const color = m.tone === "bad" ? KOYOMI_BAD_HEX : KOYOMI_GOOD_HEX;
-          return (
-            <span
-              key={`mark-${m.kind}-${m.date}-${idx}`}
-              data-hero-mark={m.kind}
-              data-date={m.date}
-              title={`${formatMonthDay(m.date)} ${m.label}`}
-              className="absolute rounded-full"
-              style={{
-                left: leftPct,
-                top: "38%",
-                width: `${size}px`,
-                height: `${size}px`,
-                transform: "translate(-50%, -50%)",
-                backgroundColor: color,
-                boxShadow: isTensha
-                  ? `0 0 0 1.5px ${COLOR_GOLD_LINE}`
-                  : undefined,
-              }}
-            />
-          );
-        }
-
-        if (m.kind === "setsuiri") {
-          return (
-            <span
-              key={`mark-setsuiri-${m.date}-${idx}`}
-              data-hero-mark="setsuiri"
-              data-date={m.date}
-              title={`${formatMonthDay(m.date)} 節入り（${m.label}）`}
-              className="absolute inset-y-0.5"
-              style={{
-                left: leftPct,
-                width: "1px",
-                backgroundColor: COLOR_GOLD_INK,
-                opacity: 0.72,
-              }}
-            />
-          );
-        }
-
-        if (m.kind === "eclipse") {
-          if (showEclipseText) {
-            return (
-              <span
-                key={`mark-eclipse-${m.date}-${idx}`}
-                data-hero-mark="eclipse"
-                data-date={m.date}
-                title={`${formatMonthDay(m.date)} ${m.label}`}
-                className="absolute top-0.5 whitespace-nowrap rounded px-1 text-[10px] font-semibold leading-tight"
-                style={{
-                  left: leftPct,
-                  transform: edgeTranslateX(frac),
-                  backgroundColor: "rgba(251, 245, 230, 0.94)",
-                  color: COLOR_GOLD_INK,
-                  border: `1px solid ${COLOR_GOLD_LINE}`,
-                }}
-              >
-                {m.label}
-              </span>
-            );
-          }
-          // 1年・5年表示はラベルを出さず旗の印（ダイヤ）のみ
-          return (
-            <span
-              key={`mark-eclipse-${m.date}-${idx}`}
-              data-hero-mark="eclipse"
-              data-date={m.date}
-              title={`${formatMonthDay(m.date)} ${m.label}`}
-              className="absolute"
-              style={{
-                left: leftPct,
-                top: "50%",
-                width: "8px",
-                height: "8px",
-                transform: "translate(-50%, -50%) rotate(45deg)",
-                backgroundColor: COLOR_GOLD_LINE,
-                border: `1px solid ${COLOR_GOLD_INK}`,
-              }}
-            />
-          );
-        }
-
-        if (m.kind === "newMoon") {
-          return (
-            <span
-              key={`mark-newMoon-${m.date}-${idx}`}
-              data-hero-mark="newMoon"
-              data-date={m.date}
-              title={`${formatMonthDay(m.date)} 新月`}
-              className="absolute rounded-full"
-              style={{
-                left: leftPct,
-                top: "50%",
-                width: "7px",
-                height: "7px",
-                transform: "translate(-50%, -50%)",
-                backgroundColor: COLOR_NAVY,
-              }}
-            />
-          );
-        }
-
-        // fullMoon
-        return (
-          <span
-            key={`mark-fullMoon-${m.date}-${idx}`}
-            data-hero-mark={m.kind}
-            data-date={m.date}
-            title={`${formatMonthDay(m.date)} ${m.label}`}
-            className="absolute rounded-full"
-            style={{
-              left: leftPct,
-              top: "50%",
-              width: "7px",
-              height: "7px",
-              transform: "translate(-50%, -50%)",
-              backgroundColor: "#ffffff",
-              border: `1.5px solid ${COLOR_GOLD_INK}`,
-            }}
-          />
-        );
-      })}
+        {allFailed && (
+          <span className="absolute inset-0 flex items-center justify-center text-[10px] text-ink-muted">
+            {FAILED_TEXT}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -1377,6 +1271,76 @@ interface CandidatePlacement {
   readonly rightPx: number;
 }
 
+function buildFlagCandidates(
+  x: number,
+  widthPx: number,
+  refWidthPx: number,
+): CandidatePlacement[] {
+  const raw: CandidatePlacement[] = [
+    // ピン位置は日付のまま、右寄せ（左側に伸ばす）を最優先して後続の余白を確保
+    {
+      transform: "translateX(-100%)",
+      leftPx: x - widthPx,
+      rightPx: x,
+    },
+    {
+      transform: "translateX(-50%)",
+      leftPx: x - widthPx / 2,
+      rightPx: x + widthPx / 2,
+    },
+    {
+      transform: "translateX(0%)",
+      leftPx: x,
+      rightPx: x + widthPx,
+    },
+  ];
+  return raw.filter((c) => c.leftPx >= -0.5 && c.rightPx <= refWidthPx + 0.5);
+}
+
+interface ChosenFlagPlacement {
+  readonly lane: number;
+  readonly label: string;
+  readonly placement: CandidatePlacement;
+}
+
+function pickFlagPlacement(
+  labelTiers: readonly string[],
+  x: number,
+  refWidthPx: number,
+  laneRightEdges: readonly number[],
+): ChosenFlagPlacement | null {
+  for (const label of labelTiers) {
+    const widthPx = estimateFlagWidthPx(label);
+    const candidates = buildFlagCandidates(x, widthPx, refWidthPx);
+    let best: ChosenFlagPlacement | null = null;
+
+    for (const candidate of candidates) {
+      for (let lane = 0; lane < MAX_FLAG_LANES; lane++) {
+        if (
+          candidate.leftPx >=
+          laneRightEdges[lane] + SCHEDULE_FLAG_GAP_PX - 0.05
+        ) {
+          if (
+            best === null ||
+            candidate.rightPx < best.placement.rightPx - 0.05 ||
+            (Math.abs(candidate.rightPx - best.placement.rightPx) <= 0.05 &&
+              lane < best.lane)
+          ) {
+            best = { lane, label, placement: candidate };
+          }
+        }
+      }
+    }
+
+    if (best !== null) return best;
+  }
+  return null;
+}
+
+/**
+ * 予定の旗を最大2段（MAX_FLAG_LANES）に重なりゼロで配置する。
+ * 各旗は短いラベル・右寄せ（ピン位置固定）を活用して 2 段に収める。
+ */
 export function layoutScheduleFlags(
   flags: readonly HeroFlag[],
   dateToFrac: (date: string) => number,
@@ -1393,116 +1357,83 @@ export function layoutScheduleFlags(
     filtered.push(f);
   }
 
-  const laneRightEdges: number[] = [];
+  const laneRightEdges: number[] = Array.from(
+    { length: MAX_FLAG_LANES },
+    () => Number.NEGATIVE_INFINITY,
+  );
   const placed: PlacedFlag[] = [];
+  let usedLanes = 0;
 
   for (const flag of filtered) {
     const frac = dateToFrac(flag.date);
-    const label = shortFlagLabel(flag);
-    const widthPx = estimateFlagWidthPx(label);
     const x = frac * refWidthPx;
+    const primaryLabel = shortFlagLabel(flag);
+    const fallbackLabel = compactFlagLabel(flag);
+    const labelTiers =
+      primaryLabel === fallbackLabel
+        ? [primaryLabel]
+        : [primaryLabel, fallbackLabel];
 
-    const centered: CandidatePlacement = {
-      transform: "translateX(-50%)",
-      leftPx: x - widthPx / 2,
-      rightPx: x + widthPx / 2,
-    };
-    const leftAnchored: CandidatePlacement = {
-      transform: "translateX(0%)",
-      leftPx: x,
-      rightPx: x + widthPx,
-    };
-    const rightAnchored: CandidatePlacement = {
-      transform: "translateX(-100%)",
-      leftPx: x - widthPx,
-      rightPx: x,
-    };
+    const best = pickFlagPlacement(labelTiers, x, refWidthPx, laneRightEdges);
+    if (!best) continue;
 
-    const preferred: CandidatePlacement =
-      centered.rightPx > refWidthPx - 1
-        ? rightAnchored
-        : centered.leftPx < 1
-          ? leftAnchored
-          : centered;
-
-    const alternatives: CandidatePlacement[] = [];
-    if (
-      preferred.transform !== leftAnchored.transform &&
-      leftAnchored.rightPx <= refWidthPx
-    ) {
-      alternatives.push(leftAnchored);
-    }
-    if (
-      preferred.transform !== rightAnchored.transform &&
-      rightAnchored.leftPx >= 0
-    ) {
-      alternatives.push(rightAnchored);
-    }
-
-    let chosenLane = -1;
-    let chosenPlacement: CandidatePlacement = preferred;
-
-    // 1. 優先配置のまま既存レーンに重ならずに入るか試す
-    for (let lane = 0; lane < laneRightEdges.length; lane++) {
-      if (preferred.leftPx >= laneRightEdges[lane] + SCHEDULE_FLAG_GAP_PX) {
-        chosenLane = lane;
-        chosenPlacement = preferred;
-        break;
-      }
-    }
-
-    // 2. 収まらない場合、ピン位置は変えずに寄せ方を変えて既存レーンに入るか試す
-    if (chosenLane < 0) {
-      outer: for (const alt of alternatives) {
-        for (let lane = 0; lane < laneRightEdges.length; lane++) {
-          if (alt.leftPx >= laneRightEdges[lane] + SCHEDULE_FLAG_GAP_PX) {
-            chosenLane = lane;
-            chosenPlacement = alt;
-            break outer;
-          }
-        }
-      }
-    }
-
-    // 3. それでも重なる場合は新しいレーンへ逃がす（同一レーンで重ねない）
-    if (chosenLane < 0) {
-      chosenLane = laneRightEdges.length;
-      chosenPlacement = preferred;
-      laneRightEdges.push(chosenPlacement.rightPx);
-    } else {
-      laneRightEdges[chosenLane] = chosenPlacement.rightPx;
-    }
+    laneRightEdges[best.lane] = best.placement.rightPx;
+    if (best.lane + 1 > usedLanes) usedLanes = best.lane + 1;
 
     placed.push({
       flag,
-      label,
+      label: best.label,
       frac,
-      lane: chosenLane,
-      transform: chosenPlacement.transform,
-      leftPx: chosenPlacement.leftPx,
-      rightPx: chosenPlacement.rightPx,
+      lane: best.lane,
+      transform: best.placement.transform,
+      leftPx: best.placement.leftPx,
+      rightPx: best.placement.rightPx,
     });
   }
 
-  return { placed, laneCount: Math.max(1, laneRightEdges.length) };
+  return { placed, laneCount: Math.max(1, usedLanes) };
 }
 
-function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
-  const { placed, laneCount } = layoutScheduleFlags(
-    row.flags ?? [],
+function isCalendarMark(mark: HeroMark): boolean {
+  return mark.kind === "lucky" || mark.kind === "doyou";
+}
+
+function KoyomiEventsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
+  const height = KOYOMI_EVENTS_HEIGHT;
+  const rawMarks = row.marks ?? [];
+
+  const rawCalendar = rawMarks.filter(isCalendarMark);
+  const rawAstro = rawMarks.filter((m) => !isCalendarMark(m));
+
+  // 1年・5年表示では大安のみの印を出さない（天赦日・一粒万倍日・凶日のみ残す）
+  const filteredCalendar =
+    axis.range === "1y" || axis.range === "5y"
+      ? rawCalendar.filter(
+          (m) =>
+            m.tone === "bad" ||
+            m.label.includes("天赦日") ||
+            m.label.includes("一粒万倍日"),
+        )
+      : rawCalendar;
+
+  const calendarRanges = filteredCalendar.filter(
+    (m) => m.endDate && m.endDate > m.date,
+  );
+  const calendarPoints = thinPointMarks(
+    "calendar",
+    filteredCalendar.filter((m) => !m.endDate || m.endDate <= m.date),
     axis.dateToFrac,
   );
-  const laneTop = (lane: number): number => {
-    if (laneCount === 1) return 5;
-    if (laneCount === 2) return lane === 0 ? 2 : 21;
-    return 2 + lane * SCHEDULE_LANE_STEP_PX;
-  };
-  const height =
-    laneCount === 1
-      ? 28
-      : laneCount === 2
-        ? 40
-        : 2 + laneCount * SCHEDULE_LANE_STEP_PX + 1;
+
+  const astroRanges = rawAstro.filter((m) => m.endDate && m.endDate > m.date);
+  const astroPoints = thinPointMarks(
+    "astro",
+    rawAstro.filter((m) => !m.endDate || m.endDate <= m.date),
+    axis.dateToFrac,
+  );
+
+  const { placed } = layoutScheduleFlags(row.flags ?? [], axis.dateToFrac);
+  const showEclipseText = axis.range === "3m";
 
   return (
     <div className="min-w-0">
@@ -1519,10 +1450,191 @@ function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
           className="relative block h-full w-full"
         />
 
+        {/* 天文の水星逆行帯（紺） */}
+        {astroRanges.map((m, idx) => {
+          const startFrac = axis.dateToFrac(m.date);
+          const endFrac = axis.dateToFrac(m.endDate ?? m.date);
+          const widthFrac = Math.max(0.006, endFrac - startFrac);
+          return (
+            <span
+              key={`astro-range-${m.kind}-${m.date}-${idx}`}
+              data-hero-mark={m.kind}
+              data-date={m.date}
+              title={`${formatMonthDay(m.date)}〜${formatMonthDay(m.endDate ?? m.date)} ${m.label}`}
+              className="absolute rounded-sm"
+              style={{
+                left: fracToPercent(startFrac),
+                width: fracToPercent(widthFrac),
+                bottom: "1px",
+                height: "4px",
+                backgroundColor: "rgba(30, 58, 110, 0.28)",
+              }}
+            />
+          );
+        })}
+
+        {/* 暦の土用帯（凶日＝赤 hex） */}
+        {calendarRanges.map((m, idx) => {
+          const startFrac = axis.dateToFrac(m.date);
+          const endFrac = axis.dateToFrac(m.endDate ?? m.date);
+          const widthFrac = Math.max(0.006, endFrac - startFrac);
+          return (
+            <span
+              key={`cal-range-${m.kind}-${m.date}-${idx}`}
+              data-hero-mark={m.kind}
+              data-date={m.date}
+              title={`${formatMonthDay(m.date)}〜${formatMonthDay(m.endDate ?? m.date)} ${m.label}`}
+              className="absolute rounded-sm"
+              style={{
+                left: fracToPercent(startFrac),
+                width: fracToPercent(widthFrac),
+                bottom: "1px",
+                height: "5px",
+                backgroundColor: KOYOMI_BAD_BG,
+                borderBottom: `2px solid ${KOYOMI_BAD_HEX}`,
+              }}
+            />
+          );
+        })}
+
+        {/* 天文の点・線（上段トラック：新月/満月/節入り/食＝紺と金） */}
+        {astroPoints.map((m, idx) => {
+          const frac = axis.dateToFrac(m.date);
+          const leftPct = fracToPercent(frac);
+
+          if (m.kind === "setsuiri") {
+            return (
+              <span
+                key={`mark-setsuiri-${m.date}-${idx}`}
+                data-hero-mark="setsuiri"
+                data-date={m.date}
+                title={`${formatMonthDay(m.date)} 節入り（${m.label}）`}
+                className="absolute inset-y-0.5"
+                style={{
+                  left: leftPct,
+                  width: "1px",
+                  backgroundColor: COLOR_GOLD_INK,
+                  opacity: 0.65,
+                }}
+              />
+            );
+          }
+
+          if (m.kind === "eclipse") {
+            if (showEclipseText) {
+              return (
+                <span
+                  key={`mark-eclipse-${m.date}-${idx}`}
+                  data-hero-mark="eclipse"
+                  data-date={m.date}
+                  title={`${formatMonthDay(m.date)} ${m.label}`}
+                  className="absolute top-0.5 whitespace-nowrap rounded px-1 text-[10px] font-semibold leading-tight"
+                  style={{
+                    left: leftPct,
+                    transform: edgeTranslateX(frac),
+                    backgroundColor: "rgba(251, 245, 230, 0.94)",
+                    color: COLOR_GOLD_INK,
+                    border: `1px solid ${COLOR_GOLD_LINE}`,
+                  }}
+                >
+                  {m.label}
+                </span>
+              );
+            }
+            return (
+              <span
+                key={`mark-eclipse-${m.date}-${idx}`}
+                data-hero-mark="eclipse"
+                data-date={m.date}
+                title={`${formatMonthDay(m.date)} ${m.label}`}
+                className="absolute"
+                style={{
+                  left: leftPct,
+                  top: "11px",
+                  width: "7px",
+                  height: "7px",
+                  transform: "translate(-50%, -50%) rotate(45deg)",
+                  backgroundColor: COLOR_GOLD_LINE,
+                  border: `1px solid ${COLOR_GOLD_INK}`,
+                }}
+              />
+            );
+          }
+
+          if (m.kind === "newMoon") {
+            return (
+              <span
+                key={`mark-newMoon-${m.date}-${idx}`}
+                data-hero-mark="newMoon"
+                data-date={m.date}
+                title={`${formatMonthDay(m.date)} 新月`}
+                className="absolute rounded-full"
+                style={{
+                  left: leftPct,
+                  top: "11px",
+                  width: "6px",
+                  height: "6px",
+                  transform: "translate(-50%, -50%)",
+                  backgroundColor: COLOR_NAVY,
+                }}
+              />
+            );
+          }
+
+          // fullMoon
+          return (
+            <span
+              key={`mark-fullMoon-${m.date}-${idx}`}
+              data-hero-mark={m.kind}
+              data-date={m.date}
+              title={`${formatMonthDay(m.date)} ${m.label}`}
+              className="absolute rounded-full"
+              style={{
+                left: leftPct,
+                top: "11px",
+                width: "6px",
+                height: "6px",
+                transform: "translate(-50%, -50%)",
+                backgroundColor: "#ffffff",
+                border: `1.5px solid ${COLOR_GOLD_INK}`,
+              }}
+            />
+          );
+        })}
+
+        {/* 暦の吉日・凶日の点（下段トラック：緑/赤 hex のみ） */}
+        {calendarPoints.map((m, idx) => {
+          const leftPct = fracToPercent(axis.dateToFrac(m.date));
+          const isTensha = m.label.includes("天赦日");
+          const size = isTensha ? 7 : 5;
+          const color = m.tone === "bad" ? KOYOMI_BAD_HEX : KOYOMI_GOOD_HEX;
+          return (
+            <span
+              key={`cal-mark-${m.kind}-${m.date}-${idx}`}
+              data-hero-mark={m.kind}
+              data-date={m.date}
+              title={`${formatMonthDay(m.date)} ${m.label}`}
+              className="absolute rounded-full"
+              style={{
+                left: leftPct,
+                bottom: "8px",
+                width: `${size}px`,
+                height: `${size}px`,
+                transform: "translate(-50%, 0%)",
+                backgroundColor: color,
+                boxShadow: isTensha
+                  ? `0 0 0 1.5px ${COLOR_GOLD_LINE}`
+                  : undefined,
+              }}
+            />
+          );
+        })}
+
+        {/* 予定の旗（最大2段・重なりゼロ） */}
         {placed.map(({ flag, label, frac, lane, transform }, idx) => {
           const leftPct = fracToPercent(frac);
           const isGold = flag.kind === "sq" || flag.kind === "deadline";
-          const topPx = laneTop(lane);
+          const topPx = lane === 0 ? 2 : 21;
           return (
             <span key={`flag-wrap-${flag.kind}-${flag.date}-${idx}`}>
               <span
@@ -1540,7 +1652,7 @@ function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
                 data-hero-lane={String(lane)}
                 data-date={flag.date}
                 title={`${formatMonthDay(flag.date)} ${flag.label}（あと${flag.daysUntil}日）`}
-                className="absolute whitespace-nowrap rounded px-1 text-[10px] font-semibold leading-tight"
+                className="absolute z-10 whitespace-nowrap rounded px-[3px] text-[10px] font-semibold leading-tight"
                 style={{
                   left: leftPct,
                   top: `${topPx}px`,
@@ -1560,7 +1672,7 @@ function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
       </div>
 
       {row.beyond && row.beyond.length > 0 && (
-        <div className="mt-0.5 flex flex-wrap justify-end gap-x-2 text-[10px] leading-tight text-ink-muted">
+        <div className="mt-0.5 flex flex-wrap justify-end gap-x-2 text-[10px] leading-none text-ink-muted">
           {row.beyond.slice(0, 2).map((b) => (
             <span key={`${b.date}-${b.label}`} className="whitespace-nowrap">
               → {b.label}（あと{b.daysUntil}日）
@@ -1568,6 +1680,98 @@ function FlagsPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function HeroLegend({
+  axis,
+  rows,
+}: {
+  axis: HeroAxis;
+  rows: readonly HeroRow[];
+}) {
+  const hasFan = rows.some(
+    (r) =>
+      Boolean(r.fan) ||
+      Boolean(r.series && r.series.some((s) => Boolean(s.fan))),
+  );
+  const eventRow = rows.find((r) => Boolean(r.eventOverlay));
+  const eventOverlay = eventRow?.eventOverlay ?? null;
+  const hasClimatology = rows.some((r) => r.seasonBand?.kind === "climatology");
+  const hasMonthlyBand = rows.some((r) => r.seasonBand?.kind === "monthly");
+  const showFutureZoomNote = axis.range === "1y" || axis.range === "5y";
+
+  if (
+    !hasFan &&
+    !eventOverlay &&
+    !hasClimatology &&
+    !hasMonthlyBand &&
+    !showFutureZoomNote
+  ) {
+    return null;
+  }
+
+  return (
+    <div
+      data-hero-legend="true"
+      className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-theme-border/40 pt-1 text-[10px] leading-tight text-ink-muted"
+    >
+      {hasFan && (
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            data-hero-legend-swatch="fan"
+            className="inline-block h-2 w-3 shrink-0 rounded-sm"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${COLOR_FAN_NAVY} 55%, transparent)`,
+              border: `1px solid ${COLOR_FAN_NAVY}`,
+            }}
+          />
+          <span>{FAN_BAND_CAPTION}</span>
+        </span>
+      )}
+      {eventOverlay && (
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-block h-0.5 w-3 shrink-0"
+            style={{ backgroundColor: COLOR_EVENT_ORANGE }}
+          />
+          <span>
+            {eventOverlay.ok
+              ? eventOverlay.label
+              : `${eventOverlay.event.label} ${formatMonthDay(eventOverlay.event.date)}：${eventOverlay.reason ?? "例が少ない"}`}
+          </span>
+        </span>
+      )}
+      {hasClimatology && (
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-3 shrink-0 rounded-sm"
+            style={{
+              backgroundColor: "rgba(201, 165, 74, 0.35)",
+              border: "1px solid rgba(201, 165, 74, 0.6)",
+            }}
+          />
+          <span>{WEATHER_BAND_CAPTION}</span>
+        </span>
+      )}
+      {hasMonthlyBand && (
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-3 shrink-0 rounded-sm"
+            style={{
+              backgroundColor: "rgba(201, 165, 74, 0.25)",
+              border: "1px solid rgba(201, 165, 74, 0.5)",
+            }}
+          />
+          <span>{MONTHLY_BAND_CAPTION}</span>
+        </span>
+      )}
+      {showFutureZoomNote && <span>{FUTURE_ZOOM_NOTE}</span>}
     </div>
   );
 }
@@ -1585,64 +1789,134 @@ export function HeroTimeline({ axis, rows, weatherSky }: HeroTimelineProps) {
     <div data-hero-timeline="true" className="min-w-0">
       <AxisHeader axis={axis} />
 
-      <div className="divide-y divide-theme-border/50">
-        {orderedRows.map((row) => {
+      <div>
+        {orderedRows.map((row, idx) => {
           const rowAttr = heroRowAttrId(row.id);
           const isFailed = row.today.valueText === FAILED_TEXT;
+          const isSpark = row.kind === "monthly";
+          const isRates = row.kind === "rates";
           const summaryWords = buildTodayWords(row);
 
           let displayValue: string;
           if (row.id === "weather" && !isFailed && weatherSky) {
             displayValue = `${weatherSky} ${row.today.valueText}`;
-          } else if (row.id === "schedule") {
-            displayValue = formatScheduleRightText(row);
           } else {
             displayValue = row.today.valueText;
           }
+
+          const hasDivider = idx > 0 && GROUP_DIVIDER_BEFORE.has(row.id);
 
           return (
             <div
               key={row.id}
               data-hero-row={rowAttr}
-              className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-1.5 md:grid-cols-[9.5rem_minmax(0,1fr)_12rem] md:gap-x-3 md:gap-y-0"
+              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:gap-y-0 ${
+                hasDivider ? "mt-0.5 border-t border-theme-border/45 pt-1" : ""
+              }`}
             >
-              {/* ラベル列（モバイル：1行目左、デスクトップ：左列 9.5rem・折り返し） */}
+              {/* ラベル列（モバイル：1行目左、デスクトップ：左列 7.5rem・行名優先） */}
               <div className="min-w-0 md:order-1">
-                <div className="text-xs font-bold leading-snug text-ink">
-                  {row.label}
+                <div className="flex flex-wrap items-baseline gap-x-1 leading-tight">
+                  <span className="text-xs font-bold text-ink">
+                    {row.label}
+                  </span>
+                  {row.subLabel && (
+                    <span className="text-[10px] font-normal text-ink-muted">
+                      {row.subLabel}
+                    </span>
+                  )}
                 </div>
-                {row.id === "calendar" && (
-                  <div className="text-[10px] leading-tight text-ink-muted">
-                    占い上の目安
-                  </div>
-                )}
-                {row.relation && (
-                  <div className="text-[10px] leading-tight text-ink-muted">
-                    {row.relation}
-                  </div>
-                )}
               </div>
 
-              {/* 今日の値・言葉の判定（モバイル：1行目右、デスクトップ：右列 12rem・折り返し） */}
+              {/* 今日の値・言葉の判定（モバイル：1行目右、デスクトップ：右列 9.25rem・折り返し可） */}
               <div className="min-w-0 text-right md:order-3">
-                <div
-                  className={`text-xs font-semibold leading-snug ${isFailed ? "text-ink-muted" : "text-ink"}`}
-                >
-                  {displayValue}
-                </div>
-                {summaryWords && (
-                  <div className="text-[10px] leading-snug text-ink-muted">
-                    {summaryWords}
+                {isRates ? (
+                  <div className="space-y-0.5">
+                    {(row.series ?? []).map((sub) => {
+                      const subFailed = sub.today.valueText === FAILED_TEXT;
+                      const subWords = buildRateSubWords(sub);
+                      const color = rateSeriesColor(sub.id);
+                      const fullTitle = [
+                        sub.label,
+                        sub.today.valueText,
+                        sub.today.position?.word,
+                        sub.today.regime?.text,
+                      ]
+                        .filter(Boolean)
+                        .join(" ");
+                      return (
+                        <div
+                          key={sub.id}
+                          data-hero-rate-summary={sub.id}
+                          title={fullTitle}
+                          className="flex flex-wrap items-baseline justify-end gap-x-1 leading-tight"
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              aria-hidden="true"
+                              className="inline-block h-0.5 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: color }}
+                            />
+                            <span
+                              className={`text-[11px] font-semibold ${subFailed ? "text-ink-muted" : "text-ink"}`}
+                            >
+                              {sub.shortLabel} {sub.today.valueText}
+                            </span>
+                          </span>
+                          {subWords && (
+                            <span className="text-[10px] text-ink-muted">
+                              {subWords}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {row.relation && (
+                      <div className="text-[10px] leading-tight text-ink-muted">
+                        {row.relation}
+                      </div>
+                    )}
                   </div>
+                ) : isSpark ? (
+                  <div className="flex flex-wrap items-baseline justify-end gap-x-1.5 leading-tight">
+                    <span
+                      className={`text-[11px] font-semibold ${isFailed ? "text-ink-muted" : "text-ink"}`}
+                    >
+                      {displayValue}
+                    </span>
+                    {summaryWords && (
+                      <span className="text-[10px] text-ink-muted">
+                        {summaryWords}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      className={`text-[11px] font-semibold leading-tight ${isFailed ? "text-ink-muted" : "text-ink"}`}
+                    >
+                      {displayValue}
+                    </div>
+                    {summaryWords && (
+                      <div className="text-[10px] leading-tight text-ink-muted">
+                        {summaryWords}
+                      </div>
+                    )}
+                    {row.relation && (
+                      <div className="text-[10px] leading-tight text-ink-muted">
+                        {row.relation}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
               {/* 描画域（モバイル：2行目全幅、デスクトップ：中央列 1fr） */}
               <div className="col-span-2 min-w-0 md:order-2 md:col-span-1">
-                {row.kind === "marks" ? (
-                  <MarksPlot row={row} axis={axis} />
-                ) : row.kind === "flags" ? (
-                  <FlagsPlot row={row} axis={axis} />
+                {row.kind === "koyomi-events" ? (
+                  <KoyomiEventsPlot row={row} axis={axis} />
+                ) : row.kind === "rates" ? (
+                  <RatesPlot row={row} axis={axis} />
                 ) : (
                   <LineOrMonthlyPlot row={row} axis={axis} />
                 )}
@@ -1651,6 +1925,8 @@ export function HeroTimeline({ axis, rows, weatherSky }: HeroTimelineProps) {
           );
         })}
       </div>
+
+      <HeroLegend axis={axis} rows={orderedRows} />
     </div>
   );
 }
