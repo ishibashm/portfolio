@@ -1,5 +1,8 @@
 import { addDays } from "./anomalyRules";
+import { SOURCE_INFO as WATCHER_SOURCE_INFO } from "./cabinetWatcher";
+import { SOURCE_INFO as CPI_SOURCE_INFO } from "./cpiItems";
 import { SERIES } from "./marketSources";
+import { SOURCE_INFO as MLIT_HOUSING_SOURCE_INFO } from "./mlitHousing";
 import { WEATHER_HISTORY_SOURCE } from "./weatherHistory";
 
 export const RANGES = {
@@ -21,15 +24,19 @@ export type TimelineSeriesId =
   | "cot-jpy"
   | "cpanxw"
   | "temp"
-  | "precip";
+  | "precip"
+  | "mansion-aichi"
+  | "watcher-tokai"
+  | "cpi-car";
 
 export type ChangeKind = "pct" | "diff" | "level";
+export type SeriesFrequency = "daily" | "weekly" | "monthly";
 
 export interface TimelineSeriesDef {
   readonly id: TimelineSeriesId;
   readonly label: string;
   readonly unit: string;
-  readonly frequency: "daily" | "weekly";
+  readonly frequency: SeriesFrequency;
   readonly changeKind: ChangeKind;
   readonly changeScale: number;
   readonly changeUnit: string;
@@ -164,6 +171,42 @@ export const TIMELINE_SERIES: readonly TimelineSeriesDef[] = [
     sourceName: WEATHER_HISTORY_SOURCE.name,
     sourceUrl: WEATHER_HISTORY_SOURCE.url,
     attribution: WEATHER_HISTORY_SOURCE.attribution,
+  },
+  {
+    id: "mansion-aichi",
+    label: "愛知県 マンション価格指数",
+    unit: "指数",
+    frequency: "monthly",
+    changeKind: "pct",
+    changeScale: 1,
+    changeUnit: "%",
+    sourceName: MLIT_HOUSING_SOURCE_INFO.name,
+    sourceUrl: MLIT_HOUSING_SOURCE_INFO.url,
+    attribution: MLIT_HOUSING_SOURCE_INFO.note,
+  },
+  {
+    id: "watcher-tokai",
+    label: "景気ウォッチャー 東海DI",
+    unit: "DI",
+    frequency: "monthly",
+    changeKind: "diff",
+    changeScale: 1,
+    changeUnit: "pt",
+    sourceName: WATCHER_SOURCE_INFO.name,
+    sourceUrl: WATCHER_SOURCE_INFO.url,
+    attribution: WATCHER_SOURCE_INFO.note,
+  },
+  {
+    id: "cpi-car",
+    label: "CPI 自動車",
+    unit: "指数",
+    frequency: "monthly",
+    changeKind: "pct",
+    changeScale: 1,
+    changeUnit: "%",
+    sourceName: CPI_SOURCE_INFO.name,
+    sourceUrl: CPI_SOURCE_INFO.url,
+    attribution: CPI_SOURCE_INFO.note,
   },
 ];
 

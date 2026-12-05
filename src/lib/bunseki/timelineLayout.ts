@@ -1,6 +1,6 @@
 import { addDays, diffDays } from "./anomalyRules";
 import type { CalendarEventDay } from "./calendarEvents";
-import type { RangeKey, TimelineSeriesId } from "./timeline";
+import type { RangeKey, SeriesFrequency, TimelineSeriesId } from "./timeline";
 
 export const SVG_WIDTH = 960;
 export const PLOT_LEFT = 104;
@@ -52,8 +52,8 @@ export interface SeriesStyle {
 }
 
 /**
- * 紺（text-accent）・金（text-theme-gold）・グレー（text-ink-muted）の濃淡と線種で9系列を区別する。
- * 緑・赤は使用しない。
+ * 紺（text-accent）・金（text-theme-gold）・灰（text-ink-muted）・紫（text-violet-700）の濃淡と線種で13系列を区別する。
+ * 緑・赤は使用しない。月次系列は週次と同じく点を描く。
  */
 export const SERIES_STYLES: Record<TimelineSeriesId, SeriesStyle> = {
   usdjpy: {
@@ -133,7 +133,46 @@ export const SERIES_STYLES: Record<TimelineSeriesId, SeriesStyle> = {
     strokeWidth: 1.4,
     swatchLabel: "灰・点線",
   },
+  "mansion-aichi": {
+    strokeClass: "text-violet-700 dark:text-violet-300",
+    fillClass: "text-violet-700 dark:text-violet-300",
+    strokeOpacity: 0.95,
+    strokeWidth: 1.8,
+    swatchLabel: "紫・実線（点つき）",
+  },
+  "watcher-tokai": {
+    strokeClass: "text-violet-700 dark:text-violet-300",
+    fillClass: "text-violet-700 dark:text-violet-300",
+    dashArray: "6 3",
+    strokeOpacity: 0.9,
+    strokeWidth: 1.7,
+    swatchLabel: "紫・破線（点つき）",
+  },
+  "cpi-car": {
+    strokeClass: "text-violet-700 dark:text-violet-300",
+    fillClass: "text-violet-700 dark:text-violet-300",
+    dashArray: "2 2",
+    strokeOpacity: 0.9,
+    strokeWidth: 1.7,
+    swatchLabel: "紫・点線（点つき）",
+  },
 };
+
+export function maxGapDaysForFrequency(frequency: SeriesFrequency): number {
+  if (frequency === "monthly") return 45;
+  if (frequency === "weekly") return 16;
+  return 7;
+}
+
+export function shouldDrawPoints(frequency: SeriesFrequency): boolean {
+  return frequency === "weekly" || frequency === "monthly";
+}
+
+export function frequencyLabel(frequency: SeriesFrequency): string {
+  if (frequency === "monthly") return "月次";
+  if (frequency === "weekly") return "週次";
+  return "日次";
+}
 
 export function dateToX(
   date: string,

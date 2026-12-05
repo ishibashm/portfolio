@@ -5,7 +5,7 @@ import {
   type CalendarEventDay,
   type EventId,
 } from "./calendarEvents";
-import type { CorrelationCell } from "./correlation";
+import type { CorrelationBasis, CorrelationCell } from "./correlation";
 import type { EventComparisonsResult, FlagComparison } from "./eventComparison";
 
 export interface CorrelationHighlight {
@@ -21,7 +21,7 @@ export interface CorrelationHighlight {
 function isExcludedPair(
   idA: string,
   idB: string,
-  basis: "daily" | "weekly",
+  basis: CorrelationBasis,
 ): boolean {
   if (
     (idA === "cpanxw" && idB.startsWith("cot-")) ||
@@ -35,7 +35,10 @@ function isExcludedPair(
   ) {
     return true;
   }
-  if ((idA === "precip" || idB === "precip") && basis === "weekly") {
+  if (
+    (idA === "precip" || idB === "precip") &&
+    (basis === "weekly" || basis === "monthly")
+  ) {
     return true;
   }
   return false;

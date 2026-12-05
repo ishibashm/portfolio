@@ -15,13 +15,16 @@ import {
   buildSetsuiriLines,
   buildXTicks,
   dateToX,
+  frequencyLabel,
   LANE_GAP,
   LANE_HEIGHT,
+  maxGapDaysForFrequency,
   PANEL_GAP,
   PLOT_LEFT,
   PLOT_RIGHT,
   PLOT_WIDTH,
   SERIES_STYLES,
+  shouldDrawPoints,
   splitByGap,
   SUB_PANEL_HEIGHT,
   SVG_WIDTH,
@@ -288,7 +291,7 @@ export function TimelineChart({
               const zs = zScores(s.points);
               if (zs.length < 2) return null;
               const style = SERIES_STYLES[s.def.id];
-              const maxGap = s.def.frequency === "weekly" ? 16 : 7;
+              const maxGap = maxGapDaysForFrequency(s.def.frequency);
               const pts: PolylinePoint[] = zs.map((p) => ({
                 date: p.date,
                 value: p.z,
@@ -313,7 +316,7 @@ export function TimelineChart({
                       />
                     ) : null,
                   )}
-                  {s.def.frequency === "weekly" &&
+                  {shouldDrawPoints(s.def.frequency) &&
                     pts.map((p) => (
                       <circle
                         key={`z-dot-${s.def.id}-${p.date}`}
@@ -379,7 +382,7 @@ export function TimelineChart({
               if (p.value < minVal) minVal = p.value;
               if (p.value > maxVal) maxVal = p.value;
             }
-            const maxGap = s.def.frequency === "weekly" ? 16 : 7;
+            const maxGap = maxGapDaysForFrequency(s.def.frequency);
             const pts: PolylinePoint[] = s.points.map((p) => ({
               date: p.date,
               value: p.value,
@@ -453,7 +456,7 @@ export function TimelineChart({
                       />
                     ) : null,
                   )}
-                  {s.def.frequency === "weekly" &&
+                  {shouldDrawPoints(s.def.frequency) &&
                     pts.map((p) => (
                       <circle
                         key={`sub-dot-${s.def.id}-${p.date}`}
@@ -594,7 +597,7 @@ export function TimelineChart({
                   </span>
                   <span>
                     （{style.swatchLabel}・{def.unit}・
-                    {def.frequency === "weekly" ? "週次" : "日次"}）
+                    {frequencyLabel(def.frequency)}）
                   </span>
                 </li>
               );

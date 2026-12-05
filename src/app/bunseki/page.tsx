@@ -234,6 +234,9 @@ export default async function BunsekiDashboardPage({
             .map((d) => ({ date: d.date, value: d.precip as number })),
         }
       : { ok: false, points: [] },
+    "mansion-aichi": { ok: false, points: [] },
+    "watcher-tokai": { ok: false, points: [] },
+    "cpi-car": { ok: false, points: [] },
   };
 
   const seriesById = Object.fromEntries(

@@ -5,8 +5,12 @@ import {
   buildSetsuiriLines,
   buildXTicks,
   dateToX,
+  frequencyLabel,
+  maxGapDaysForFrequency,
   PLOT_LEFT,
   PLOT_WIDTH,
+  SERIES_STYLES,
+  shouldDrawPoints,
   splitByGap,
 } from "@/lib/bunseki/timelineLayout";
 
@@ -78,5 +82,25 @@ describe("timelineLayout", () => {
       buildXTicks("1y", "2025-12-04", "2026-12-05").length,
     ).toBeGreaterThanOrEqual(11);
     expect(buildXTicks("5y", "2021-12-04", "2026-12-05").length).toBe(5);
+  });
+
+  it("draws points for monthly series, labels them 月次, and uses non-green/red styles", () => {
+    expect(shouldDrawPoints("monthly")).toBe(true);
+    expect(shouldDrawPoints("weekly")).toBe(true);
+    expect(shouldDrawPoints("daily")).toBe(false);
+
+    expect(frequencyLabel("monthly")).toBe("月次");
+    expect(frequencyLabel("weekly")).toBe("週次");
+    expect(frequencyLabel("daily")).toBe("日次");
+
+    expect(maxGapDaysForFrequency("monthly")).toBeGreaterThanOrEqual(31);
+
+    for (const id of ["mansion-aichi", "watcher-tokai", "cpi-car"] as const) {
+      const style = SERIES_STYLES[id];
+      expect(style.strokeClass).not.toMatch(/green|red|emerald|rose/);
+      expect(style.strokeClass).not.toContain("text-accent");
+      expect(style.strokeClass).not.toContain("text-theme-gold");
+      expect(style.swatchLabel).toContain("点つき");
+    }
   });
 });

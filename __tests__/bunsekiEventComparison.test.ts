@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { buildCalendarEvents } from "@/lib/bunseki/calendarEvents";
 import {
   DATE_ALIGNMENT_NOTE,
+  MONTHLY_EXCLUDED_NOTE,
   buildEventComparisons,
   compareByFlag,
+  isEventComparisonEligible,
 } from "@/lib/bunseki/eventComparison";
 
 describe("eventComparison", () => {
@@ -87,5 +89,10 @@ describe("eventComparison", () => {
     expect(res.testsCount).toBeGreaterThan(0);
     expect(res.bonferroniAlpha).toBeCloseTo(0.05 / res.testsCount, 10);
     expect(DATE_ALIGNMENT_NOTE).toContain("ニューヨーク");
+    expect(DATE_ALIGNMENT_NOTE).toContain("月次");
+    expect(MONTHLY_EXCLUDED_NOTE).toContain("月次");
+    expect(isEventComparisonEligible("daily")).toBe(true);
+    expect(isEventComparisonEligible("weekly")).toBe(false);
+    expect(isEventComparisonEligible("monthly")).toBe(false);
   });
 });

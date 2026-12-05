@@ -1,13 +1,16 @@
-import type { ChangeKind } from "./timeline";
+import { previousCalendarMonth } from "./decisionSources";
+import type { ChangeKind, SeriesFrequency } from "./timeline";
 
 export interface DatePoint {
   readonly date: string;
   readonly value: number;
 }
 
+export type CorrelationBasis = SeriesFrequency;
+
 export interface CorrelationSeriesInput {
   readonly id: string;
-  readonly frequency: "daily" | "weekly";
+  readonly frequency: SeriesFrequency;
   readonly levels: readonly DatePoint[];
   readonly kind: ChangeKind;
   readonly scale?: number;
@@ -18,7 +21,7 @@ export interface CorrelationCell {
   readonly n: number;
   readonly p: number | null;
   readonly significant: boolean;
-  readonly basis: "daily" | "weekly";
+  readonly basis: CorrelationBasis;
 }
 
 function sortByDate(points: readonly DatePoint[]): DatePoint[] {
@@ -105,6 +108,100 @@ function sumBetweenDates(
     }
   }
   return out;
+}
+
+/**
+ * 日次・週次の観測列から「各月の最終観測値」を抽出し、月の初日（YYYY-MM-01）に配置する。
+ * 観測値が1件もない月は出力しない（前月からの繰り越しは行わない）。
+ */
+export function resampleToMonthEnd(
+  points: readonly DatePoint[],
+): { date: string; value: number }[] {
+  const sorted = sortByDate(points);
+  const byMonth = new Map<string, number>();
+  for (const p of sorted) {
+    if (!Number.isFinite(p.value)) continue;
+    const monthKey = `${p.date.slice(0, 7)}-01`;
+    byMonth.set(monthKey, p.value);
+  }
+  return Array.from(byMonth.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, value]) => ({ date, value }));
+}
+
+function sumByMonth(
+  points: readonly DatePoint[],
+  scale: number,
+): { date: string; value: number }[] {
+  const sorted = sortByDate(points);
+  const byMonth = new Map<string, number>();
+  for (const p of sorted) {
+    if (!Number.isFinite(p.value)) continue;
+    const monthKey = `${p.date.slice(0, 7)}-01`;
+    byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + p.value);
+  }
+  return Array.from(byMonth.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, sum]) => ({ date, value: sum * scale }));
+}
+
+/**
+ * 月次点（YYYY-MM-01）どうしの連続する前月比・前月差を作る。
+ * 前月が欠けている月は 2 か月以上の変化になるため除外する。
+ */
+export function monthlyChangesOf(
+  monthlyPoints: readonly DatePoint[],
+  kind: ChangeKind,
+  scale = 1,
+): { date: string; value: number }[] {
+  const sorted = sortByDate(monthlyPoints);
+  if (kind === "level") {
+    return sorted.map((p) => ({ date: p.date, value: p.value * scale }));
+  }
+
+  const byMonth = new Map<string, number>();
+  for (const p of sorted) {
+    if (!Number.isFinite(p.value)) continue;
+    const monthKey = `${p.date.slice(0, 7)}-01`;
+    byMonth.set(monthKey, p.value);
+  }
+
+  const months = Array.from(byMonth.keys()).sort((a, b) => a.localeCompare(b));
+  const out: { date: string; value: number }[] = [];
+  for (const currMonth of months) {
+    const prevMonth = previousCalendarMonth(currMonth);
+    const prevVal = byMonth.get(prevMonth);
+    const currVal = byMonth.get(currMonth);
+    if (prevVal === undefined || currVal === undefined) continue;
+    if (kind === "pct") {
+      if (prevVal === 0) continue;
+      const v = (currVal / prevVal - 1) * 100 * scale;
+      if (Number.isFinite(v)) {
+        out.push({ date: currMonth, value: v });
+      }
+    } else {
+      const v = (currVal - prevVal) * scale;
+      if (Number.isFinite(v)) {
+        out.push({ date: currMonth, value: v });
+      }
+    }
+  }
+  return out;
+}
+
+function toMonthlyChanges(series: CorrelationSeriesInput): DatePoint[] {
+  const scale = series.scale ?? 1;
+  if (series.frequency === "monthly") {
+    return monthlyChangesOf(series.levels, series.kind, scale);
+  }
+  if (series.kind === "level") {
+    return sumByMonth(series.levels, scale);
+  }
+  return monthlyChangesOf(
+    resampleToMonthEnd(series.levels),
+    series.kind,
+    scale,
+  );
 }
 
 // Lanczos approximation for ln(Gamma(z))
@@ -259,9 +356,15 @@ function innerJoin(
 function pairSeries(
   a: CorrelationSeriesInput,
   b: CorrelationSeriesInput,
-): { xs: number[]; ys: number[]; basis: "daily" | "weekly" } {
+): { xs: number[]; ys: number[]; basis: CorrelationBasis } {
   const scaleA = a.scale ?? 1;
   const scaleB = b.scale ?? 1;
+
+  if (a.frequency === "monthly" || b.frequency === "monthly") {
+    const ca = toMonthlyChanges(a);
+    const cb = toMonthlyChanges(b);
+    return { ...innerJoin(ca, cb), basis: "monthly" };
+  }
 
   if (a.frequency === "daily" && b.frequency === "daily") {
     const ca = changesOf(a.levels, a.kind, scaleA);
@@ -312,7 +415,10 @@ export function correlationMatrix(
 
   for (let i = 0; i < len; i++) {
     const si = series[i];
-    const selfChanges = changesOf(si.levels, si.kind, si.scale ?? 1);
+    const selfChanges =
+      si.frequency === "monthly"
+        ? monthlyChangesOf(si.levels, si.kind, si.scale ?? 1)
+        : changesOf(si.levels, si.kind, si.scale ?? 1);
     matrix[i][i] = {
       r: 1,
       n: selfChanges.length,

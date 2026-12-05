@@ -5,10 +5,18 @@ import {
   type EventId,
 } from "./calendarEvents";
 import { changesOf, studentTTwoSidedP, type DatePoint } from "./correlation";
+import type { SeriesFrequency } from "./timeline";
 import type { WeatherDay } from "./weatherHistory";
 
 export const DATE_ALIGNMENT_NOTE =
-  "FRB（ドル円・米国10年債）の日付はニューヨーク基準、財務省（日本10年債）・気象庁・暦は日本の日付基準ですが、ここでは同じ暦日（YYYY-MM-DD）どうしを結合して比較しています。";
+  "FRB（ドル円・米国10年債）の日付はニューヨーク基準、財務省（日本10年債）・気象庁・暦は日本の日付基準ですが、ここでは同じ暦日（YYYY-MM-DD）どうしを結合して比較しています。月次系列は各月の1日（YYYY-MM-01）に配置し、日次・週次系列との相関では相手を各月の最終観測値にそろえて月次変化どうしを比較しています。";
+
+export const MONTHLY_EXCLUDED_NOTE =
+  "月次系列（愛知県 マンション価格指数・景気ウォッチャー 東海DI・CPI 自動車）は月1回の集計値であり、暦日の日次イベント（大安・満月・雨の日など）と粒度が合わないため、イベント日の比較対象から除外しています。";
+
+export function isEventComparisonEligible(frequency: SeriesFrequency): boolean {
+  return frequency === "daily";
+}
 
 export interface GroupStats {
   readonly n: number;

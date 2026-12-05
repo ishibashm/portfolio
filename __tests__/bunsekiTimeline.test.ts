@@ -95,9 +95,57 @@ describe("timeline", () => {
     expect(zs[2].z).toBeCloseTo(Math.sqrt(1.5), 10);
   });
 
-  it("defines all 10 series and normalization note", () => {
-    expect(TIMELINE_SERIES).toHaveLength(10);
+  it("defines all 13 series including 3 monthly series, preserves DEFAULT_SELECTED, and defines normalization note", () => {
+    expect(TIMELINE_SERIES).toHaveLength(13);
     expect(TIMELINE_SERIES.some((s) => s.id === "wti")).toBe(true);
+    expect(DEFAULT_SELECTED).toEqual([
+      "usdjpy",
+      "us10y",
+      "jp10y",
+      "cpanxw",
+      "temp",
+    ]);
+
+    const mansion = TIMELINE_SERIES.find((s) => s.id === "mansion-aichi")!;
+    const watcher = TIMELINE_SERIES.find((s) => s.id === "watcher-tokai")!;
+    const cpiCar = TIMELINE_SERIES.find((s) => s.id === "cpi-car")!;
+
+    expect(mansion.frequency).toBe("monthly");
+    expect(mansion.changeKind).toBe("pct");
+    expect(mansion.attribution).toContain("出典");
+    expect(mansion.attribution).toContain("加工");
+
+    expect(watcher.frequency).toBe("monthly");
+    expect(watcher.changeKind).toBe("diff");
+    expect(watcher.attribution).toContain("出典");
+    expect(watcher.attribution).toContain("加工");
+
+    expect(cpiCar.frequency).toBe("monthly");
+    expect(cpiCar.changeKind).toBe("pct");
+    expect(cpiCar.attribution).toContain("出典");
+    expect(cpiCar.attribution).toContain("加工");
+
     expect(NORMALIZATION_NOTE).toContain("zスコア");
+  });
+
+  it("clips monthly YYYY-MM-01 series across 3m, 1y, and 5y windows", () => {
+    const monthly: { date: string; value: number }[] = [];
+    for (let y = 2020; y <= 2026; y++) {
+      for (let m = 1; m <= 12; m++) {
+        const date = `${y}-${String(m).padStart(2, "0")}-01`;
+        if (date > "2026-10-01") break;
+        monthly.push({ date, value: 100 + (y - 2020) * 12 + m });
+      }
+    }
+
+    const w3m = rangeWindow("3m", "2026-12-05");
+    const w1y = rangeWindow("1y", "2026-12-05");
+    const w5y = rangeWindow("5y", "2026-12-05");
+
+    expect(clipToWindow(monthly, w3m.from, w3m.to)).toHaveLength(1); // 2026-10-01
+    expect(clipToWindow(monthly, w1y.from, w1y.to)).toHaveLength(10); // 2026-01..2026-10
+    expect(
+      clipToWindow(monthly, w5y.from, w5y.to).length,
+    ).toBeGreaterThanOrEqual(58);
   });
 });
