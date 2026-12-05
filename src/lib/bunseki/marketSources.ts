@@ -352,6 +352,17 @@ export async function fetchUsdJpyHistory(
   );
 }
 
+export async function fetchUs10yHistory(
+  now: Date = new Date(),
+): Promise<FetchResult<Obs[]>> {
+  const toYear = jstYearOf(now);
+  const fromYear = toYear - 6;
+  const url = `https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series=${FED_H15_HASH}&lastobs=&from=01/01/${fromYear}&to=12/31/${toYear}&filetype=csv&label=include&layout=seriescolumn`;
+  return cached("fed:H15:history", () =>
+    fetchFedDdpWithRetry(url, FED_H15_UNIQUE_ID, 1000),
+  );
+}
+
 async function fetchMofFile(url: string): Promise<Obs[] | null> {
   try {
     const res = await marketFetch(url);
@@ -364,8 +375,8 @@ async function fetchMofFile(url: string): Promise<Obs[] | null> {
   }
 }
 
-export function fetchJp10y(): Promise<FetchResult<Obs[]>> {
-  return cached("mof:jp10y", async () => {
+export function fetchJp10yHistory(): Promise<FetchResult<Obs[]>> {
+  return cached("mof:jp10y:all", async () => {
     try {
       const [allRes, curRes] = await Promise.allSettled([
         fetchMofFile(MOF_ALL_URL),
@@ -377,11 +388,17 @@ export function fetchJp10y(): Promise<FetchResult<Obs[]>> {
         curRes.status === "fulfilled" && curRes.value ? curRes.value : [];
       const merged = mergeObs(allObs, curObs);
       if (merged.length < 2) return fail();
-      return { ok: true, data: lastN(merged, 120) };
+      return { ok: true, data: merged };
     } catch {
       return fail();
     }
   });
+}
+
+export async function fetchJp10y(): Promise<FetchResult<Obs[]>> {
+  const all = await fetchJp10yHistory();
+  if (!all.ok) return all;
+  return { ok: true, data: lastN(all.data, 120) };
 }
 
 function formatCutoffIso(weeksAgo: number): string {
@@ -396,7 +413,7 @@ function formatCutoffIso(weeksAgo: number): string {
 export function fetchCot(): Promise<FetchResult<Record<CotCode, CotRow[]>>> {
   return cached("cftc:tff", async () => {
     try {
-      const cutoff = formatCutoffIso(190);
+      const cutoff = formatCutoffIso(480);
       const params = new URLSearchParams({
         $select:
           "report_date_as_yyyy_mm_dd,cftc_contract_market_code,open_interest_all,lev_money_positions_long,lev_money_positions_short",

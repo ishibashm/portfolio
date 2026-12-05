@@ -71,7 +71,7 @@ export function periodState(
  * Approximation: US trading days are weekdays excluding Dec 25 and Jan 1
  * (observed holiday shifts are not applied).
  */
-function santaWindowForDecYear(decYear: number): {
+export function santaWindowForDecYear(decYear: number): {
   start: string;
   end: string;
 } {
@@ -238,7 +238,7 @@ function nthWeekdayOfMonth(year: number, month: number, n: number): string {
   return isoDate(year, month, n);
 }
 
-function turnOfMonthWindow(
+export function turnOfMonthWindow(
   year: number,
   month: number,
 ): { start: string; end: string } {
@@ -278,7 +278,7 @@ export function defaultIsHoliday(iso: string): boolean {
   return isJapaneseHoliday(new Date(`${iso}T12:00:00+09:00`)).isHoliday;
 }
 
-function sqForMonth(
+export function sqForMonth(
   year: number,
   month: number,
   isHoliday: (iso: string) => boolean,

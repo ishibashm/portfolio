@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   __resetMarketCacheForTests,
+  fetchJp10y,
+  fetchJp10yHistory,
+  fetchUs10yHistory,
   fetchUsdJpyHistory,
   getMarketSnapshot,
 } from "@/lib/bunseki/marketSources";
@@ -243,6 +246,71 @@ describe("marketSources", () => {
     const res2 = await fetchUsdJpyHistory(now);
     expect(res2.ok).toBe(true);
     expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches and caches US 10Y history via fetchUs10yHistory", async () => {
+    const lines = [
+      "Series Description,Market Yield on U.S. Treasury Securities at 10-Year Constant Maturity",
+      "Unit:,Percent:_Per_Year",
+      "Multiplier:,1",
+      "Currency:,NA",
+      "Unique Identifier:,H15/H15/RIFLGFCY10_N.B",
+      "Time Period,RIFLGFCY10_N.B",
+    ];
+    const startMs = Date.UTC(2020, 0, 2);
+    for (let i = 0; i < 1100; i++) {
+      const dt = new Date(startMs + i * 86_400_000);
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dt.getUTCDate()).padStart(2, "0");
+      lines.push(`${y}-${m}-${d},${(1.5 + (i % 30) * 0.1).toFixed(2)}`);
+    }
+    const csv = lines.join("\n");
+    let capturedUrl = "";
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      capturedUrl =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      return new Response(csv, { status: 200 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const now = new Date("2026-12-05T10:00:00+09:00");
+    const res = await fetchUs10yHistory(now);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data).toHaveLength(1100);
+    }
+    expect(capturedUrl).toContain("rel=H15");
+    expect(capturedUrl).toContain("from=01/01/2020");
+    expect(capturedUrl).toContain("to=12/31/2026");
+
+    const res2 = await fetchUs10yHistory(now);
+    expect(res2.ok).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares cache between fetchJp10yHistory and fetchJp10y without double download", async () => {
+    const mockFetch = makeFixtureFetch();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const all = await fetchJp10yHistory();
+    expect(all.ok).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    const recent = await fetchJp10y();
+    expect(recent.ok).toBe(true);
+    if (all.ok && recent.ok) {
+      expect(recent.data.length).toBeLessThanOrEqual(120);
+      expect(recent.data[recent.data.length - 1]).toEqual(
+        all.data[all.data.length - 1],
+      );
+    }
+    // No additional network calls
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it("re-fetches failures after 121s while keeping successes cached", async () => {
