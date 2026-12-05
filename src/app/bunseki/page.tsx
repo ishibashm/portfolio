@@ -16,6 +16,8 @@ import {
 import { TimelineControls } from "@/components/bunseki/TimelineControls";
 import { TodayStrip } from "@/components/bunseki/TodayStrip";
 import { WeatherSection } from "@/components/bunseki/WeatherSection";
+import { shortWeather } from "@/components/home/NationalWeather";
+import { addDays } from "@/lib/bunseki/anomalyRules";
 import {
   fetchCabinetWatcher,
   watcherForRegion,
@@ -34,7 +36,7 @@ import {
   DATE_ALIGNMENT_NOTE,
   type ComparisonTargetId,
 } from "@/lib/bunseki/eventComparison";
-import { topCorrelations, upcomingEvents } from "@/lib/bunseki/highlights";
+import { buildAxis, buildHeroRows, type HeroAxis } from "@/lib/bunseki/hero";
 import { fetchLandPrice } from "@/lib/bunseki/landPrice";
 import {
   fetchJp10yHistory,
@@ -72,6 +74,7 @@ import { buildTodaySpotlight } from "@/lib/bunseki/todaySpotlight";
 import {
   fetchDailyWeather,
   weatherHistorySource,
+  type WeatherDay,
 } from "@/lib/bunseki/weatherHistory";
 import { NOINDEX_ROBOTS } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
@@ -130,6 +133,79 @@ function pickCpiCarPoints(cpiRes: FetchResult<CpiItemsData>): DatePoint[] {
     : [...auto.base2025.points];
 }
 
+function shiftIsoYears(iso: string, deltaYears: number): string {
+  const y = Number(iso.slice(0, 4)) + deltaYears;
+  const m = iso.slice(5, 7);
+  const d = iso.slice(8, 10);
+  if (m === "02" && d === "29") {
+    const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    if (!isLeap) return `${String(y).padStart(4, "0")}-02-28`;
+  }
+  return `${String(y).padStart(4, "0")}-${m}-${d}`;
+}
+
+async function fetchWeatherWithClimatology(
+  prefCode: number,
+  axis: HeroAxis,
+  now: Date,
+): Promise<{
+  windowRes: FetchResult<{ days: WeatherDay[]; missingMonths: string[] }>;
+  allDays: WeatherDay[];
+}> {
+  const windowRes = await fetchDailyWeather(
+    prefCode,
+    axis.from,
+    axis.today,
+    now,
+  ).catch(() => FETCH_FAIL);
+
+  const byDate = new Map<string, WeatherDay>();
+  if (windowRes.ok) {
+    for (const d of windowRes.data.days) byDate.set(d.date, d);
+  }
+
+  // 季節の帯（平年の幅）には過去の同日付が最低3年分必要。
+  // 5年表示では windowRes 自体が5年分を持つため追加取得は不要。
+  if (axis.range === "3m") {
+    const spanFrom = addDays(axis.from, -3);
+    const spanTo = addDays(axis.to, 3);
+    const pastSlices = await Promise.all(
+      [-1, -2, -3].map((delta) => {
+        const sliceFrom = shiftIsoYears(spanFrom, delta);
+        const rawTo = shiftIsoYears(spanTo, delta);
+        const sliceTo = rawTo < axis.today ? rawTo : axis.today;
+        return fetchDailyWeather(prefCode, sliceFrom, sliceTo, now).catch(
+          () => FETCH_FAIL,
+        );
+      }),
+    );
+    for (const res of pastSlices) {
+      if (!res.ok) continue;
+      for (const d of res.data.days) {
+        if (!byDate.has(d.date)) byDate.set(d.date, d);
+      }
+    }
+  } else if (axis.range === "1y") {
+    const from3y = addDays(axis.today, -(366 * 3 + 7));
+    const res3y = await fetchDailyWeather(
+      prefCode,
+      from3y,
+      axis.today,
+      now,
+    ).catch(() => FETCH_FAIL);
+    if (res3y.ok) {
+      for (const d of res3y.data.days) {
+        if (!byDate.has(d.date)) byDate.set(d.date, d);
+      }
+    }
+  }
+
+  const allDays = Array.from(byDate.values()).sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  return { windowRes, allDays };
+}
+
 interface BunsekiPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
@@ -142,7 +218,7 @@ export default async function BunsekiDashboardPage({
   const resolvedSearchParams = await searchParams;
   const { range, selected } = parseTimelineQuery(resolvedSearchParams);
   const window = rangeWindow(range, today);
-  const win5y = rangeWindow("5y", today);
+  const heroAxis = buildAxis({ todayJst: today, range });
 
   const profile = await getRegisteredProfile().catch(() => null);
   const registeredPrefCode = profile?.origin
@@ -191,7 +267,7 @@ export default async function BunsekiDashboardPage({
     weather,
     calendarSummary,
     jp10yHistRes,
-    weatherHistRes,
+    weatherBundle,
     wtiHistRes,
     mlitHousingRes,
     landPriceRes,
@@ -203,15 +279,15 @@ export default async function BunsekiDashboardPage({
     getNationalWeather().catch(() => null),
     Promise.resolve().then(() => buildTodayCalendarSummary(now)),
     fetchJp10yHistory().catch(() => FETCH_FAIL),
-    fetchDailyWeather(region.prefCode, window.from, window.to, now).catch(
-      () => FETCH_FAIL,
-    ),
+    fetchWeatherWithClimatology(region.prefCode, heroAxis, now),
     fetchWtiHistory(now).catch(() => FETCH_FAIL),
     fetchMlitHousing().catch(() => FETCH_FAIL),
     fetchLandPrice(region.prefCode, now).catch(() => FETCH_FAIL),
     fetchCabinetWatcher().catch(() => FETCH_FAIL),
     fetchCpiItems().catch(() => FETCH_FAIL),
   ]);
+  const weatherHistRes = weatherBundle.windowRes;
+  const heroWeatherDays = weatherBundle.allDays;
 
   // FRB は同時アクセスで空応答になることがあるため、H10/H15 の通常取得後に直列で履歴を取得
   const usdJpyHistRes = await fetchUsdJpyHistory(now).catch(() => FETCH_FAIL);
@@ -378,7 +454,6 @@ export default async function BunsekiDashboardPage({
   const failedIds = new Set<TimelineSeriesId>(
     regionalSeries.filter((def) => !seriesById[def.id].ok).map((def) => def.id),
   );
-  const allSeriesFailed = failedIds.size === regionalSeries.length;
 
   const corrInputs: CorrelationSeriesInput[] = regionalSeries.map((def) => ({
     id: def.id,
@@ -388,17 +463,6 @@ export default async function BunsekiDashboardPage({
     scale: def.changeScale,
   }));
   const corrMatrix = correlationMatrix(corrInputs);
-  const corrHighlights = topCorrelations(
-    corrMatrix,
-    regionalSeries,
-    RANGES[range].label,
-    3,
-    {
-      city: region.city,
-      housingLabel,
-      watcherRegionLabel: watcherRegion.label,
-    },
-  );
 
   const eventComparisons = buildEventComparisons({
     usdjpy: seriesById.usdjpy.points,
@@ -406,29 +470,6 @@ export default async function BunsekiDashboardPage({
     jp10y: seriesById.jp10y.points,
     calendar: calendarEvents,
     weather: weatherHistRes.ok ? weatherDays : null,
-  });
-
-  const eventComparisons5y =
-    range === "5y"
-      ? eventComparisons
-      : buildEventComparisons({
-          usdjpy: usdJpyHistRes.ok
-            ? clipToWindow(usdJpyHistRes.data, win5y.from, win5y.to)
-            : [],
-          us10y: us10yHistRes.ok
-            ? clipToWindow(us10yHistRes.data, win5y.from, win5y.to)
-            : [],
-          jp10y: jp10yHistRes.ok
-            ? clipToWindow(jp10yHistRes.data, win5y.from, win5y.to)
-            : [],
-          calendar: buildCalendarEvents(win5y.from, win5y.to),
-          weather: null,
-        });
-
-  const upcoming = upcomingEvents({
-    today,
-    comparisons: eventComparisons5y,
-    limit: 3,
   });
 
   const decision = buildDecisionLines({
@@ -456,6 +497,31 @@ export default async function BunsekiDashboardPage({
     cabinetWatcher: cabinetWatcherRes,
     cpiItems: cpiItemsRes,
   });
+
+  const heroResult = buildHeroRows({
+    todayJst: today,
+    range,
+    region: {
+      prefCode: region.prefCode,
+      prefName: region.prefName,
+      city: region.city,
+      watcherRegionKey: watcherRegion.key,
+      watcherRegionLabel: watcherRegion.label,
+    },
+    weatherDays: heroWeatherDays,
+    prefWeather,
+    usdjpy: usdJpyHistRes.ok ? usdJpyHistRes.data : undefined,
+    us10y: us10yHistRes.ok ? us10yHistRes.data : undefined,
+    jp10y: jp10yHistRes.ok ? jp10yHistRes.data : undefined,
+    cotJpy: cotOk && cotJpyFullPoints.length > 0 ? cotJpyFullPoints : undefined,
+    cabinetWatcher: cabinetWatcherRes,
+    cpiItems: cpiItemsRes,
+    mlitHousing: mlitHousingRes,
+    decision,
+  });
+  const weatherSky = prefWeather
+    ? shortWeather(prefWeather.today.weather)
+    : null;
 
   const failedTargets = new Set<ComparisonTargetId>();
   if (!seriesById.usdjpy.ok) failedTargets.add("usdjpy");
@@ -499,10 +565,9 @@ export default async function BunsekiDashboardPage({
           range={range}
           selected={selected}
           region={region}
+          hero={heroResult}
+          weatherSky={weatherSky}
           today={todaySpotlight}
-          correlations={corrHighlights}
-          allSeriesFailed={allSeriesFailed}
-          upcoming={upcoming}
           decision={decision}
         />
 

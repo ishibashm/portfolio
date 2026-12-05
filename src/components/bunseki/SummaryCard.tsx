@@ -1,12 +1,10 @@
 import Link from "next/link";
+import { HeroTimeline } from "@/components/bunseki/HeroTimeline";
 import type {
   BuildDecisionLinesResult,
   DecisionLine,
 } from "@/lib/bunseki/decisionLines";
-import type {
-  CorrelationHighlight,
-  UpcomingEventHighlight,
-} from "@/lib/bunseki/highlights";
+import { HERO_NOTE, type BuildHeroRowsResult } from "@/lib/bunseki/hero";
 import type { ResolvedRegion } from "@/lib/bunseki/region";
 import {
   RANGES,
@@ -20,10 +18,9 @@ interface SummaryCardProps {
   range: RangeKey;
   selected: readonly TimelineSeriesId[];
   region: ResolvedRegion;
+  hero: BuildHeroRowsResult;
+  weatherSky?: string | null;
   today: TodaySpotlight;
-  correlations: readonly CorrelationHighlight[];
-  allSeriesFailed: boolean;
-  upcoming: readonly UpcomingEventHighlight[];
   decision: BuildDecisionLinesResult;
 }
 
@@ -45,43 +42,39 @@ function regionHeadingText(region: ResolvedRegion): string {
   return `地域：${region.prefName}（既定）`;
 }
 
-function upcomingRowTone(
-  verdict: UpcomingEventHighlight["past"]["verdict"],
-): string {
-  if (verdict === "補正後も差あり") {
-    return "font-semibold text-theme-gold";
-  }
-  if (verdict === "差ははっきりしない" || verdict === "件数不足") {
-    return "text-ink-muted";
-  }
-  return "text-ink";
-}
-
 function decisionRowTone(line: DecisionLine): string {
   return line.muted ? "text-ink-muted" : "text-ink";
+}
+
+/**
+ * 最初の画面には統計の％値（前年比◯%など）を出さないため、
+ * 買い物・不動産の短縮文から括弧書きの％統計値だけを取り除く。
+ * （長期金利 1.07% など今日の値そのものは残す）
+ */
+function sanitizeDecisionShort(line: DecisionLine): string {
+  if (line.id === "purchase" || line.id === "estate") {
+    return line.short.replace(/（(?:前年比)?[−+]?\d+(?:\.\d+)?%+\s*）/g, "");
+  }
+  return line.short;
 }
 
 export function SummaryCard({
   range,
   selected,
   region,
+  hero,
+  weatherSky,
   today,
-  correlations,
-  allSeriesFailed,
-  upcoming,
   decision,
 }: SummaryCardProps) {
-  const rangeLabel = RANGES[range].label;
   const queryPref = region.source === "query" ? region.prefCode : undefined;
-  const visibleCorrelations = correlations.slice(0, 3);
-  const visibleUpcoming = upcoming.slice(0, 3);
-  const visibleDecisions = decision.lines.slice(0, 7);
+  const visibleDecisions = decision.lines.slice(0, 5);
 
   return (
     <section
       id="summary"
       aria-labelledby="summary-heading"
-      className="wg-card space-y-2 p-3 sm:space-y-3 sm:p-5"
+      className="wg-card min-w-0 space-y-2.5 overflow-x-hidden p-3 sm:space-y-3 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1
@@ -111,108 +104,45 @@ export function SummaryCard({
         </div>
       </div>
 
-      {/* ① 注記（1か所のみ） */}
-      <p className="text-xs leading-snug text-ink-muted">
-        暦・方位・占星術は占い上の目安／市場・統計は投資助言ではありません／相関は因果ではありません
-      </p>
+      {/* 主役：横に1本通った共通の時間軸 */}
+      <HeroTimeline axis={hero.axis} rows={hero.rows} weatherSky={weatherSky} />
 
-      {/* ② 今日 */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h2 className="text-xs font-bold text-accent">今日</h2>
-            <span className="text-xs font-medium text-ink">
-              {regionHeadingText(region)}
-            </span>
-          </div>
-          {region.source === "registered" ? (
-            <span className="text-xs text-ink-muted">
-              プロフィールの登録地を使っています{" "}
-              <Link
-                href="/profile"
-                className="font-medium text-accent hover:underline"
-              >
-                生年月日と場所を登録
-              </Link>
-            </span>
-          ) : (
-            <form
-              method="get"
-              action="/bunseki"
-              className="flex flex-wrap items-center gap-1.5 text-xs"
-            >
-              <select
-                name="pref"
-                aria-label="地域を選ぶ"
-                defaultValue={String(region.prefCode)}
-                className="max-w-[8.5rem] rounded border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-xs text-ink"
-              >
-                {PREFECTURES.map((p) => (
-                  <option key={p.code} value={String(p.code)}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <input type="hidden" name="range" value={range} />
-              <input type="hidden" name="s" value={selected.join(",")} />
-              <button
-                type="submit"
-                className="rounded border border-accent bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent/20"
-              >
-                切り替える
-              </button>
-            </form>
-          )}
+      {/* 注記（時間軸の直下に1回だけ） */}
+      <p className="text-xs leading-snug text-ink-muted">{HERO_NOTE}</p>
+
+      {/* 方位の今日（天気は時間軸の行に入ったので重複させない） */}
+      <div className="border-t border-theme-border/60 pt-2">
+        <div
+          className={`grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.directionFailed ? "text-ink-muted" : "text-ink"}`}
+        >
+          <span className="whitespace-nowrap text-xs font-bold text-accent">
+            方位の今日
+          </span>
+          <span className="min-w-0 text-xs leading-snug sm:text-[13px]">
+            {today.directionText}
+            {today.needsProfileForDirection && (
+              <>
+                {" "}
+                <Link
+                  href="/profile"
+                  className="font-medium text-accent hover:underline"
+                >
+                  登録
+                </Link>
+              </>
+            )}
+          </span>
+          <a
+            href="#calendar"
+            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          >
+            詳細↓
+          </a>
         </div>
-        <ul className="space-y-0.5 sm:space-y-1">
-          <li
-            className={`grid grid-cols-[4rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.weatherFailed ? "text-ink-muted" : "text-ink"}`}
-          >
-            <span className="whitespace-nowrap text-xs font-semibold text-accent">
-              天気
-            </span>
-            <span className="text-[13px] leading-snug">
-              {today.weatherText}
-            </span>
-            <a
-              href="#weather"
-              className="shrink-0 text-xs font-medium text-accent hover:underline"
-            >
-              詳細↓
-            </a>
-          </li>
-          <li
-            className={`grid grid-cols-[4rem_minmax(0,1fr)_auto] items-baseline gap-x-2 ${today.directionFailed ? "text-ink-muted" : "text-ink"}`}
-          >
-            <span className="whitespace-nowrap text-xs font-semibold text-accent">
-              方位
-            </span>
-            <span className="text-[13px] leading-snug">
-              {today.directionText}
-              {today.needsProfileForDirection && (
-                <>
-                  {" "}
-                  <Link
-                    href="/profile"
-                    className="font-medium text-accent hover:underline"
-                  >
-                    登録
-                  </Link>
-                </>
-              )}
-            </span>
-            <a
-              href="#calendar"
-              className="shrink-0 text-xs font-medium text-accent hover:underline"
-            >
-              詳細↓
-            </a>
-          </li>
-        </ul>
       </div>
 
-      {/* ③ 次に決める時期 */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
+      {/* 次に決める時期（最大5行、折り返さない） */}
+      <div className="space-y-1 border-t border-theme-border/60 pt-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-bold text-accent">次に決める時期</h2>
           <a
@@ -223,94 +153,78 @@ export function SummaryCard({
           </a>
         </div>
         {visibleDecisions.length > 0 && (
-          <ul className="space-y-0.5 sm:space-y-1">
-            {visibleDecisions.map((line) => (
-              <li
-                key={line.id}
-                className={`grid grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-x-2 ${decisionRowTone(line)}`}
-              >
-                <span className="whitespace-nowrap text-xs font-semibold text-accent">
-                  {line.cardLabel}
-                </span>
-                <span className="text-[13px] leading-snug">{line.short}</span>
-              </li>
-            ))}
+          <ul className="space-y-0.5">
+            {visibleDecisions.map((line) => {
+              const shortText = sanitizeDecisionShort(line);
+              return (
+                <li
+                  key={line.id}
+                  className={`grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-baseline gap-x-2 ${decisionRowTone(line)}`}
+                >
+                  <span className="whitespace-nowrap text-xs font-semibold text-accent">
+                    {line.cardLabel}
+                  </span>
+                  <span
+                    title={shortText}
+                    className="truncate whitespace-nowrap text-xs leading-snug sm:text-[13px]"
+                  >
+                    {shortText}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
         {decision.failed.length > 0 && (
-          <p className="text-xs leading-snug text-ink-muted">
+          <p className="truncate text-xs leading-snug text-ink-muted">
             {decision.failed.map((f) => f.label).join("・")}
             ：取得できませんでした
           </p>
         )}
       </div>
 
-      {/* ④ いま目立つ関係 */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-xs font-bold text-accent">
-            いま目立つ関係（過去の傾向・{rangeLabel}）
-          </h2>
-          <a
-            href="#correlation"
-            className="shrink-0 text-xs font-medium text-accent hover:underline"
-          >
-            詳細↓
-          </a>
-        </div>
-        {allSeriesFailed ? (
-          <p className="text-[13px] leading-snug text-ink-muted">
-            取得できませんでした
-          </p>
-        ) : visibleCorrelations.length === 0 ? (
-          <p className="text-[13px] leading-snug text-ink-muted">
-            目立つ関係はありません
-          </p>
+      {/* 地域の切り替えフォーム */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-theme-border/60 pt-2">
+        <span className="text-xs font-medium text-ink">
+          {regionHeadingText(region)}
+        </span>
+        {region.source === "registered" ? (
+          <span className="text-xs text-ink-muted">
+            プロフィールの登録地を使っています{" "}
+            <Link
+              href="/profile"
+              className="font-medium text-accent hover:underline"
+            >
+              生年月日と場所を登録
+            </Link>
+          </span>
         ) : (
-          <ul className="space-y-1 sm:space-y-1.5">
-            {visibleCorrelations.map((item) => (
-              <li
-                key={`${item.a}-${item.b}`}
-                className="text-[13px] leading-snug"
-              >
-                <p>
-                  {item.pairLabel}：{item.relation}
-                </p>
-                <p className="text-xs text-ink-muted">{item.life}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {/* ⑤ 次に来るイベント */}
-      <div className="space-y-1 border-t border-theme-border/60 pt-1.5 sm:pt-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-xs font-bold text-accent">
-            次に来るイベント（ドル円の過去5年）
-          </h2>
-          <a
-            href="#events"
-            className="shrink-0 text-xs font-medium text-accent hover:underline"
+          <form
+            method="get"
+            action="/bunseki"
+            className="flex flex-wrap items-center gap-1.5 text-xs"
           >
-            詳細↓
-          </a>
-        </div>
-        {visibleUpcoming.length === 0 ? (
-          <p className="text-[13px] leading-snug text-ink-muted">
-            該当するイベントはありません
-          </p>
-        ) : (
-          <ul className="space-y-0.5 sm:space-y-1">
-            {visibleUpcoming.map((ev) => (
-              <li
-                key={`${ev.eventId}-${ev.start}`}
-                className={`text-[13px] leading-snug ${upcomingRowTone(ev.past.verdict)}`}
-              >
-                {ev.short}
-              </li>
-            ))}
-          </ul>
+            <select
+              name="pref"
+              aria-label="地域を選ぶ"
+              defaultValue={String(region.prefCode)}
+              className="max-w-[8.5rem] rounded border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-xs text-ink"
+            >
+              {PREFECTURES.map((p) => (
+                <option key={p.code} value={String(p.code)}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <input type="hidden" name="range" value={range} />
+            <input type="hidden" name="s" value={selected.join(",")} />
+            <button
+              type="submit"
+              className="rounded border border-accent bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent/20"
+            >
+              切り替える
+            </button>
+          </form>
         )}
       </div>
     </section>

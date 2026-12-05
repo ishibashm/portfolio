@@ -3,9 +3,17 @@ import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BunsekiDashboardPage, { metadata } from "@/app/bunseki/page";
+import {
+  FAN_BAND_CAPTION,
+  fracToPercent,
+  FUTURE_ZOOM_NOTE,
+  MONTHLY_BAND_CAPTION,
+  WEATHER_BAND_CAPTION,
+} from "@/components/bunseki/HeroTimeline";
 import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
 import { cpAnxW, formatOneDecimal } from "@/lib/bunseki/cpAnxW";
 import { CPI_2020_BASE_URL, CPI_2025_BASE_URL } from "@/lib/bunseki/cpiItems";
+import { buildAxis, EVENT_AVG_LABEL, HERO_NOTE } from "@/lib/bunseki/hero";
 import { parseCftcJson } from "@/lib/bunseki/marketParsers";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 import { MLIT_HOUSING_PAGE_URL } from "@/lib/bunseki/mlitHousing";
@@ -239,12 +247,31 @@ const PREF_FORECAST_FIXTURES: Record<string, unknown> = {
   }),
 };
 
+function buildShortRecentH10HistoryCsv(fullCsv: Buffer): string {
+  // Keep 2005..2021 (>2000 obs so fetchUsdJpyHistory passes minObs=2000),
+  // and keep only the latest 3 months in 2026 so 5y event sample is < 20.
+  const lines = fullCsv.toString("utf8").split(/\r?\n/);
+  return lines
+    .filter((line, idx) => {
+      if (idx < 6) return true;
+      const m = /^"?(\d{4}-\d{2}-\d{2})"?/.exec(line);
+      if (!m) return false;
+      const date = m[1];
+      return date < "2021-12-01" || date >= "2026-09-01";
+    })
+    .join("\n");
+}
+
 function makeFixtureFetch(opts?: {
   failDecisionSources?: boolean;
   failLandPricePrefs?: readonly string[];
+  shortUsdJpyHistory?: boolean;
 }) {
   const h10 = fixtureBuffer("fed-h10.csv");
-  const h10History = fixtureBuffer("fed-h10-history-jpy.csv");
+  const fullH10History = fixtureBuffer("fed-h10-history-jpy.csv");
+  const h10History = opts?.shortUsdJpyHistory
+    ? Buffer.from(buildShortRecentH10HistoryCsv(fullH10History), "utf8")
+    : fullH10History;
   const h15 = fixtureBuffer("fed-h15.csv");
   const h15History = buildSyntheticH15HistoryCsv();
   const wtiCsv = buildSyntheticWtiCsv();
@@ -359,6 +386,22 @@ function extractSummaryCardHtml(html: string): string {
   return m![0];
 }
 
+function extractHeroRowBlocks(summaryHtml: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const re = /<div data-hero-row="([^"]+)"/g;
+  const starts: { id: string; index: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(summaryHtml)) !== null) {
+    starts.push({ id: m[1], index: m.index });
+  }
+  for (let i = 0; i < starts.length; i++) {
+    const end =
+      i + 1 < starts.length ? starts[i + 1].index : summaryHtml.length;
+    map.set(starts[i].id, summaryHtml.slice(starts[i].index, end));
+  }
+  return map;
+}
+
 beforeEach(() => {
   __resetMarketCacheForTests();
   __resetFetchJsonCacheForTest();
@@ -374,7 +417,7 @@ afterEach(() => {
 });
 
 describe("BunsekiDashboardPage", () => {
-  it("renders compact summary card with today spotlight, 14 closed top-level details, TodayStrip inside details, license verdicts, and no forbidden words or duplicate disclaimers", async () => {
+  it("renders common-axis hero timeline in summary card with 3m default, aligned dates, 14 closed details, single HERO_NOTE, and no forbidden words or statistical numbers", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
@@ -383,31 +426,96 @@ describe("BunsekiDashboardPage", () => {
     const html = renderToStaticMarkup(element);
     const summaryHtml = extractSummaryCardHtml(html);
 
-    // (a) Summary card sections, order, detail links & line count bounds
+    // (a) Common-axis hero rows, display order & IDs
     expect(summaryHtml).toContain("いまの要点");
-    expect(summaryHtml).toContain("今日");
+    const rowIds = Array.from(
+      summaryHtml.matchAll(/data-hero-row="([^"]+)"/g),
+      (m) => m[1],
+    );
+    expect(rowIds).toEqual([
+      "weather",
+      "koyomi",
+      "usdjpy",
+      "events",
+      "astro",
+      "us10y",
+      "jp10y",
+      "cot-jpy",
+      "watcher",
+      "cpi",
+      "housing",
+    ]);
+
+    const rowBlocks = extractHeroRowBlocks(summaryHtml);
+
+    // Every row has 1 SVG sharing horizontal viewBox="0 0 1000 ..."
+    for (const [id, block] of rowBlocks.entries()) {
+      const svgs = block.match(/<svg\b[^>]*>/g) ?? [];
+      expect(svgs, `row ${id} svg count`).toHaveLength(1);
+      expect(svgs[0]).toMatch(/viewBox="0 0 1000 \d+"/);
+      expect(svgs[0]).toContain('preserveAspectRatio="none"');
+    }
+
+    // Axis header labels and default range=3m (today fixed at 72.00%, no zoom note on 3m)
+    expect(summaryHtml).toContain(">過去<");
+    expect(summaryHtml).toContain(">今日 12/5<");
+    expect(summaryHtml).toContain(">これから<");
+    expect(summaryHtml).not.toContain(FUTURE_ZOOM_NOTE);
+    expect(summaryHtml).toContain('value="3m"');
+    expect(summaryHtml).toMatch(
+      /aria-current="page"[^>]*href="\/bunseki\?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp"/,
+    );
+    expect(html).toContain("対象期間：3か月");
+
+    // Fan band caption, event overlay average caption, seasonal bands & schedule beyond
+    expect(summaryHtml).toContain(FAN_BAND_CAPTION);
+    expect(summaryHtml).toContain(EVENT_AVG_LABEL);
+    expect(rowBlocks.get("weather")).toContain('data-hero-band="climatology"');
+    expect(rowBlocks.get("weather")).toContain(WEATHER_BAND_CAPTION);
+    expect(rowBlocks.get("cpi")).toContain('data-hero-band="monthly-season"');
+    expect(rowBlocks.get("cpi")).toContain(MONTHLY_BAND_CAPTION);
+    expect(rowBlocks.get("events")).toContain("→ 確定申告 2/16（あと73日）");
+    expect(rowBlocks.get("events")).toMatch(/次：引越し \d+\/\d+（あと\d+日）/);
+
+    // Position alignment: left% matches buildAxis("3m").dateToFrac (today = 72.00%) across rows
+    const axis3m = buildAxis({ todayJst: "2026-12-05", range: "3m" });
+    const todayPct = fracToPercent(axis3m.dateToFrac("2026-12-05"));
+    expect(todayPct).toBe("72.00%");
+    expect(summaryHtml).toContain(
+      `data-hero-today-label="true" data-date="2026-12-05"`,
+    );
+    expect(summaryHtml).toContain(`left:${todayPct}`);
+
+    // USDJPY event flag and Astro setsuiri mark on 2026-12-07 share exact left%
+    const sharedDate = "2026-12-07";
+    const sharedPct = fracToPercent(axis3m.dateToFrac(sharedDate));
+    expect(rowBlocks.get("usdjpy")).toMatch(
+      new RegExp(
+        `data-hero-flag="event" data-date="${sharedDate}"[^>]*style="[^"]*left:${sharedPct}`,
+      ),
+    );
+    expect(rowBlocks.get("astro")).toMatch(
+      new RegExp(`data-date="${sharedDate}"[^>]*style="[^"]*left:${sharedPct}`),
+    );
+
+    // HERO_NOTE appears exactly once in #summary; old correlation/upcoming blocks are removed
+    expect(summaryHtml.split(HERO_NOTE).length - 1).toBe(1);
+    expect(summaryHtml).not.toContain("いま目立つ関係");
+    expect(summaryHtml).not.toContain("次に来るイベント");
+
+    // Below timeline: 方位の今日 (no duplicate weather spotlight), 次に決める時期 (<=5 lines), region form
+    expect(summaryHtml).toContain("方位の今日");
     expect(summaryHtml).toContain("次に決める時期");
-    expect(summaryHtml).toContain("いま目立つ関係（過去の傾向・");
-    expect(summaryHtml).toContain("次に来るイベント（ドル円の過去5年）");
-
-    // Section order: 今日 -> 次に決める時期 -> いま目立つ関係 -> 次に来るイベント
-    const idxToday = summaryHtml.indexOf(">今日<");
-    const idxDecision = summaryHtml.indexOf(">次に決める時期<");
-    const idxCorr = summaryHtml.indexOf(">いま目立つ関係");
-    const idxEvents = summaryHtml.indexOf(">次に来るイベント");
-    expect(idxToday).toBeGreaterThan(-1);
-    expect(idxDecision).toBeGreaterThan(idxToday);
-    expect(idxCorr).toBeGreaterThan(idxDecision);
-    expect(idxEvents).toBeGreaterThan(idxCorr);
-
-    // Default region is Tokyo
     expect(summaryHtml).toContain("地域：東京都（既定）");
     expect(summaryHtml).toContain('name="pref"');
     expect(summaryHtml).toContain('name="range"');
     expect(summaryHtml).toContain('name="s"');
 
-    // Today spotlight matches stubbed JMA Tokyo forecast and buildTodayBoard
-    expect(summaryHtml).toContain("東京は晴れ時々くもり、最高14℃（降水20%）");
+    // Weather is in the weather row, not duplicated in a separate weather spotlight
+    expect(rowBlocks.get("weather")).toContain("東京の気温");
+    expect(rowBlocks.get("weather")).toContain("晴れ時々くもり");
+    expect(summaryHtml).not.toContain("東京は晴れ時々くもり");
+
     const board = buildTodayBoard(new Date("2026-12-05T10:00:00+09:00"));
     const expectedDirection =
       board.common.length > 0
@@ -416,60 +524,15 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain(expectedDirection);
     expect(summaryHtml).toContain('href="/profile"');
 
-    // No per-row 「詳細」 links; 5 「詳細↓」 links (2 in 今日 + 3 section-level)
-    expect(summaryHtml.match(/>詳細<\/a>/g) ?? []).toHaveLength(0);
-    expect(summaryHtml.match(/>詳細↓<\/a>/g) ?? []).toHaveLength(5);
-    expect(summaryHtml).toContain('href="#weather"');
-    expect(summaryHtml).toContain('href="#calendar"');
-    expect(summaryHtml).toContain('href="#move"');
-    expect(summaryHtml).toContain('href="#correlation"');
-    expect(summaryHtml).toContain('href="#events"');
-    // Uses plain short format rather than verbose correlation/event text
-    expect(summaryHtml).not.toContain("同じ向きに動きやすい");
-    expect(summaryHtml).not.toContain("逆向きに動きやすい");
-    expect(summaryHtml).not.toContain("やや強い逆");
-    expect(summaryHtml).not.toContain("やや強い同じ向き");
-    expect(summaryHtml).not.toContain("差ははっきりしない");
-
-    const decisionSectionMatch = /次に決める時期[\s\S]*?いま目立つ関係/.exec(
+    const decisionSectionMatch = /次に決める時期[\s\S]*?地域：/.exec(
       summaryHtml,
     );
     expect(decisionSectionMatch).not.toBeNull();
     const decisionLis = decisionSectionMatch![0].match(/<li\b/g) ?? [];
     expect(decisionLis.length).toBeGreaterThan(0);
-    expect(decisionLis.length).toBeLessThanOrEqual(7);
+    expect(decisionLis.length).toBeLessThanOrEqual(5);
 
-    const corrSectionMatch = /いま目立つ関係[\s\S]*?次に来るイベント/.exec(
-      summaryHtml,
-    );
-    expect(corrSectionMatch).not.toBeNull();
-    const corrLis = corrSectionMatch![0].match(/<li\b/g) ?? [];
-    expect(corrLis.length).toBeLessThanOrEqual(3);
-    expect(corrSectionMatch![0]).not.toMatch(/[−+]?0\.\d+|n=\d+|p\s*[=＜<]|%/);
-
-    const eventSectionMatch = /次に来るイベント[\s\S]*$/.exec(summaryHtml);
-    expect(eventSectionMatch).not.toBeNull();
-    const eventLis = eventSectionMatch![0].match(/<li\b/g) ?? [];
-    expect(eventLis.length).toBeGreaterThan(0);
-    expect(eventLis.length).toBeLessThanOrEqual(3);
-    expect(eventSectionMatch![0]).toMatch(
-      /ドル円(は過去に(上がりやすい|下がりやすい)傾向(がある|は見られない)|に差があるように見えるが、偶然の可能性がある|の過去データは件数が足りない)/,
-    );
-
-    // Decision category short cardLabels appear in the summary card
-    for (const category of [
-      "移動",
-      "資産",
-      "ローン",
-      "買い物",
-      "税・制度",
-      "景況感",
-      "不動産",
-    ]) {
-      expect(summaryHtml).toContain(category);
-    }
-
-    // (b) 14 top-level details (weather + calendar + 12 existing), all closed by default
+    // (b) 14 top-level details, all closed by default
     const topDetailsIds = [
       "weather",
       "calendar",
@@ -496,7 +559,11 @@ describe("BunsekiDashboardPage", () => {
       html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
     expect(openDetailsMatches).toHaveLength(0);
 
-    // (c) Forbidden predictive words absent from summary card
+    // (c) Forbidden predictive words absent from summary card (excluding required "予測ではありません" negations)
+    const summaryWithoutNegation = summaryHtml.replaceAll(
+      "予測ではありません",
+      "",
+    );
     const summaryForbidden = [
       "予測",
       "見込み",
@@ -508,18 +575,35 @@ describe("BunsekiDashboardPage", () => {
     ];
     for (const word of summaryForbidden) {
       expect(
-        summaryHtml,
+        summaryWithoutNegation,
         `summary card must not contain "${word}"`,
       ).not.toContain(word);
     }
-    // Disclaimers appear exactly once each in the first card
-    expect(summaryHtml.match(/占い上の目安/g) ?? []).toHaveLength(1);
+
+    // No statistical numbers in #summary (r, n=, p=, rank %, YoY %)
+    const summaryText = summaryHtml.replace(/<[^>]+>/g, " ");
+    expect(summaryText).not.toMatch(
+      /\br\s*=|\bn\s*=\s*\d+|\bp\s*[=＜<]|上位\d+%|下位\d+%|前年比[−+]?\d|前年より(?:高い|低い)（\d/,
+    );
+
+    // Green and red hex colors appear ONLY in the koyomi row
+    expect(rowBlocks.get("koyomi")).toContain("#15803d");
+    for (const [id, block] of rowBlocks.entries()) {
+      if (id === "koyomi") continue;
+      expect(block, `row ${id} must not use green hex`).not.toContain(
+        "#15803d",
+      );
+      expect(block, `row ${id} must not use red hex`).not.toContain("#b91c1c");
+      expect(block, `row ${id} must not use red rgba`).not.toContain(
+        "185, 28, 28",
+      );
+    }
+
+    // Disclaimers: 「投資助言ではありません」 appears once across entire page
     expect(summaryHtml.match(/投資助言ではありません/g) ?? []).toHaveLength(1);
     expect(summaryHtml.match(/相関は因果ではありません/g) ?? []).toHaveLength(
       1,
     );
-
-    // (d) 「投資助言ではありません」 appears exactly once across the entire page
     expect(html.match(/投資助言ではありません/g) ?? []).toHaveLength(1);
 
     // (e) License verdict table includes all required items & new public agencies
@@ -591,6 +675,20 @@ describe("BunsekiDashboardPage", () => {
     );
   });
 
+  it("shows 例が少ない and omits event overlay curve when USDJPY sample has fewer than 20 events", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch({ shortUsdJpyHistory: true }));
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({}),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+
+    expect(summaryHtml).toContain("例が少ない");
+    expect(summaryHtml).not.toContain('data-hero-line="event-avg"');
+    expect(summaryHtml).not.toContain('data-hero-band="event-iqr"');
+  });
+
   it("renders graceful fallback when all fetches fail without leaking market values", async () => {
     vi.stubGlobal(
       "fetch",
@@ -607,6 +705,9 @@ describe("BunsekiDashboardPage", () => {
     expect(html).toContain("取得できませんでした");
     expect(html).not.toContain("159.");
     expect(html).not.toContain("79.2");
+    // Failed rows remain present instead of disappearing
+    expect(summaryHtml).toContain('data-hero-row="usdjpy"');
+    expect(summaryHtml).toContain('data-hero-row="weather"');
     // Calendar & deadline need no network and still render
     expect(html).toContain("中宮");
     expect(html).toContain("大雪");
@@ -626,7 +727,7 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("景気ウォッチャー南関東DI");
   });
 
-  it("switches region with ?pref=23 (Aichi) and preserves pref in range links", async () => {
+  it("switches region with ?pref=23 (Aichi) and preserves pref in range links with Nagoya wording", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
@@ -636,11 +737,18 @@ describe("BunsekiDashboardPage", () => {
     const summaryHtml = extractSummaryCardHtml(html);
 
     expect(summaryHtml).toContain("地域：愛知県（?pref）");
-    expect(summaryHtml).toContain("名古屋は晴れ、最高15℃（降水10%）");
-    expect(summaryHtml).toContain("東海の街の景況感は");
-    expect(summaryHtml).toContain("愛知県のマンション価格は");
+    expect(summaryHtml).toContain("名古屋の気温");
+    expect(summaryHtml).toContain("晴れ");
+    expect(summaryHtml).toContain("景況感（東海）");
+    expect(summaryHtml).toContain("マンション価格（愛知県）");
     expect(summaryHtml).toContain(
       'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
+    );
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=1y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
+    );
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=5y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
     );
     expect(html).toContain("愛知県 マンション価格指数");
     expect(html).toContain("景気ウォッチャー 東海DI");
@@ -656,8 +764,7 @@ describe("BunsekiDashboardPage", () => {
     const summaryHtml = extractSummaryCardHtml(html);
 
     expect(summaryHtml).toContain("地域：島根県（?pref）");
-    expect(summaryHtml).toContain("中国の街の景況感は");
-    expect(summaryHtml).toContain("の値）");
+    expect(summaryHtml).toContain("景況感（中国）");
     expect(html).toContain("この県の系列は公表されていません");
     expect(summaryHtml).toContain("この県の地価：取得できませんでした");
   });
@@ -683,8 +790,9 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("地域：大阪府（登録地）");
     expect(summaryHtml).toContain("プロフィールの登録地を使っています");
     expect(summaryHtml).not.toContain('name="pref"');
-    expect(summaryHtml).toContain("大阪はくもり、最高16℃（降水30%）");
-    expect(summaryHtml).toContain("近畿の街の景況感は");
+    expect(summaryHtml).toContain("大阪の気温");
+    expect(summaryHtml).toContain("くもり");
+    expect(summaryHtml).toContain("景況感（近畿）");
     expect(summaryHtml).toContain("あなたの本命星（一白水星）の吉方位は");
     expect(summaryHtml).not.toContain("登録すると表示");
   });
@@ -693,25 +801,27 @@ describe("BunsekiDashboardPage", () => {
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
-  it("reflects ?range=3m&s=usdjpy,wti in range selection and series toggles", async () => {
+  it("reflects ?range=1y&s=usdjpy,wti in range selection and series toggles", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
-      searchParams: Promise.resolve({ range: "3m", s: "usdjpy,wti" }),
+      searchParams: Promise.resolve({ range: "1y", s: "usdjpy,wti" }),
     });
     const html = renderToStaticMarkup(element);
 
     expect(html).toContain('aria-current="page"');
     expect(html).toContain(
-      'href="/bunseki?range=3m&amp;s=usdjpy,wti#timeline"',
+      'href="/bunseki?range=1y&amp;s=usdjpy,wti#timeline"',
     );
-    expect(html).toContain("対象期間：3か月");
+    expect(html).toContain("対象期間：1年");
     expect(html).toContain("選択系列：ドル円・原油（WTI）");
+    expect(html).toContain(FUTURE_ZOOM_NOTE);
   });
 
   it("contains no 'use client' directive in page or bunseki dashboard components", () => {
     const files = [
       "src/app/bunseki/page.tsx",
+      "src/components/bunseki/HeroTimeline.tsx",
       "src/components/bunseki/SummaryCard.tsx",
       "src/components/bunseki/DecisionDetailsSections.tsx",
       "src/components/bunseki/LicenseVerdictsSection.tsx",

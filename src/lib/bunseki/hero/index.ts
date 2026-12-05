@@ -5,6 +5,7 @@ export {
   axisTicks,
   buildAxis,
   HERO_FUTURE_DAYS,
+  HERO_TODAY_FRAC,
   type AxisTick,
   type BuildAxisInput,
   type HeroAxis,

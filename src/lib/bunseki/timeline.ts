@@ -15,7 +15,7 @@ export const RANGES = {
 } as const;
 
 export type RangeKey = keyof typeof RANGES;
-export const DEFAULT_RANGE: RangeKey = "1y";
+export const DEFAULT_RANGE: RangeKey = "3m";
 
 export type TimelineSeriesId =
   | "usdjpy"

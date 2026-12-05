@@ -9,6 +9,9 @@ export const HERO_FUTURE_DAYS: Readonly<Record<HeroRangeKey, number>> = {
   "5y": 60,
 };
 
+/** 今日の縦線を左から固定比率（72%）に置き、過去 [0, 0.72]・未来 [0.72, 1] を区分線形で割り当てる。 */
+export const HERO_TODAY_FRAC = 0.72;
+
 export interface BuildAxisInput {
   readonly todayJst: string;
   readonly range: HeroRangeKey;
@@ -34,6 +37,7 @@ export interface AxisTick {
 
 /**
  * 全行で共通に使う時間軸（過去側 + 今日 + 未来側）を作る。
+ * 今日の位置を常に左から 72% に固定し、過去を [0, 0.72]、未来を [0.72, 1] に区分線形で割り当てる。
  * dateToFrac は範囲外を 0..1 にクランプし、同じ日付はどの行でも同じ割合になる。
  */
 export function buildAxis({ todayJst, range }: BuildAxisInput): HeroAxis {
@@ -46,8 +50,14 @@ export function buildAxis({ todayJst, range }: BuildAxisInput): HeroAxis {
   const dateToFrac = (date: string): number => {
     const offset = diffDays(from, date);
     if (offset <= 0) return 0;
-    if (offset >= totalDays) return 1;
-    return offset / totalDays;
+    if (offset <= pastDays) {
+      return (offset / pastDays) * HERO_TODAY_FRAC;
+    }
+    const futureOffset = offset - pastDays;
+    if (futureOffset >= futureDays) return 1;
+    return (
+      HERO_TODAY_FRAC + (futureOffset / futureDays) * (1 - HERO_TODAY_FRAC)
+    );
   };
 
   return {
@@ -58,7 +68,7 @@ export function buildAxis({ todayJst, range }: BuildAxisInput): HeroAxis {
     pastDays,
     futureDays,
     totalDays,
-    todayFrac: dateToFrac(todayJst),
+    todayFrac: HERO_TODAY_FRAC,
     dateToFrac,
   };
 }

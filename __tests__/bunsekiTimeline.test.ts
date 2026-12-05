@@ -27,7 +27,7 @@ describe("timeline", () => {
         s: "temp,usdjpy,temp,unknown,us10y",
       }),
     ).toEqual({
-      range: "1y",
+      range: "3m",
       selected: ["usdjpy", "us10y", "temp"],
     });
 

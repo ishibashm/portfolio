@@ -1,7 +1,12 @@
 import { solarTermsForYear } from "@/lib/kanshi";
 import { buildMonthlyCalendar, type CalendarDay } from "@/lib/monthlyCalendar";
 import type { NationalCityWeather } from "@/lib/todayWeather/national";
-import { defaultIsHoliday, diffDays, sqForMonth } from "../anomalyRules";
+import {
+  addDays,
+  defaultIsHoliday,
+  diffDays,
+  sqForMonth,
+} from "../anomalyRules";
 import {
   eclipseDays,
   mercuryRetrogradePeriods,
@@ -756,6 +761,9 @@ function buildMonthlyRows(params: {
   const { axis, region, cabinetWatcher, cpiItems, mlitHousing, decision } =
     params;
   const win5y = rangeWindow("5y", axis.today);
+  // 3か月表示では月次の点が少ないため、過去の値域と左端接続用に常に最低過去13か月分を保持する。
+  const from13m = addDays(axis.today, -396);
+  const monthlyFrom = axis.from < from13m ? axis.from : from13m;
 
   const decisionLineById = new Map(
     (decision?.lines ?? []).map((l) => [l.id, l]),
@@ -769,7 +777,7 @@ function buildMonthlyRows(params: {
   const watcherAll = watcherPair
     ? cleanSortedObs(watcherPair.current.points)
     : [];
-  const watcherVisible = clipToWindow(watcherAll, axis.from, axis.today);
+  const watcherVisible = clipToWindow(watcherAll, monthlyFrom, axis.today);
   const watcher5y = clipToWindow(watcherAll, win5y.from, win5y.to);
   const watcherLatest =
     watcherAll.length > 0 ? watcherAll[watcherAll.length - 1] : null;
@@ -802,7 +810,7 @@ function buildMonthlyRows(params: {
 
   // 2. 物価（CPI 自動車）
   const cpiAll = cleanSortedObs(pickCpiCarPoints(cpiItems));
-  const cpiVisible = clipToWindow(cpiAll, axis.from, axis.today);
+  const cpiVisible = clipToWindow(cpiAll, monthlyFrom, axis.today);
   const cpiLatest = cpiAll.length > 0 ? cpiAll[cpiAll.length - 1] : null;
   const cpiBand =
     cpiAll.length > 0 ? monthlySeasonBand(cpiAll, axis, "pct") : null;
@@ -843,7 +851,7 @@ function buildMonthlyRows(params: {
     HOUSING_SCOPE_OF_PREF[region.prefCode]?.label ??
     "全国";
   const housingAll = housingRes ? cleanSortedObs(housingRes.condo.points) : [];
-  const housingVisible = clipToWindow(housingAll, axis.from, axis.today);
+  const housingVisible = clipToWindow(housingAll, monthlyFrom, axis.today);
   const housingLatest =
     housingAll.length > 0 ? housingAll[housingAll.length - 1] : null;
   const housingBand =

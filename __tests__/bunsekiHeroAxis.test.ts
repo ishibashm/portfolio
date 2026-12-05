@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { axisTicks, buildAxis } from "@/lib/bunseki/hero";
+import { axisTicks, buildAxis, HERO_TODAY_FRAC } from "@/lib/bunseki/hero";
 
 describe("bunseki hero axis", () => {
   const today = "2026-12-05";
 
-  it("builds 3m, 1y, 5y axes with exact past/future days and todayFrac", () => {
+  it("builds 3m, 1y, 5y axes with piecewise-linear dateToFrac fixing today at 0.72", () => {
     const a3m = buildAxis({ todayJst: today, range: "3m" });
     expect(a3m.pastDays).toBe(92);
     expect(a3m.futureDays).toBe(45);
@@ -13,7 +13,14 @@ describe("bunseki hero axis", () => {
     expect(a3m.from).toBe("2026-09-04");
     expect(a3m.today).toBe(today);
     expect(a3m.to).toBe("2027-01-19");
-    expect(a3m.todayFrac).toBeCloseTo(92 / 137, 10);
+    expect(a3m.todayFrac).toBeCloseTo(HERO_TODAY_FRAC, 10);
+    expect(a3m.dateToFrac(today)).toBeCloseTo(0.72, 10);
+    // Past midpoint maps to 0.36; future midpoint (~22.5d) maps to ~0.86
+    expect(a3m.dateToFrac("2026-10-20")).toBeCloseTo((46 / 92) * 0.72, 10);
+    expect(a3m.dateToFrac("2026-12-20")).toBeCloseTo(
+      0.72 + (15 / 45) * 0.28,
+      10,
+    );
 
     const a1y = buildAxis({ todayJst: today, range: "1y" });
     expect(a1y.pastDays).toBe(366);
@@ -21,7 +28,11 @@ describe("bunseki hero axis", () => {
     expect(a1y.totalDays).toBe(426);
     expect(a1y.from).toBe("2025-12-04");
     expect(a1y.to).toBe("2027-02-03");
-    expect(a1y.todayFrac).toBeCloseTo(366 / 426, 10);
+    expect(a1y.todayFrac).toBeCloseTo(HERO_TODAY_FRAC, 10);
+    expect(a1y.dateToFrac("2027-01-04")).toBeCloseTo(
+      0.72 + (30 / 60) * 0.28,
+      10,
+    );
 
     const a5y = buildAxis({ todayJst: today, range: "5y" });
     expect(a5y.pastDays).toBe(1827);
@@ -29,7 +40,11 @@ describe("bunseki hero axis", () => {
     expect(a5y.totalDays).toBe(1887);
     expect(a5y.from).toBe("2021-12-04");
     expect(a5y.to).toBe("2027-02-03");
-    expect(a5y.todayFrac).toBeCloseTo(1827 / 1887, 10);
+    expect(a5y.todayFrac).toBeCloseTo(HERO_TODAY_FRAC, 10);
+    expect(a5y.dateToFrac("2027-01-04")).toBeCloseTo(
+      0.72 + (30 / 60) * 0.28,
+      10,
+    );
   });
 
   it("clamps out-of-range dates to [0, 1] and maps boundaries cleanly", () => {
