@@ -481,6 +481,38 @@ describe("buildThermometer", () => {
     expect(res!.nMonths).toBe(59);
   });
 
+  it("reports limitingSeries and latestOtherMonth when one series ends earlier than the others", () => {
+    const factor60 = Array.from({ length: 60 }, (_, i) => (i - 30) / 15);
+    const base = buildSyntheticThermoInput(factor60);
+    // base targetMonths: 2021-12..2026-11.
+    // Truncate housing to 2026-04, watcher & cpiCar to 2026-10, keep daily series through 2026-11.
+    const housingShort = base.housing!.filter((p) => p.date <= "2026-04-30");
+    const watcherShort = base.watcher!.filter((p) => p.date <= "2026-10-31");
+    const cpiShort = base.cpiCar!.filter((p) => p.date <= "2026-10-31");
+
+    const lagged = buildThermometer({
+      ...base,
+      todayJst: "2026-12-05",
+      housing: housingShort,
+      watcher: watcherShort,
+      cpiCar: cpiShort,
+    });
+    expect(lagged).not.toBeNull();
+    expect(lagged!.period.to).toBe("2026-04");
+    expect(lagged!.limitingSeries).toEqual({
+      id: "housing",
+      label: "マンション価格（東京都）",
+      lastMonth: "2026-04",
+    });
+    expect(lagged!.latestOtherMonth).toBe("2026-10");
+
+    // When all series end at the same month, limitingSeries.lastMonth === latestOtherMonth
+    const aligned = buildThermometer(base);
+    expect(aligned).not.toBeNull();
+    expect(aligned!.limitingSeries.lastMonth).toBe("2026-11");
+    expect(aligned!.latestOtherMonth).toBe("2026-11");
+  });
+
   it("contains no forbidden prediction or investment words in any output string", () => {
     const factor60 = Array.from({ length: 60 }, (_, i) => (i - 30) / 15);
     const res = buildThermometer(buildSyntheticThermoInput(factor60))!;

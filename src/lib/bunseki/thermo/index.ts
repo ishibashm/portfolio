@@ -23,6 +23,7 @@ export {
   type ThermoContributor,
   type ThermoDroppedSeries,
   type ThermoLatest,
+  type ThermoLimitingSeries,
   type ThermoLoading,
   type ThermometerInput,
   type ThermometerResult,

@@ -80,6 +80,12 @@ export interface ThermoDroppedSeries {
   readonly reason: string;
 }
 
+export interface ThermoLimitingSeries {
+  readonly id: ThermoSeriesId;
+  readonly label: string;
+  readonly lastMonth: string /* YYYY-MM */;
+}
+
 export interface ThermometerResult {
   readonly ok: true;
   readonly scoreHistory: readonly ThermoScorePoint[];
@@ -91,6 +97,10 @@ export interface ThermometerResult {
   readonly period: { readonly from: string; readonly to: string };
   readonly nMonths: number;
   readonly dropped: readonly ThermoDroppedSeries[];
+  /** 共通期間の終端を決めている（最終月がいちばん古い）使用系列 */
+  readonly limitingSeries: ThermoLimitingSeries;
+  /** limitingSeries 以外の使用系列がすべて揃っている最新月（YYYY-MM） */
+  readonly latestOtherMonth: string /* YYYY-MM */;
   readonly note: string;
 }
 
@@ -231,6 +241,14 @@ function formatContributorPhrase(plainName: string, z: number): string {
     return `${plainName}が高め`;
   }
   return `${plainName}が低め`;
+}
+
+function maxMonthOf(monthly: ReadonlyMap<string, number>): string {
+  let latest = "";
+  for (const ym of monthly.keys()) {
+    if (ym > latest) latest = ym;
+  }
+  return latest;
 }
 
 interface ActiveSeries {
@@ -516,6 +534,28 @@ export function buildThermometer(
     transform: item.spec.transform,
   }));
 
+  const seriesLastMonths = active.map((item, order) => ({
+    order,
+    id: item.spec.id,
+    label: item.spec.label,
+    lastMonth: maxMonthOf(item.monthly),
+  }));
+  seriesLastMonths.sort((a, b) => {
+    const cmp = a.lastMonth.localeCompare(b.lastMonth);
+    if (cmp !== 0) return cmp;
+    return a.order - b.order;
+  });
+  const limitingEntry = seriesLastMonths[0];
+  const limitingSeries: ThermoLimitingSeries = {
+    id: limitingEntry.id,
+    label: limitingEntry.label,
+    lastMonth: limitingEntry.lastMonth,
+  };
+  const latestOtherMonth =
+    seriesLastMonths.length > 1
+      ? seriesLastMonths[1].lastMonth
+      : limitingEntry.lastMonth;
+
   return {
     ok: true,
     scoreHistory,
@@ -536,6 +576,8 @@ export function buildThermometer(
     },
     nMonths: tCount,
     dropped,
+    limitingSeries,
+    latestOtherMonth,
     note: THERMO_NOTE,
   };
 }

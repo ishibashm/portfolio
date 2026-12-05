@@ -15,7 +15,10 @@ import {
 } from "@/components/bunseki/HeroTimeline";
 import { STL_METHOD_LINE } from "@/components/bunseki/StlSection";
 import { ThermometerGauge } from "@/components/bunseki/ThermometerGauge";
-import { THERMO_METHOD_LINE } from "@/components/bunseki/ThermometerSection";
+import {
+  THERMO_METHOD_LINE,
+  ThermometerSection,
+} from "@/components/bunseki/ThermometerSection";
 import { __resetAdvancedMemoForTests } from "@/lib/bunseki/advanced";
 import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
 import {
@@ -591,11 +594,14 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml.split(INDICATOR_LEGEND_CAPTION).length - 1).toBe(1);
     expect(summaryHtml.split(CHANGEPOINT_LEGEND_CAPTION).length - 1).toBe(1);
 
-    // ThermometerGauge in summary card (no stats numbers, shows word + 2 contributors + SVG liquid)
+    // ThermometerGauge in summary card (shows word + percentile + 2 contributors + SVG liquid + 3 zones + marker)
     expect(summaryHtml).toContain('data-thermo-gauge="true"');
     expect(summaryHtml).toContain('data-thermo-state="ok"');
     expect(summaryHtml).toContain('data-thermo-liquid="true"');
+    expect(summaryHtml).toContain('data-thermo-marker="true"');
+    expect(summaryHtml).toContain('data-thermo-zone="cold"');
     expect(summaryHtml).toContain("全体の温度：");
+    expect(summaryHtml).toMatch(/分位\s*\d+%/);
     expect(summaryHtml).toContain('data-thermo-contributors="true"');
     expect(summaryHtml).toContain("物価が低め・ドル円が高め");
 
@@ -795,6 +801,11 @@ describe("BunsekiDashboardPage", () => {
     const thermoHtml = thermoMatch![0];
     expect(thermoHtml).toContain("全体の温度計（構成）");
     expect(thermoHtml).toContain('data-thermo-history-svg="true"');
+    expect(thermoHtml).toContain('data-thermo-history-line="true"');
+    expect(thermoHtml).toContain('data-thermo-latest-dot="true"');
+    expect(thermoHtml).toContain('data-thermo-latest-label="true"');
+    expect(thermoHtml).toContain('data-thermo-pending="true"');
+    expect(thermoHtml).toContain("発表待ちのため、温度計はまだ計算できません");
     expect(thermoHtml).toContain('data-thermo-loadings-table="true"');
     expect(thermoHtml).toContain("説明される分散の割合");
     expect(thermoHtml).toContain("除いた系列");
@@ -1507,60 +1518,87 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryStl).toContain('name="stl" value="1"');
   });
 
-  it("changes ThermometerGauge SVG liquid height and fill color dynamically by level, and renders fallback wording", () => {
+  it("changes ThermometerGauge SVG liquid height, fill color, and active bold zone by level, renders 56-72px SVG, and renders fallback wording", () => {
     const makeResult = (
       level: number,
       word: "冷えている" | "ふつう" | "熱い",
-    ): ThermometerResult => ({
-      ok: true,
-      scoreHistory: [
-        { month: "2026-09", score: -1 },
-        { month: "2026-10", score: level * 2 - 1 },
-      ],
-      latest: {
-        month: "2026-10",
-        score: level * 2 - 1,
-        percentile: level * 100,
-        word,
-        level,
+      opts?: {
+        limitingLabel?: string;
+        limitingLastMonth?: string;
+        latestOtherMonth?: string;
       },
-      contributors: [
-        {
-          id: "watcher",
-          label: "景況感",
-          phrase: "景況感が高め",
-          contribution: 0.8,
+    ): ThermometerResult => {
+      const toMonth = opts?.limitingLastMonth ?? "2026-10";
+      return {
+        ok: true,
+        scoreHistory: [
+          { month: "2026-08", score: -1.4 },
+          { month: "2026-09", score: 0.4 },
+          { month: toMonth, score: level * 2 - 1 },
+        ],
+        latest: {
+          month: toMonth,
+          score: level * 2 - 1,
+          percentile: level * 100,
+          word,
+          level,
         },
-        {
-          id: "usdjpy",
-          label: "ドル円",
-          phrase: "ドル円が高め",
-          contribution: 0.6,
+        contributors: [
+          {
+            id: "watcher",
+            label: "景況感",
+            phrase: "景況感が高め",
+            contribution: 0.8,
+          },
+          {
+            id: "usdjpy",
+            label: "ドル円",
+            phrase: "ドル円が高め",
+            contribution: 0.6,
+          },
+        ],
+        loadings: [],
+        explained: 0.55,
+        series: [],
+        period: { from: "2023-01", to: toMonth },
+        nMonths: 46,
+        dropped: [],
+        limitingSeries: {
+          id: "housing",
+          label: opts?.limitingLabel ?? "マンション価格（東京都）",
+          lastMonth: toMonth,
         },
-      ],
-      loadings: [],
-      explained: 0.55,
-      series: [],
-      period: { from: "2023-01", to: "2026-10" },
-      nMonths: 46,
-      dropped: [],
-      note: THERMO_NOTE,
-    });
+        latestOtherMonth: opts?.latestOtherMonth ?? toMonth,
+        note: THERMO_NOTE,
+      };
+    };
 
     const coldHtml = renderToStaticMarkup(
       <ThermometerGauge thermometer={makeResult(0.1, "冷えている")} />,
+    );
+    const normalHtml = renderToStaticMarkup(
+      <ThermometerGauge thermometer={makeResult(0.64, "ふつう")} />,
     );
     const hotHtml = renderToStaticMarkup(
       <ThermometerGauge thermometer={makeResult(0.9, "熱い")} />,
     );
 
+    const attr = (tag: string, name: string) =>
+      new RegExp(`${name}="([^"]+)"`).exec(tag)?.[1];
+
+    const svgTag = /<svg[^>]*data-thermo-svg="true"[^>]*>/.exec(normalHtml);
+    expect(svgTag).not.toBeNull();
+    const svgHeight = Number(attr(svgTag![0], "height"));
+    const svgWidth = Number(attr(svgTag![0], "width"));
+    expect(svgHeight).toBeGreaterThanOrEqual(56);
+    expect(svgHeight).toBeLessThanOrEqual(72);
+    expect(svgWidth).toBeGreaterThanOrEqual(30);
+    expect(svgWidth).toBeLessThanOrEqual(38);
+
     const coldRect = /<rect[^>]*data-thermo-liquid="true"[^>]*>/.exec(coldHtml);
     const hotRect = /<rect[^>]*data-thermo-liquid="true"[^>]*>/.exec(hotHtml);
     expect(coldRect).not.toBeNull();
     expect(hotRect).not.toBeNull();
-
-    const attr = (tag: string, name: string) =>
-      new RegExp(`${name}="([^"]+)"`).exec(tag)?.[1];
 
     expect(Number(attr(hotRect![0], "height"))).toBeGreaterThan(
       Number(attr(coldRect![0], "height")),
@@ -1571,7 +1609,39 @@ describe("BunsekiDashboardPage", () => {
     expect(attr(coldRect![0], "fill")).toBe(thermoColor(0.1));
     expect(attr(hotRect![0], "fill")).toBe(thermoColor(0.9));
     expect(attr(coldRect![0], "fill")).not.toBe(attr(hotRect![0], "fill"));
+
+    // All 3 zone labels exist and ONLY the active zone is bold
+    const assertZoneBold = (html: string, expectedZone: string) => {
+      expect(html).toContain(`data-thermo-zone="${expectedZone}"`);
+      expect(html).toContain('data-thermo-marker="true"');
+      expect(html).toContain(">いま<");
+      for (const label of ["熱い", "ふつう", "冷えている"]) {
+        expect(html).toContain(label);
+      }
+      const zoneSpans = Array.from(
+        html.matchAll(
+          /<span[^>]*data-thermo-zone-label="(hot|normal|cold)"[^>]*>/g,
+        ),
+      );
+      expect(zoneSpans).toHaveLength(3);
+      for (const m of zoneSpans) {
+        const z = m[1];
+        const tag = m[0];
+        if (z === expectedZone) {
+          expect(tag).toContain('data-thermo-zone-active="true"');
+          expect(tag).toContain("font-bold");
+        } else {
+          expect(tag).toContain('data-thermo-zone-active="false"');
+          expect(tag).not.toContain("font-bold");
+        }
+      }
+    };
+    assertZoneBold(coldHtml, "cold");
+    assertZoneBold(normalHtml, "normal");
+    assertZoneBold(hotHtml, "hot");
+
     expect(coldHtml).toContain("全体の温度：冷えている");
+    expect(normalHtml).toContain("分位 64%");
     expect(hotHtml).toContain("全体の温度：熱い");
     expect(hotHtml).toContain("景況感が高め・ドル円が高め");
     expect(coldHtml.match(/data-thermo-tick="true"/g) ?? []).toHaveLength(3);
@@ -1580,10 +1650,68 @@ describe("BunsekiDashboardPage", () => {
       <ThermometerGauge thermometer={null} failed={false} />,
     );
     expect(insuffHtml).toContain("全体の温度：例が少ない");
+    expect(insuffHtml).not.toContain('data-thermo-marker="true"');
+    expect(insuffHtml).not.toContain('data-thermo-zone-active="true"');
 
     const failedHtml = renderToStaticMarkup(
       <ThermometerGauge thermometer={null} failed={true} />,
     );
     expect(failedHtml).toContain("全体の温度：取得できませんでした");
+
+    // ThermometerSection: thick navy line, latest gold dot + いま, pending publication notice & no forbidden words
+    const pendingSectionHtml = renderToStaticMarkup(
+      <ThermometerSection
+        thermometer={makeResult(0.64, "ふつう", {
+          limitingLabel: "マンション価格（東京都）",
+          limitingLastMonth: "2026-04",
+          latestOtherMonth: "2026-10",
+        })}
+      />,
+    );
+    const lineTag = /<polyline[^>]*data-thermo-history-line="true"[^>]*>/.exec(
+      pendingSectionHtml,
+    );
+    expect(lineTag).not.toBeNull();
+    const strokeW = Number(attr(lineTag![0], "stroke-width"));
+    expect(strokeW).toBeGreaterThanOrEqual(2.5);
+    expect(strokeW).toBeLessThanOrEqual(3);
+    expect(lineTag![0]).toContain('vector-effect="non-scaling-stroke"');
+    expect(pendingSectionHtml).toContain('data-thermo-latest-dot="true"');
+    expect(pendingSectionHtml).toContain('data-thermo-latest-label="true"');
+    expect(pendingSectionHtml).toContain(
+      "2026-05〜2026-10 はマンション価格（東京都）の発表待ちのため、温度計はまだ計算できません",
+    );
+
+    // When all series end at the same month, pending notice is omitted
+    const syncedSectionHtml = renderToStaticMarkup(
+      <ThermometerSection
+        thermometer={makeResult(0.64, "ふつう", {
+          limitingLastMonth: "2026-10",
+          latestOtherMonth: "2026-10",
+        })}
+      />,
+    );
+    expect(syncedSectionHtml).not.toContain('data-thermo-pending="true"');
+    expect(syncedSectionHtml).not.toContain("発表待ち");
+
+    // No forbidden words in ThermometerGauge or ThermometerSection
+    const combinedPlain = (
+      coldHtml +
+      normalHtml +
+      hotHtml +
+      pendingSectionHtml
+    ).replace(/<[^>]+>/g, " ");
+    for (const w of [
+      "予測",
+      "見込み",
+      "でしょう",
+      "目標",
+      "買い",
+      "売り",
+      "チャンス",
+      "おすすめ",
+    ]) {
+      expect(combinedPlain, `forbidden word "${w}"`).not.toContain(w);
+    }
   });
 });

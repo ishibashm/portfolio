@@ -121,16 +121,16 @@ export function SummaryCard({
     <section
       id="summary"
       aria-labelledby="summary-heading"
-      className="wg-card min-w-0 space-y-1.5 overflow-x-hidden p-2.5 sm:space-y-1.5 sm:px-3.5 sm:py-2.5"
+      className="wg-card min-w-0 space-y-1 overflow-x-hidden p-2 sm:space-y-1 sm:px-3.5 sm:py-2"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 md:flex-nowrap">
         <h1
           id="summary-heading"
-          className="order-1 text-base font-bold tracking-tight sm:text-lg"
+          className="order-1 shrink-0 text-base font-bold tracking-tight sm:text-lg"
         >
           いまの要点
         </h1>
-        <div className="order-2 w-full min-w-0 md:order-3 md:w-auto">
+        <div className="order-2 w-full min-w-0 md:order-3 md:w-auto md:shrink-0">
           <ThermometerGauge
             thermometer={thermometer}
             failed={thermometerFailed}
