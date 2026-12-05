@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   __resetMarketCacheForTests,
+  fetchUsdJpyHistory,
   getMarketSnapshot,
 } from "@/lib/bunseki/marketSources";
 
@@ -180,6 +181,68 @@ describe("marketSources", () => {
       const obs = byId["usdjpy"].result.data.obs;
       expect(obs[obs.length - 1].value).toBe(159.28);
     }
+  });
+
+  it("retries up to 2 times when the Fed returns two empty bodies followed by a good response", async () => {
+    vi.useFakeTimers();
+    const baseFetch = makeFixtureFetch();
+    let h10Calls = 0;
+
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (url.includes("federalreserve.gov") && url.includes("rel=H10")) {
+        h10Calls += 1;
+        if (h10Calls <= 2) {
+          return new Response("", { status: 200 });
+        }
+      }
+      return baseFetch(input);
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const promise = getMarketSnapshot();
+    await vi.advanceTimersByTimeAsync(600 + 1800 + 100);
+    const snap = await promise;
+
+    const byId = Object.fromEntries(snap.tiles.map((t) => [t.info.id, t]));
+    expect(h10Calls).toBe(3);
+    expect(byId["usdjpy"].result.ok).toBe(true);
+  });
+
+  it("fetches and caches 20y USD/JPY history via fetchUsdJpyHistory", async () => {
+    const historyCsv = fixtureBuffer("fed-h10-history-jpy.csv");
+    let capturedUrl = "";
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      capturedUrl =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      return new Response(new Uint8Array(historyCsv), { status: 200 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const now = new Date("2026-12-05T10:00:00+09:00");
+    const res = await fetchUsdJpyHistory(now);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data).toHaveLength(5275);
+      expect(res.data[0].date).toBe("2005-11-01");
+      expect(res.data[res.data.length - 1].date).toBe("2026-11-23");
+    }
+    expect(capturedUrl).toContain("from=11/01/2005");
+    expect(capturedUrl).toContain("to=12/31/2026");
+
+    // Second call uses cache
+    const res2 = await fetchUsdJpyHistory(now);
+    expect(res2.ok).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it("re-fetches failures after 121s while keeping successes cached", async () => {

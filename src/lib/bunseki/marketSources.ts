@@ -18,7 +18,7 @@ import type {
 /** 取得結果はサーバー内のメモリに最大24時間キャッシュ（失敗は2分） */
 export const MARKET_REVALIDATE_SECONDS = 86400;
 const FAILURE_CACHE_SECONDS = 120;
-const RETRY_DELAY_MS = 600;
+const RETRY_DELAYS_MS = [600, 1800] as const;
 
 const memo = new Map<string, { at: number; value: FetchResult<unknown> }>();
 const inFlight = new Map<string, Promise<FetchResult<unknown>>>();
@@ -28,7 +28,7 @@ export function __resetMarketCacheForTests(): void {
   inFlight.clear();
 }
 
-function cached<T>(
+export function cached<T>(
   key: string,
   load: () => Promise<FetchResult<T>>,
   now = Date.now,
@@ -283,7 +283,7 @@ export interface MarketSnapshot {
   cot: FetchResult<Record<CotCode, CotRow[]>>;
 }
 
-function marketFetch(url: string): Promise<Response> {
+export function marketFetch(url: string): Promise<Response> {
   return fetch(url, {
     cache: "no-store",
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -295,21 +295,36 @@ function fail<T>(): FetchResult<T> {
   return { ok: false, reason: FETCH_FAIL_REASON };
 }
 
-async function fetchFedSeriesOnce(
-  rel: "H10" | "H15",
-  hash: string,
+async function fetchFedDdpOnce(
+  url: string,
   uniqueId: string,
+  minObs: number,
 ): Promise<{ result: FetchResult<Obs[]>; retryable: boolean }> {
   try {
-    const res = await marketFetch(fedDdpUrl(rel, hash));
+    const res = await marketFetch(url);
     if (!res.ok) return { result: fail(), retryable: false };
     const text = await res.text();
     const obs = parseFedDdpCsv(text, uniqueId);
     if (obs.length === 0) return { result: fail(), retryable: true };
+    if (obs.length < minObs) return { result: fail(), retryable: false };
     return { result: { ok: true, data: obs }, retryable: false };
   } catch {
     return { result: fail(), retryable: true };
   }
+}
+
+async function fetchFedDdpWithRetry(
+  url: string,
+  uniqueId: string,
+  minObs = 1,
+): Promise<FetchResult<Obs[]>> {
+  let attempt = await fetchFedDdpOnce(url, uniqueId, minObs);
+  for (const delayMs of RETRY_DELAYS_MS) {
+    if (attempt.result.ok || !attempt.retryable) return attempt.result;
+    await sleep(delayMs);
+    attempt = await fetchFedDdpOnce(url, uniqueId, minObs);
+  }
+  return attempt.result;
 }
 
 export function fetchFedSeries(
@@ -317,13 +332,24 @@ export function fetchFedSeries(
   hash: string,
   uniqueId: string,
 ): Promise<FetchResult<Obs[]>> {
-  return cached(`fed:${rel}`, async () => {
-    const first = await fetchFedSeriesOnce(rel, hash, uniqueId);
-    if (first.result.ok || !first.retryable) return first.result;
-    await sleep(RETRY_DELAY_MS);
-    const second = await fetchFedSeriesOnce(rel, hash, uniqueId);
-    return second.result;
-  });
+  return cached(`fed:${rel}`, () =>
+    fetchFedDdpWithRetry(fedDdpUrl(rel, hash), uniqueId, 1),
+  );
+}
+
+function jstYearOf(date: Date): number {
+  return new Date(date.getTime() + 9 * 60 * 60 * 1000).getUTCFullYear();
+}
+
+export async function fetchUsdJpyHistory(
+  now: Date = new Date(),
+): Promise<FetchResult<Obs[]>> {
+  const toYear = jstYearOf(now);
+  const fromYear = toYear - 21;
+  const url = `https://www.federalreserve.gov/datadownload/Output.aspx?rel=H10&series=${FED_H10_HASH}&lastobs=&from=11/01/${fromYear}&to=12/31/${toYear}&filetype=csv&label=include&layout=seriescolumn`;
+  return cached("fed:H10:history", () =>
+    fetchFedDdpWithRetry(url, FED_H10_UNIQUE_ID, 2000),
+  );
 }
 
 async function fetchMofFile(url: string): Promise<Obs[] | null> {
