@@ -216,9 +216,9 @@ export default async function BunsekiDashboardPage({
   const now = new Date();
   const today = todayInJapan(now);
   const resolvedSearchParams = await searchParams;
-  const { range, selected } = parseTimelineQuery(resolvedSearchParams);
+  const { range, selected, tf } = parseTimelineQuery(resolvedSearchParams);
   const window = rangeWindow(range, today);
-  const heroAxis = buildAxis({ todayJst: today, range });
+  const heroAxis = buildAxis({ todayJst: today, range, tf });
 
   const profile = await getRegisteredProfile().catch(() => null);
   const registeredPrefCode = profile?.origin
@@ -295,7 +295,9 @@ export default async function BunsekiDashboardPage({
 
   const calendarEvents = buildCalendarEvents(window.from, window.to);
 
-  const weatherDays = weatherHistRes.ok ? weatherHistRes.data.days : [];
+  const weatherDays = weatherHistRes.ok
+    ? clipToWindow(weatherHistRes.data.days, window.from, window.to)
+    : [];
   const weatherMissingMonths = weatherHistRes.ok
     ? weatherHistRes.data.missingMonths
     : [];
@@ -501,6 +503,7 @@ export default async function BunsekiDashboardPage({
   const heroResult = buildHeroRows({
     todayJst: today,
     range,
+    tf,
     region: {
       prefCode: region.prefCode,
       prefName: region.prefName,
@@ -563,6 +566,7 @@ export default async function BunsekiDashboardPage({
       <div className="mx-auto max-w-[1700px] min-w-0 space-y-3 sm:space-y-4">
         <SummaryCard
           range={range}
+          tf={tf}
           selected={selected}
           region={region}
           hero={heroResult}
@@ -607,6 +611,7 @@ export default async function BunsekiDashboardPage({
           <div className="mt-4 space-y-4">
             <TimelineControls
               range={range}
+              tf={tf}
               selected={selected}
               series={regionalSeries}
               queryPref={queryPref}

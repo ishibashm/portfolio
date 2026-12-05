@@ -139,7 +139,7 @@ function isoWeekMonday(iso: string): string {
   return addDays(iso, -daysSinceMonday);
 }
 
-function bucketKey(iso: string, tf: "w" | "m" | "y"): string {
+export function tfBucketKey(iso: string, tf: "w" | "m" | "y"): string {
   if (tf === "w") return isoWeekMonday(iso);
   if (tf === "m") return iso.slice(0, 7);
   return iso.slice(0, 4);
@@ -189,7 +189,7 @@ export function aggregateOhlc(points: readonly DatePoint[], tf: Tf): Ohlc[] {
   let n = 0;
 
   for (const p of sorted) {
-    const key = bucketKey(p.date, tf);
+    const key = tfBucketKey(p.date, tf);
     if (n === 0) {
       curKey = key;
       curDate = p.date;
@@ -235,6 +235,50 @@ export function aggregateClose(
     date: bar.date,
     value: bar.close,
   }));
+}
+
+/**
+ * 指定足ごとに期間平均（算術平均）を算出した DatePoint 列（各足の最終観測日）を返す。
+ * 気温などローソク足にしない日次系列の集計用。
+ */
+export function aggregateMean(
+  points: readonly DatePoint[],
+  tf: Tf,
+): DatePoint[] {
+  const sorted = cleanSortedPoints(points);
+  if (tf === "d" || sorted.length === 0) {
+    return sorted;
+  }
+
+  const out: DatePoint[] = [];
+  let curKey = "";
+  let curDate = "";
+  let sum = 0;
+  let n = 0;
+
+  for (const p of sorted) {
+    const key = tfBucketKey(p.date, tf);
+    if (n === 0) {
+      curKey = key;
+      curDate = p.date;
+      sum = p.value;
+      n = 1;
+    } else if (key === curKey) {
+      curDate = p.date;
+      sum += p.value;
+      n += 1;
+    } else {
+      out.push({ date: curDate, value: sum / n });
+      curKey = key;
+      curDate = p.date;
+      sum = p.value;
+      n = 1;
+    }
+  }
+  if (n > 0) {
+    out.push({ date: curDate, value: sum / n });
+  }
+  return out;
 }
 
 /**

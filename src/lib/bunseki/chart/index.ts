@@ -1,6 +1,7 @@
 export {
   addBars,
   aggregateClose,
+  aggregateMean,
   aggregateOhlc,
   allowedTfForFrequency,
   barFan,
@@ -13,6 +14,7 @@ export {
   TF_LABEL,
   TF_ORDER,
   tfBarDays,
+  tfBucketKey,
   toDailyOhlc,
   unitLabel,
   type BarFan,

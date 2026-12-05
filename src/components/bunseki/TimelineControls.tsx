@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Tf } from "@/lib/bunseki/chart";
 import {
   buildQueryHref,
   RANGES,
@@ -11,6 +12,7 @@ import {
 
 interface TimelineControlsProps {
   range: RangeKey;
+  tf?: Tf;
   selected: readonly TimelineSeriesId[];
   series?: readonly TimelineSeriesDef[];
   queryPref?: number;
@@ -20,6 +22,7 @@ const RANGE_KEYS: readonly RangeKey[] = ["3m", "1y", "5y"];
 
 export function TimelineControls({
   range,
+  tf,
   selected,
   series = TIMELINE_SERIES,
   queryPref,
@@ -35,7 +38,7 @@ export function TimelineControls({
           return (
             <Link
               key={key}
-              href={buildQueryHref(key, selected, queryPref)}
+              href={buildQueryHref(key, selected, queryPref, tf)}
               aria-current={active ? "page" : undefined}
               className={
                 active
@@ -60,7 +63,7 @@ export function TimelineControls({
               <Link
                 key={def.id}
                 href={toggleSeriesHref(
-                  { range, selected, pref: queryPref },
+                  { range, selected, pref: queryPref, tf },
                   def.id,
                 )}
                 aria-pressed={active}

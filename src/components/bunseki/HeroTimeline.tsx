@@ -1,7 +1,10 @@
 import { diffDays } from "@/lib/bunseki/anomalyRules";
+import type { Ohlc } from "@/lib/bunseki/chart";
 import type { DatePoint } from "@/lib/bunseki/correlation";
 import {
   axisTicks,
+  HERO_TODAY_FRAC,
+  rangeAutoExpandNote,
   type ClimatologyPoint,
   type FanBand,
   type HeroAxis,
@@ -30,6 +33,9 @@ const FAN_YBOUNDS_PAST_RATIO = 0.6;
 export const SCHEDULE_REF_WIDTH_PX = 295;
 export const SCHEDULE_FLAG_GAP_PX = 6;
 export const MAX_FLAG_LANES = 2;
+/** ローソク足を描画できる最小幅の基準（360px 基準の過去側幅 / 本数 < 2px で終値折れ線にフォールバック）。 */
+export const CANDLE_REF_PLOT_WIDTH_PX = 360;
+export const MIN_CANDLE_PX_PER_BAR = 2;
 
 // 紺と金が基調。緑・赤は暦と予定の行の吉凶の印のみ hex で直接指定する。
 const COLOR_NAVY = "#1e3a6e";
@@ -52,7 +58,22 @@ export const FAN_BAND_CAPTION = "過去の動きの幅（予測ではありま�
 export const FUTURE_ZOOM_NOTE = "右側（これから）は拡大して表示";
 export const WEATHER_BAND_CAPTION = "平年の幅";
 export const MONTHLY_BAND_CAPTION = "帯は例年の前月比の幅";
+export const CANDLE_CLOSE_CAPTION =
+  "ローソク足は終値から作成（実際の始値・高値・安値ではありません）";
 const FAILED_TEXT = "取得できませんでした";
+const INSUFFICIENT_TEXT = "例が少ない";
+
+/**
+ * 描画幅に対する 1 本あたりの幅が 2px 以上ならローソク足を描き、
+ * それ未満なら終値の折れ線にフォールバックする。
+ */
+export function shouldDrawCandles(
+  barCount: number,
+  refPlotWidthPx: number = CANDLE_REF_PLOT_WIDTH_PX,
+): boolean {
+  if (barCount <= 0) return false;
+  return (refPlotWidthPx * HERO_TODAY_FRAC) / barCount >= MIN_CANDLE_PX_PER_BAR;
+}
 
 /**
  * 1280・375共通の表示順。
@@ -248,7 +269,14 @@ function computeYBounds(
     if (v > obsMax) obsMax = v;
   };
 
-  for (const p of row.points ?? []) pushObs(p.value);
+  if (row.candles && shouldDrawCandles(row.candles.length)) {
+    for (const c of row.candles) {
+      pushObs(c.high);
+      pushObs(c.low);
+    }
+  } else {
+    for (const p of row.points ?? []) pushObs(p.value);
+  }
   for (const p of row.futurePoints ?? []) pushObs(p.value);
 
   if (row.seasonBand?.kind === "climatology") {
@@ -337,7 +365,14 @@ function computeMultiSeriesYBounds(
   };
 
   for (const s of series) {
-    for (const p of s.points) pushObs(p.value);
+    if (s.candles && shouldDrawCandles(s.candles.length)) {
+      for (const c of s.candles) {
+        pushObs(c.high);
+        pushObs(c.low);
+      }
+    } else {
+      for (const p of s.points) pushObs(p.value);
+    }
     if (s.fan) pushObs(s.fan.anchorValue);
   }
 
@@ -671,6 +706,90 @@ export function estimateFlagWidthPx(label: string): number {
   return px;
 }
 
+function CandlestickGroup({
+  candles,
+  axis,
+  valueToY,
+  seriesId,
+}: {
+  candles: readonly Ohlc[];
+  axis: HeroAxis;
+  valueToY: (v: number) => number;
+  seriesId: string;
+}) {
+  if (candles.length === 0) return null;
+  const pastSvgWidth = axis.todayFrac * SVG_WIDTH;
+  const slotWidth = pastSvgWidth / Math.max(1, candles.length);
+  const bodyWidth = Math.max(4, Math.min(36, slotWidth * 0.62));
+
+  return (
+    <g
+      data-hero-candles="true"
+      data-hero-series={seriesId}
+      data-candle-count={String(candles.length)}
+    >
+      {candles.map((bar) => {
+        const rawCx = axis.dateToFrac(bar.date) * SVG_WIDTH;
+        const rectX = Math.max(
+          0.5,
+          Math.min(pastSvgWidth - bodyWidth - 0.5, rawCx - bodyWidth / 2),
+        );
+        const wickX = rectX + bodyWidth / 2;
+        const yHigh = valueToY(bar.high);
+        const yLow = valueToY(bar.low);
+        const yOpen = valueToY(bar.open);
+        const yClose = valueToY(bar.close);
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyBottom = Math.max(yOpen, yClose);
+        const bodyHeight = Math.max(1.2, bodyBottom - bodyTop);
+        const isUp = bar.close >= bar.open;
+        const strokeColor = isUp ? COLOR_NAVY_LINE : COLOR_GOLD_LINE;
+
+        return (
+          <g
+            key={`candle-${seriesId}-${bar.date}`}
+            data-hero-candle={isUp ? "up" : "down"}
+            data-date={bar.date}
+          >
+            {bodyTop - yHigh > 0.2 && (
+              <line
+                x1={wickX.toFixed(1)}
+                y1={yHigh.toFixed(1)}
+                x2={wickX.toFixed(1)}
+                y2={bodyTop.toFixed(1)}
+                stroke={strokeColor}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {yLow - (bodyTop + bodyHeight) > 0.2 && (
+              <line
+                x1={wickX.toFixed(1)}
+                y1={(bodyTop + bodyHeight).toFixed(1)}
+                x2={wickX.toFixed(1)}
+                y2={yLow.toFixed(1)}
+                stroke={strokeColor}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            <rect
+              x={rectX.toFixed(1)}
+              y={bodyTop.toFixed(1)}
+              width={bodyWidth.toFixed(1)}
+              height={bodyHeight.toFixed(1)}
+              fill={isUp ? COLOR_NAVY_LINE : "none"}
+              stroke={strokeColor}
+              strokeWidth={isUp ? 0.8 : 1.2}
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 function PlotZoneBackground({ axis }: { axis: HeroAxis }) {
   const todayPct = fracToPercent(axis.todayFrac);
   const futurePct = fracToPercent(1 - axis.todayFrac);
@@ -708,6 +827,7 @@ function PlotZoneBackground({ axis }: { axis: HeroAxis }) {
 function AxisHeader({ axis }: { axis: HeroAxis }) {
   const todayPct = fracToPercent(axis.todayFrac);
   const todayLabel = `今日 ${formatMonthDay(axis.today)}`;
+  const autoExpandNote = rangeAutoExpandNote(axis.selectedRange, axis.tf);
 
   const ticks = axisTicks(axis);
   const visibleTicks: { date: string; label: string; frac: number }[] = [];
@@ -725,8 +845,24 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 border-b border-theme-border/70 pb-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:items-end md:gap-x-2">
-      <div className="hidden text-[10px] font-semibold text-ink-muted md:block">
-        項目
+      <div
+        className={
+          autoExpandNote
+            ? "flex flex-wrap items-baseline gap-x-1.5 pb-0.5 md:block md:pb-0"
+            : "hidden text-[10px] font-semibold text-ink-muted md:block"
+        }
+      >
+        <span className="hidden text-[10px] font-semibold text-ink-muted md:inline">
+          項目
+        </span>
+        {autoExpandNote && (
+          <span
+            data-hero-range-note="true"
+            className="block text-[10px] font-medium leading-tight text-ink-muted"
+          >
+            {autoExpandNote}
+          </span>
+        )}
       </div>
       <div className="min-w-0">
         <div className="relative h-7 w-full min-w-0 overflow-hidden rounded-t">
@@ -842,6 +978,9 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
   const padY = isSpark ? SPARK_PLOT_PAD_Y : PLOT_PAD_Y;
   const pastPoints = row.points ?? [];
   const futurePoints = row.futurePoints ?? [];
+  const drawCandles = Boolean(
+    row.candles && shouldDrawCandles(row.candles.length),
+  );
 
   const clampedMonthlyBand =
     row.seasonBand?.kind === "monthly"
@@ -861,7 +1000,7 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
       pastSvgPoints = mCoords.linePoints;
       monthlyVisibleDots = mCoords.visibleDots;
       monthlyFallbackBefore = mCoords.fallbackLeftPoint;
-    } else if (pastPoints.length >= 2) {
+    } else if (!drawCandles && pastPoints.length >= 2) {
       pastSvgPoints = pointsToSvgAttr(
         pastPoints.map((p) => ({
           x: axis.dateToFrac(p.date) * SVG_WIDTH,
@@ -1039,8 +1178,16 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             </>
           )}
 
-          {/* 過去の実線 */}
-          {pastSvgPoints && (
+          {/* 過去の実線またはローソク足 */}
+          {drawCandles && valueToY && row.candles && (
+            <CandlestickGroup
+              candles={row.candles}
+              axis={axis}
+              valueToY={valueToY}
+              seriesId={row.id}
+            />
+          )}
+          {!drawCandles && pastSvgPoints && (
             <polyline
               data-hero-line="past"
               points={pastSvgPoints}
@@ -1122,6 +1269,15 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
           </>
         )}
 
+        {!isFailed && row.fanInsufficient && !fanPolygons && (
+          <span
+            data-hero-fan-insufficient="true"
+            className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center text-[10px] leading-none text-ink-muted"
+          >
+            {INSUFFICIENT_TEXT}
+          </span>
+        )}
+
         {isFailed && (
           <span className="absolute inset-0 flex items-center justify-center text-[10px] text-ink-muted">
             {FAILED_TEXT}
@@ -1144,8 +1300,11 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
 
   const rendered = series.map((s) => {
     const color = rateSeriesColor(s.id);
+    const drawCandles = Boolean(
+      s.candles && shouldDrawCandles(s.candles.length),
+    );
     const pastSvgPoints =
-      valueToY && s.points.length >= 2
+      !drawCandles && valueToY && s.points.length >= 2
         ? pointsToSvgAttr(
             s.points.map((p) => ({
               x: axis.dateToFrac(p.date) * SVG_WIDTH,
@@ -1163,7 +1322,7 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             RATES_FAN_HEIGHT_RATIO,
           )
         : null;
-    return { sub: s, color, pastSvgPoints, fanPolygons };
+    return { sub: s, color, drawCandles, pastSvgPoints, fanPolygons };
   });
 
   const allFailed =
@@ -1171,6 +1330,19 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
     series.every(
       (s) => s.today.valueText === FAILED_TEXT && s.points.length === 0,
     );
+
+  const insuffSubs = rendered.filter(
+    ({ sub, fanPolygons }) =>
+      sub.today.valueText !== FAILED_TEXT &&
+      sub.fanInsufficient &&
+      !fanPolygons,
+  );
+  const ratesInsuffLabel =
+    insuffSubs.length === 0
+      ? null
+      : insuffSubs.length === series.length
+        ? INSUFFICIENT_TEXT
+        : `${insuffSubs.map(({ sub }) => sub.shortLabel).join("・")}：${INSUFFICIENT_TEXT}`;
 
   return (
     <div className="min-w-0">
@@ -1228,9 +1400,17 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             ) : null,
           )}
 
-          {/* 過去の実線（米国＝紺、日本＝金） */}
-          {rendered.map(({ sub, color, pastSvgPoints }) =>
-            pastSvgPoints ? (
+          {/* 過去の実線またはローソク足（米国＝紺、日本＝金） */}
+          {rendered.map(({ sub, color, drawCandles, pastSvgPoints }) =>
+            drawCandles && valueToY && sub.candles ? (
+              <CandlestickGroup
+                key={`candles-${sub.id}`}
+                candles={sub.candles}
+                axis={axis}
+                valueToY={valueToY}
+                seriesId={sub.id}
+              />
+            ) : pastSvgPoints ? (
               <polyline
                 key={`line-${sub.id}`}
                 data-hero-line="past"
@@ -1244,6 +1424,15 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             ) : null,
           )}
         </svg>
+
+        {!allFailed && ratesInsuffLabel && (
+          <span
+            data-hero-fan-insufficient="true"
+            className="pointer-events-none absolute bottom-0.5 right-1.5 text-[10px] leading-none text-ink-muted"
+          >
+            {ratesInsuffLabel}
+          </span>
+        )}
 
         {allFailed && (
           <span className="absolute inset-0 flex items-center justify-center text-[10px] text-ink-muted">
@@ -1696,14 +1885,27 @@ function HeroLegend({
       Boolean(r.fan) ||
       Boolean(r.series && r.series.some((s) => Boolean(s.fan))),
   );
+  const hasCandles = rows.some(
+    (r) =>
+      Boolean(r.candles && shouldDrawCandles(r.candles.length)) ||
+      Boolean(
+        r.series &&
+        r.series.some((s) =>
+          Boolean(s.candles && shouldDrawCandles(s.candles.length)),
+        ),
+      ),
+  );
   const eventRow = rows.find((r) => Boolean(r.eventOverlay));
   const eventOverlay = eventRow?.eventOverlay ?? null;
   const hasClimatology = rows.some((r) => r.seasonBand?.kind === "climatology");
   const hasMonthlyBand = rows.some((r) => r.seasonBand?.kind === "monthly");
-  const showFutureZoomNote = axis.range === "1y" || axis.range === "5y";
+  const pastDensity = axis.pastDays / axis.todayFrac;
+  const futureDensity = axis.futureDays / (1 - axis.todayFrac);
+  const showFutureZoomNote = futureDensity < pastDensity * 0.8;
 
   if (
     !hasFan &&
+    !hasCandles &&
     !eventOverlay &&
     !hasClimatology &&
     !hasMonthlyBand &&
@@ -1717,6 +1919,25 @@ function HeroLegend({
       data-hero-legend="true"
       className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-theme-border/40 pt-1 text-[10px] leading-tight text-ink-muted"
     >
+      {hasCandles && (
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            data-hero-legend-swatch="candles"
+            className="inline-flex items-center gap-0.5"
+          >
+            <span
+              className="inline-block h-2.5 w-1.5 rounded-[1px]"
+              style={{ backgroundColor: COLOR_NAVY_LINE }}
+            />
+            <span
+              className="inline-block h-2.5 w-1.5 rounded-[1px]"
+              style={{ border: `1px solid ${COLOR_GOLD_LINE}` }}
+            />
+          </span>
+          <span>{CANDLE_CLOSE_CAPTION}</span>
+        </span>
+      )}
       {hasFan && (
         <span className="inline-flex items-center gap-1">
           <span
@@ -1810,6 +2031,7 @@ export function HeroTimeline({ axis, rows, weatherSky }: HeroTimelineProps) {
             <div
               key={row.id}
               data-hero-row={rowAttr}
+              data-hero-draw-as={row.drawAs}
               className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:gap-y-0 ${
                 hasDivider ? "mt-0.5 border-t border-theme-border/45 pt-1" : ""
               }`}

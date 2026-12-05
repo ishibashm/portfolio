@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { axisTicks, buildAxis, HERO_TODAY_FRAC } from "@/lib/bunseki/hero";
+import {
+  axisTicks,
+  buildAxis,
+  effectiveRangeForTf,
+  HERO_TODAY_FRAC,
+  rangeAutoExpandNote,
+} from "@/lib/bunseki/hero";
 
 describe("bunseki hero axis", () => {
   const today = "2026-12-05";
@@ -107,6 +113,67 @@ describe("bunseki hero axis", () => {
       "2025",
       "2026",
       "2027",
+    ]);
+  });
+
+  it("adapts range, future span, and ticks for w, m, and y timeframes while keeping today at 0.72", () => {
+    // Weekly: keeps 3m past, ~60d future, month-start ticks without week numbers
+    const aw = buildAxis({ todayJst: today, range: "3m", tf: "w" });
+    expect(aw.tf).toBe("w");
+    expect(aw.range).toBe("3m");
+    expect(aw.selectedRange).toBe("3m");
+    expect(aw.futureDays).toBe(60);
+    expect(aw.to).toBe("2027-02-03");
+    expect(aw.dateToFrac(today)).toBeCloseTo(HERO_TODAY_FRAC, 10);
+    expect(rangeAutoExpandNote("3m", "w")).toBeUndefined();
+    const ticksW = axisTicks(aw);
+    expect(ticksW.map((t) => t.date)).toEqual([
+      "2026-10-01",
+      "2026-11-01",
+      "2026-12-01",
+      "2027-01-01",
+      "2027-02-01",
+    ]);
+    for (const t of ticksW) {
+      expect(t.label).not.toMatch(/週|W\d/i);
+    }
+
+    // Monthly: auto-expands 3m -> 5y, future is 6 months, ticks are Jan & Jul
+    expect(effectiveRangeForTf("3m", "m")).toBe("5y");
+    expect(rangeAutoExpandNote("3m", "m")).toBe("月足は5年表示");
+    expect(rangeAutoExpandNote("5y", "m")).toBeUndefined();
+    const am = buildAxis({ todayJst: today, range: "3m", tf: "m" });
+    expect(am.range).toBe("5y");
+    expect(am.selectedRange).toBe("3m");
+    expect(am.to).toBe("2027-06-05");
+    expect(am.dateToFrac(today)).toBeCloseTo(HERO_TODAY_FRAC, 10);
+    const ticksM = axisTicks(am);
+    expect(ticksM[0]).toMatchObject({ date: "2022-01-01", label: "2022/1" });
+    expect(ticksM[1]).toMatchObject({ date: "2022-07-01", label: "7月" });
+    expect(ticksM[ticksM.length - 1]).toMatchObject({
+      date: "2027-01-01",
+      label: "2027/1",
+    });
+
+    // Yearly: auto-expands 3m -> 5y, future is 3 years, ticks are calendar years
+    expect(effectiveRangeForTf("3m", "y")).toBe("5y");
+    expect(rangeAutoExpandNote("3m", "y")).toBe("年足は5年表示");
+    expect(rangeAutoExpandNote("5y", "y")).toBeUndefined();
+    const ay = buildAxis({ todayJst: today, range: "3m", tf: "y" });
+    expect(ay.range).toBe("5y");
+    expect(ay.selectedRange).toBe("3m");
+    expect(ay.to).toBe("2029-12-05");
+    expect(ay.dateToFrac(today)).toBeCloseTo(HERO_TODAY_FRAC, 10);
+    const ticksY = axisTicks(ay);
+    expect(ticksY.map((t) => t.label)).toEqual([
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026",
+      "2027",
+      "2028",
+      "2029",
     ]);
   });
 });

@@ -399,4 +399,139 @@ describe("bunseki hero rows", () => {
       expect(content).not.toMatch(/\bfetch\s*\(/);
     }
   });
+
+  it("aggregates rows by tf (w, m, y) with OHLC candles, barFan, period-mean weather, monthly drawAs, and no eventOverlay outside d", () => {
+    // 18-year daily USDJPY for testing yearly barFan (>= 12 samples)
+    const longUsdjpy = makeWeekdayObs(
+      "2008-01-02",
+      "2026-12-04",
+      (i) => 100 + i * 0.01 + Math.sin(i * 0.15) * 4,
+    );
+
+    const baseInput = {
+      todayJst: today,
+      range: "3m" as const,
+      region: {
+        prefCode: 23,
+        prefName: "愛知県",
+        city: "名古屋",
+        watcherRegionKey: "tokai" as const,
+        watcherRegionLabel: "東海",
+      },
+      weatherDays,
+      usdjpy: longUsdjpy,
+      us10y,
+      jp10y,
+      cotJpy,
+      cabinetWatcher: { ok: true as const, data: watcher },
+      cpiItems: { ok: true as const, data: cpi },
+      mlitHousing: { ok: true as const, data: mlitBase },
+    };
+
+    const resD = buildHeroRows({ ...baseInput, tf: "d" });
+    const resW = buildHeroRows({ ...baseInput, tf: "w" });
+    const resM = buildHeroRows({ ...baseInput, tf: "m" });
+    const resY = buildHeroRows({ ...baseInput, tf: "y" });
+
+    // Daily: no candles, has eventOverlay, monthly rows use monthly-points
+    const usdjpyD = resD.rows.find((r) => r.id === "usdjpy")!;
+    expect(usdjpyD.candles).toBeUndefined();
+    expect(usdjpyD.eventOverlay).not.toBeNull();
+    for (const mId of ["watcher", "cpi", "housing"] as const) {
+      expect(resD.rows.find((r) => r.id === mId)!.drawAs).toBe(
+        "monthly-points",
+      );
+    }
+
+    // Weekly (3m): ~13-14 weekly candles on usdjpy and rates, 8-bar fan, no eventOverlay, monthly-points
+    expect(resW.axis.range).toBe("3m");
+    expect(resW.axis.futureDays).toBe(60);
+    const usdjpyW = resW.rows.find((r) => r.id === "usdjpy")!;
+    expect(usdjpyW.candles).toBeDefined();
+    expect(usdjpyW.candles!.length).toBeGreaterThanOrEqual(12);
+    expect(usdjpyW.candles!.length).toBeLessThanOrEqual(15);
+    expect(usdjpyW.eventOverlay).toBeUndefined();
+    expect(usdjpyW.fan).not.toBeNull();
+    expect(usdjpyW.fan!.points).toHaveLength(8);
+    expect(usdjpyW.today.position).toBeDefined();
+    expect(usdjpyW.today.regime).toBeDefined();
+
+    const ratesW = resW.rows.find((r) => r.id === "rates")!;
+    for (const sub of ratesW.series!) {
+      expect(sub.candles).toBeDefined();
+      expect(sub.candles!.length).toBeGreaterThanOrEqual(12);
+      expect(sub.fan).not.toBeNull();
+      expect(sub.fan!.points).toHaveLength(8);
+    }
+
+    // Weather in w: aggregated period-mean line, NO candles, climatology band aggregated
+    const weatherW = resW.rows.find((r) => r.id === "weather")!;
+    expect(weatherW.candles).toBeUndefined();
+    expect((weatherW.points ?? []).length).toBeLessThan(20);
+    expect(weatherW.seasonBand?.kind).toBe("climatology");
+    if (weatherW.seasonBand?.kind === "climatology") {
+      expect(weatherW.seasonBand.points.length).toBeLessThan(30);
+    }
+
+    // COT-JPY in w: weekly points as-is, no candles, 8-bar fan
+    const cotW = resW.rows.find((r) => r.id === "cot-jpy")!;
+    expect(cotW.candles).toBeUndefined();
+    expect(cotW.fan).not.toBeNull();
+    expect(cotW.fan!.points).toHaveLength(8);
+
+    // Monthly series in w: still monthly-points
+    for (const mId of ["watcher", "cpi", "housing"] as const) {
+      expect(resW.rows.find((r) => r.id === mId)!.drawAs).toBe(
+        "monthly-points",
+      );
+    }
+
+    // Monthly (3m -> auto-expanded 5y): ~60 monthly candles, 6-bar fan, monthly drawAs="monthly"
+    expect(resM.axis.range).toBe("5y");
+    expect(resM.axis.selectedRange).toBe("3m");
+    const usdjpyM = resM.rows.find((r) => r.id === "usdjpy")!;
+    expect(usdjpyM.candles!.length).toBeGreaterThanOrEqual(58);
+    expect(usdjpyM.candles!.length).toBeLessThanOrEqual(62);
+    expect(usdjpyM.fan).not.toBeNull();
+    expect(usdjpyM.fan!.points).toHaveLength(6);
+    expect(usdjpyM.eventOverlay).toBeUndefined();
+    for (const mId of ["watcher", "cpi", "housing"] as const) {
+      expect(resM.rows.find((r) => r.id === mId)!.drawAs).toBe("monthly");
+    }
+
+    // Yearly (3m -> auto-expanded 5y): ~6 yearly candles; 18y USDJPY has 3-bar fan, 5y US10Y is insufficient
+    expect(resY.axis.range).toBe("5y");
+    expect(resY.axis.selectedRange).toBe("3m");
+    const usdjpyY = resY.rows.find((r) => r.id === "usdjpy")!;
+    expect(usdjpyY.candles!.length).toBeGreaterThanOrEqual(5);
+    expect(usdjpyY.candles!.length).toBeLessThanOrEqual(7);
+    expect(usdjpyY.fan).not.toBeNull();
+    expect(usdjpyY.fan!.points).toHaveLength(3);
+
+    const ratesY = resY.rows.find((r) => r.id === "rates")!;
+    for (const sub of ratesY.series!) {
+      expect(sub.candles!.length).toBeGreaterThanOrEqual(5);
+      expect(sub.fan).toBeNull();
+      expect(sub.fanInsufficient).toBe(true);
+    }
+
+    // Monthly series in y: yearly drawAs="yearly" with 1 point per calendar year
+    for (const mId of ["watcher", "cpi", "housing"] as const) {
+      const mRow = resY.rows.find((r) => r.id === mId)!;
+      expect(mRow.drawAs).toBe("yearly");
+      const years = (mRow.points ?? []).map((p) => p.date.slice(0, 4));
+      expect(new Set(years).size).toBe(years.length);
+    }
+
+    // No forbidden words across w, m, y
+    for (const res of [resW, resM, resY]) {
+      for (const row of res.rows) {
+        for (const text of collectRowTexts(row)) {
+          for (const word of FORBIDDEN_WORDS) {
+            expect(text, `tf=${res.axis.tf} row=${row.id}`).not.toContain(word);
+          }
+        }
+      }
+    }
+  });
 });

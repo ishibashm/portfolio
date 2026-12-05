@@ -4,8 +4,11 @@ export const HERO_NOTE =
 export {
   axisTicks,
   buildAxis,
+  effectiveRangeForTf,
   HERO_FUTURE_DAYS,
   HERO_TODAY_FRAC,
+  HERO_WEEKLY_FUTURE_DAYS,
+  rangeAutoExpandNote,
   type AxisTick,
   type BuildAxisInput,
   type HeroAxis,
@@ -56,6 +59,7 @@ export {
 } from "./events";
 
 export {
+  aggregateClimatologyBand,
   climatologyBand,
   MIN_SEASONAL_YEARS,
   monthlySeasonBand,

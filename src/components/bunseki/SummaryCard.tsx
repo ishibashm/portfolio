@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeroTimeline } from "@/components/bunseki/HeroTimeline";
+import { TF_LABEL, TF_ORDER, type Tf } from "@/lib/bunseki/chart";
 import type {
   BuildDecisionLinesResult,
   DecisionLine,
@@ -16,6 +17,7 @@ import { PREFECTURES } from "@/lib/todayWeather/prefectures";
 
 interface SummaryCardProps {
   range: RangeKey;
+  tf?: Tf;
   selected: readonly TimelineSeriesId[];
   region: ResolvedRegion;
   hero: BuildHeroRowsResult;
@@ -30,9 +32,21 @@ function rangeHref(
   range: RangeKey,
   selected: readonly TimelineSeriesId[],
   queryPref?: number,
+  tf?: Tf,
 ): string {
   const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
-  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}`;
+  const tfPart = tf && tf !== "d" ? `&tf=${tf}` : "";
+  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}${tfPart}`;
+}
+
+function tfHref(
+  range: RangeKey,
+  selected: readonly TimelineSeriesId[],
+  tf: Tf,
+  queryPref?: number,
+): string {
+  const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
+  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}&tf=${tf}`;
 }
 
 function regionHeadingText(region: ResolvedRegion): string {
@@ -60,6 +74,7 @@ function sanitizeDecisionShort(line: DecisionLine): string {
 
 export function SummaryCard({
   range,
+  tf = "d",
   selected,
   region,
   hero,
@@ -83,24 +98,63 @@ export function SummaryCard({
         >
           いまの要点
         </h1>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {RANGE_KEYS.map((key) => {
-            const active = key === range;
-            return (
-              <Link
-                key={key}
-                href={rangeHref(key, selected, queryPref)}
-                aria-current={active ? "page" : undefined}
-                className={
-                  active
-                    ? "rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-white"
-                    : "rounded-full border border-theme-border bg-theme-subtle px-2.5 py-0.5 text-xs font-medium text-accent hover:border-accent"
-                }
-              >
-                {RANGES[key].label}
-              </Link>
-            );
-          })}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <div
+            role="group"
+            aria-label="表示期間"
+            className="flex flex-wrap items-center gap-1"
+          >
+            {RANGE_KEYS.map((key) => {
+              const active = key === range;
+              return (
+                <Link
+                  key={key}
+                  href={rangeHref(key, selected, queryPref, tf)}
+                  aria-current={active ? "page" : undefined}
+                  className={
+                    active
+                      ? "inline-flex min-h-[28px] items-center rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-white"
+                      : "inline-flex min-h-[28px] items-center rounded-full border border-theme-border bg-theme-subtle px-2.5 py-0.5 text-xs font-medium text-accent hover:border-accent"
+                  }
+                >
+                  {RANGES[key].label}
+                </Link>
+              );
+            })}
+          </div>
+          <nav
+            aria-label="足の切り替え"
+            data-hero-tf-switcher="true"
+            className="flex flex-wrap items-center gap-1"
+          >
+            {TF_ORDER.map((key, idx) => {
+              const active = key === tf;
+              return (
+                <span key={key} className="inline-flex items-center gap-1">
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-ink-muted/60"
+                    >
+                      ｜
+                    </span>
+                  )}
+                  <Link
+                    href={tfHref(range, selected, key, queryPref)}
+                    aria-current={active ? "true" : undefined}
+                    data-tf-option={key}
+                    className={
+                      active
+                        ? "inline-flex min-h-[28px] items-center rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-white"
+                        : "inline-flex min-h-[28px] items-center rounded-full border border-theme-border bg-theme-subtle px-2.5 py-0.5 text-xs font-medium text-accent hover:border-accent"
+                    }
+                  >
+                    {TF_LABEL[key]}
+                  </Link>
+                </span>
+              );
+            })}
+          </nav>
         </div>
       </div>
 
@@ -220,6 +274,7 @@ export function SummaryCard({
             </select>
             <input type="hidden" name="range" value={range} />
             <input type="hidden" name="s" value={selected.join(",")} />
+            {tf !== "d" && <input type="hidden" name="tf" value={tf} />}
             <button
               type="submit"
               className="rounded border border-accent bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent hover:bg-accent/20"

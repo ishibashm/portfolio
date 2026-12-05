@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BunsekiDashboardPage, { metadata } from "@/app/bunseki/page";
 import {
+  CANDLE_CLOSE_CAPTION,
   FAN_BAND_CAPTION,
   fracToPercent,
   FUTURE_ZOOM_NOTE,
@@ -881,5 +882,137 @@ describe("BunsekiDashboardPage", () => {
         "use client",
       );
     }
+  });
+
+  it("switches to ?tf=w with candlesticks, preserves range/pref/s/tf mutually, and shows close-candle legend once", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch());
+
+    const element = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ tf: "w", range: "3m", pref: "23" }),
+    });
+    const html = renderToStaticMarkup(element);
+    const summaryHtml = extractSummaryCardHtml(html);
+    const rowBlocks = extractHeroRowBlocks(summaryHtml);
+
+    // tf switcher renders all 4 options and preserves range=3m, s, pref=23
+    expect(summaryHtml).toContain('data-hero-tf-switcher="true"');
+    expect(summaryHtml).toContain("日足");
+    expect(summaryHtml).toContain("週足");
+    expect(summaryHtml).toContain("月足");
+    expect(summaryHtml).toContain("年足");
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=w"',
+    );
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=m"',
+    );
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=y"',
+    );
+    expect(summaryHtml).toMatch(/aria-current="true"[^>]*data-tf-option="w"/);
+
+    // Range links and region form preserve tf=w & pref=23
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=1y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=w"',
+    );
+    expect(summaryHtml).toContain(
+      'href="/bunseki?range=5y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=w"',
+    );
+    expect(summaryHtml).toContain('name="tf" value="w"');
+
+    // Candlesticks on daily series (usdjpy, rates), NOT on weather/cot/monthly; no event-avg
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-candles="true"');
+    const usdjpyCount = /data-candle-count="(\d+)"/.exec(
+      rowBlocks.get("usdjpy")!,
+    );
+    expect(usdjpyCount).not.toBeNull();
+    expect(Number(usdjpyCount![1])).toBeGreaterThanOrEqual(12);
+    expect(Number(usdjpyCount![1])).toBeLessThanOrEqual(15);
+    expect(rowBlocks.get("usdjpy")).not.toContain('data-hero-line="event-avg"');
+
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-candles="true" data-hero-series="us10y"',
+    );
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-candles="true" data-hero-series="jp10y"',
+    );
+    expect(rowBlocks.get("weather")).not.toContain('data-hero-candles="true"');
+    expect(rowBlocks.get("cot-jpy")).not.toContain('data-hero-candles="true"');
+    expect(rowBlocks.get("watcher")).toContain(
+      'data-hero-draw-as="monthly-points"',
+    );
+
+    // Legend includes close-candle note once; HERO_NOTE appears once; no green/red outside koyomi-events
+    expect(summaryHtml.split("終値から作成").length - 1).toBe(1);
+    expect(summaryHtml).toContain(CANDLE_CLOSE_CAPTION);
+    expect(summaryHtml.split(HERO_NOTE).length - 1).toBe(1);
+    for (const [id, block] of rowBlocks.entries()) {
+      if (id === "koyomi-events") continue;
+      expect(block, `tf=w row ${id}`).not.toContain("#15803d");
+      expect(block, `tf=w row ${id}`).not.toContain("#b91c1c");
+    }
+    const withoutNeg = summaryHtml.replaceAll("予測ではありません", "");
+    expect(withoutNeg).not.toMatch(
+      /予測|見込み|でしょう|目標|買い時|売り時|おすすめ/,
+    );
+  });
+
+  it("auto-expands ?tf=m and ?tf=y to 5y with range note, monthly/yearly aggregation, and falls back invalid ?tf to d", async () => {
+    vi.stubGlobal("fetch", makeFixtureFetch());
+
+    // ?tf=m&range=3m
+    const elM = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ tf: "m", range: "3m" }),
+    });
+    const htmlM = renderToStaticMarkup(elM);
+    const summaryM = extractSummaryCardHtml(htmlM);
+    const blocksM = extractHeroRowBlocks(summaryM);
+
+    expect(summaryM).toContain("月足は5年表示");
+    expect(summaryM).toMatch(
+      /aria-current="page"[^>]*href="\/bunseki\?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;tf=m"/,
+    );
+    expect(blocksM.get("usdjpy")).toContain('data-hero-candles="true"');
+    const mCount = /data-candle-count="(\d+)"/.exec(blocksM.get("usdjpy")!);
+    expect(Number(mCount![1])).toBeGreaterThanOrEqual(58);
+    expect(blocksM.get("watcher")).toContain('data-hero-draw-as="monthly"');
+    expect(blocksM.get("cpi")).toContain('data-hero-draw-as="monthly"');
+    expect(blocksM.get("housing")).toContain('data-hero-draw-as="monthly"');
+    expect(summaryM.split("終値から作成").length - 1).toBe(1);
+    expect(summaryM.split(HERO_NOTE).length - 1).toBe(1);
+
+    // ?tf=y&range=3m
+    const elY = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ tf: "y", range: "3m" }),
+    });
+    const htmlY = renderToStaticMarkup(elY);
+    const summaryY = extractSummaryCardHtml(htmlY);
+    const blocksY = extractHeroRowBlocks(summaryY);
+
+    expect(summaryY).toContain("年足は5年表示");
+    expect(blocksY.get("usdjpy")).toContain('data-hero-candles="true"');
+    const yCount = /data-candle-count="(\d+)"/.exec(blocksY.get("usdjpy")!);
+    expect(Number(yCount![1])).toBeGreaterThanOrEqual(5);
+    expect(Number(yCount![1])).toBeLessThanOrEqual(7);
+    expect(blocksY.get("usdjpy")).toContain('data-hero-band="fan-90"');
+    expect(blocksY.get("rates")).toContain("例が少ない");
+    expect(blocksY.get("watcher")).toContain('data-hero-draw-as="yearly"');
+    expect(blocksY.get("cpi")).toContain('data-hero-draw-as="yearly"');
+    expect(blocksY.get("housing")).toContain('data-hero-draw-as="yearly"');
+    expect(summaryY.split("終値から作成").length - 1).toBe(1);
+    expect(summaryY.split(HERO_NOTE).length - 1).toBe(1);
+
+    // Invalid ?tf=1h falls back to d
+    const elInvalid = await BunsekiDashboardPage({
+      searchParams: Promise.resolve({ tf: "1h" }),
+    });
+    const htmlInvalid = renderToStaticMarkup(elInvalid);
+    const summaryInvalid = extractSummaryCardHtml(htmlInvalid);
+    expect(summaryInvalid).toMatch(
+      /aria-current="true"[^>]*data-tf-option="d"/,
+    );
+    expect(summaryInvalid).not.toContain('data-hero-candles="true"');
+    expect(summaryInvalid).not.toContain("終値から作成");
+    expect(summaryInvalid).toContain('data-hero-line="event-avg"');
   });
 });

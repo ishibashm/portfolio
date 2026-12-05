@@ -14,6 +14,17 @@ import {
 } from "../astroCalendar";
 import { watcherForRegion, type CabinetWatcherData } from "../cabinetWatcher";
 import {
+  aggregateClose,
+  aggregateMean,
+  aggregateOhlc,
+  barFan,
+  monthlyOnlyAggregate,
+  type BarFan,
+  type MonthlyDrawAs,
+  type Ohlc,
+  type Tf,
+} from "../chart/timeframe";
+import {
   correlationMatrix,
   type CorrelationSeriesInput,
   type DatePoint,
@@ -46,6 +57,7 @@ import {
 } from "./events";
 import { buildFanBand, type FanBand } from "./fan";
 import {
+  aggregateClimatologyBand,
   climatologyBand,
   monthlySeasonBand,
   type ClimatologyPoint,
@@ -77,7 +89,9 @@ export interface HeroSubSeries {
   readonly shortLabel: string;
   readonly label: string;
   readonly points: readonly DatePoint[];
+  readonly candles?: readonly Ohlc[];
   readonly fan?: FanBand | null;
+  readonly fanInsufficient?: boolean;
   readonly today: HeroTodaySummary;
   readonly relation?: string;
 }
@@ -137,9 +151,12 @@ export interface HeroRow {
   readonly subLabel?: string;
   readonly kind: HeroRowKind;
   readonly points?: readonly DatePoint[];
+  readonly candles?: readonly Ohlc[];
+  readonly drawAs?: MonthlyDrawAs;
   readonly futurePoints?: readonly DatePoint[];
   readonly series?: readonly HeroSubSeries[];
   readonly fan?: FanBand | null;
+  readonly fanInsufficient?: boolean;
   readonly seasonBand?: HeroSeasonBand | null;
   readonly eventOverlay?: HeroEventOverlay | null;
   readonly marks?: readonly HeroMark[];
@@ -160,6 +177,7 @@ export interface HeroRegionInput {
 export interface BuildHeroRowsInput {
   readonly todayJst: string;
   readonly range: HeroRangeKey;
+  readonly tf?: Tf;
   readonly region?: HeroRegionInput;
   readonly weatherDays?: readonly WeatherDay[];
   readonly prefWeather?: NationalCityWeather | null;
@@ -180,6 +198,20 @@ export interface BuildHeroRowsResult {
 
 const FAILED_TEXT = "取得できませんでした";
 const MIN_RELATION_ABS_R = 0.3;
+
+const monthlyCalendarDaysCache = new Map<string, readonly CalendarDay[]>();
+
+function getMonthlyCalendarDays(
+  year: number,
+  month: number,
+): readonly CalendarDay[] {
+  const key = `${year}-${month}`;
+  const cached = monthlyCalendarDaysCache.get(key);
+  if (cached) return cached;
+  const days = buildMonthlyCalendar(year, month).days;
+  monthlyCalendarDaysCache.set(key, days);
+  return days;
+}
 
 function enumerateYearMonths(
   from: string,
@@ -215,6 +247,25 @@ function formatSigned(value: number, digits: number, suffix = ""): string {
   if (rounded > 0) return `+${absText}${suffix}`;
   if (rounded < 0) return `−${absText}${suffix}`;
   return `${absText}${suffix}`;
+}
+
+function barFanToFanBand(bf: BarFan, todayJst: string): FanBand {
+  return {
+    kind: bf.kind,
+    anchorDate: bf.anchorDate,
+    anchorValue: bf.anchorValue,
+    gapDays: Math.max(0, diffDays(bf.anchorDate, todayJst)),
+    n: bf.n,
+    points: bf.points.map((p) => ({
+      date: p.date,
+      horizonDays: Math.max(1, diffDays(todayJst, p.date)),
+      p05: p.p05,
+      p25: p.p25,
+      p50: p.p50,
+      p75: p.p75,
+      p95: p.p95,
+    })),
+  };
 }
 
 function cleanSortedObs(obs: readonly Obs[] | undefined): DatePoint[] {
@@ -371,14 +422,20 @@ function buildWeatherRow(params: {
   readonly relation?: string;
 }): HeroRow {
   const { axis, city, weatherDays, prefWeather, relation } = params;
+  const tf = axis.tf;
 
   const allTemps: DatePoint[] = weatherDays
     .filter((d) => d.tempMean !== null && Number.isFinite(d.tempMean))
     .map((d) => ({ date: d.date, value: d.tempMean as number }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const visiblePoints = clipToWindow(allTemps, axis.from, axis.today);
-  const climPoints = climatologyBand(weatherDays, axis.today, axis);
+  const aggregatedTemps = tf === "d" ? allTemps : aggregateMean(allTemps, tf);
+  const visiblePoints = clipToWindow(aggregatedTemps, axis.from, axis.today);
+  const dailyClimPoints = climatologyBand(weatherDays, axis.today, axis);
+  const climPoints =
+    tf === "d"
+      ? dailyClimPoints
+      : aggregateClimatologyBand(dailyClimPoints, tf);
   const hasClimatology = climPoints.some((c) => c.p50 !== null);
 
   const forecastPoints: DatePoint[] = [];
@@ -432,7 +489,7 @@ function buildWeatherRow(params: {
   let position: PositionResult | undefined;
 
   if (refTemp !== null) {
-    const climToday = climPoints.find((c) => c.date === refDate);
+    const climToday = dailyClimPoints.find((c) => c.date === refDate);
     if (climToday && climToday.p25 !== null && climToday.p75 !== null) {
       if (refTemp > climToday.p75) {
         word = "平年より高め";
@@ -442,9 +499,17 @@ function buildWeatherRow(params: {
         word = "平年並み";
       }
     }
+    const posSample =
+      tf === "d"
+        ? visiblePoints
+        : clipToWindow(
+            aggregatedTemps,
+            rangeWindow("5y", axis.today).from,
+            axis.today,
+          );
     const pos = positionWord(
       refTemp,
-      visiblePoints.map((p) => p.value),
+      posSample.map((p) => p.value),
     );
     if (pos) {
       position = pos;
@@ -475,8 +540,7 @@ function buildCalendarData(axis: HeroAxis): {
 } {
   const days: CalendarDay[] = [];
   for (const { year, month } of enumerateYearMonths(axis.from, axis.to)) {
-    const cal = buildMonthlyCalendar(year, month);
-    for (const day of cal.days) {
+    for (const day of getMonthlyCalendarDays(year, month)) {
       if (day.date >= axis.from && day.date <= axis.to) {
         days.push(day);
       }
@@ -655,28 +719,64 @@ function buildMarketSubSeries(params: {
     formatValue,
     relation,
   } = params;
+  const tf = axis.tf;
 
   const upToToday = allPoints.filter((p) => p.date <= axis.today);
-  const visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
   const win5y = rangeWindow("5y", axis.today);
-  const points5y = clipToWindow(upToToday, win5y.from, win5y.to);
 
-  const fan = buildFanBand({
-    points: upToToday,
-    kind,
-    horizonDays: axis.futureDays,
-    lookbackYears: 5,
-    todayJst: axis.today,
-  });
+  let visiblePoints: DatePoint[];
+  let candles: Ohlc[] | undefined;
+  let fan: FanBand | null;
+  let latest: DatePoint | null;
+  let pos: PositionResult | null;
+  let regime: RegimeResult | null;
 
-  const latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
-  const pos = latest
-    ? positionWord(
-        latest.value,
-        points5y.map((p) => p.value),
-      )
-    : null;
-  const regime = regimeWords(points5y, kind);
+  if (tf === "d") {
+    visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
+    const points5y = clipToWindow(upToToday, win5y.from, win5y.to);
+    fan = buildFanBand({
+      points: upToToday,
+      kind,
+      horizonDays: axis.futureDays,
+      lookbackYears: 5,
+      todayJst: axis.today,
+    });
+    latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
+    pos = latest
+      ? positionWord(
+          latest.value,
+          points5y.map((p) => p.value),
+        )
+      : null;
+    regime = regimeWords(points5y, kind);
+  } else {
+    const allBars = aggregateOhlc(upToToday, tf);
+    const allCloses: DatePoint[] = allBars.map((b) => ({
+      date: b.date,
+      value: b.close,
+    }));
+    const visibleBars = clipToWindow(allBars, axis.from, axis.today);
+    candles = visibleBars;
+    visiblePoints = visibleBars.map((b) => ({ date: b.date, value: b.close }));
+    const closes5y = clipToWindow(allCloses, win5y.from, win5y.to);
+    const bf = barFan({
+      closes: allCloses,
+      kind,
+      tf,
+      todayJst: axis.today,
+    });
+    fan = bf ? barFanToFanBand(bf, axis.today) : null;
+    latest = allCloses.length > 0 ? allCloses[allCloses.length - 1] : null;
+    pos = latest
+      ? positionWord(
+          latest.value,
+          closes5y.map((p) => p.value),
+        )
+      : null;
+    regime = regimeWords(allCloses, kind);
+  }
+
+  const fanInsufficient = latest !== null && fan === null;
 
   const wordParts: string[] = [];
   if (pos) wordParts.push(pos.word);
@@ -687,7 +787,9 @@ function buildMarketSubSeries(params: {
     shortLabel,
     label,
     points: visiblePoints,
+    ...(candles ? { candles } : {}),
     fan,
+    ...(fanInsufficient ? { fanInsufficient: true } : {}),
     today: {
       valueText: latest ? formatValue(latest.value) : FAILED_TEXT,
       ...(wordParts.length > 0 ? { word: wordParts.join("・") } : {}),
@@ -761,6 +863,7 @@ function buildMarketRow(params: {
   readonly id: "usdjpy" | "cot-jpy";
   readonly label: string;
   readonly kind: "pct" | "diff";
+  readonly frequency: "daily" | "weekly";
   readonly allPoints: readonly DatePoint[];
   readonly axis: HeroAxis;
   readonly formatValue: (v: number) => string;
@@ -771,47 +874,106 @@ function buildMarketRow(params: {
     id,
     label,
     kind,
+    frequency,
     allPoints,
     axis,
     formatValue,
     relation,
     includeEventOverlay = false,
   } = params;
+  const tf = axis.tf;
 
   const upToToday = allPoints.filter((p) => p.date <= axis.today);
-  const visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
   const win5y = rangeWindow("5y", axis.today);
-  const points5y = clipToWindow(upToToday, win5y.from, win5y.to);
 
-  const fan = buildFanBand({
-    points: upToToday,
-    kind,
-    horizonDays: axis.futureDays,
-    lookbackYears: 5,
-    todayJst: axis.today,
-  });
+  let visiblePoints: DatePoint[];
+  let candles: Ohlc[] | undefined;
+  let fan: FanBand | null;
+  let latest: DatePoint | null;
+  let pos: PositionResult | null;
+  let regime: RegimeResult | null;
+  const points5yDaily = clipToWindow(upToToday, win5y.from, win5y.to);
 
-  const latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
-  const pos = latest
-    ? positionWord(
-        latest.value,
-        points5y.map((p) => p.value),
-      )
-    : null;
-  const regime = regimeWords(points5y, kind);
+  if (tf === "d") {
+    visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
+    fan = buildFanBand({
+      points: upToToday,
+      kind,
+      horizonDays: axis.futureDays,
+      lookbackYears: 5,
+      todayJst: axis.today,
+    });
+    latest = upToToday.length > 0 ? upToToday[upToToday.length - 1] : null;
+    pos = latest
+      ? positionWord(
+          latest.value,
+          points5yDaily.map((p) => p.value),
+        )
+      : null;
+    regime = regimeWords(points5yDaily, kind);
+  } else if (frequency === "daily") {
+    const allBars = aggregateOhlc(upToToday, tf);
+    const allCloses: DatePoint[] = allBars.map((b) => ({
+      date: b.date,
+      value: b.close,
+    }));
+    const visibleBars = clipToWindow(allBars, axis.from, axis.today);
+    candles = visibleBars;
+    visiblePoints = visibleBars.map((b) => ({ date: b.date, value: b.close }));
+    const closes5y = clipToWindow(allCloses, win5y.from, win5y.to);
+    const bf = barFan({
+      closes: allCloses,
+      kind,
+      tf,
+      todayJst: axis.today,
+    });
+    fan = bf ? barFanToFanBand(bf, axis.today) : null;
+    latest = allCloses.length > 0 ? allCloses[allCloses.length - 1] : null;
+    pos = latest
+      ? positionWord(
+          latest.value,
+          closes5y.map((p) => p.value),
+        )
+      : null;
+    regime = regimeWords(allCloses, kind);
+  } else {
+    // 週次系列（CFTC円）：w はそのまま、m/y は終値集計
+    const allCloses: DatePoint[] =
+      tf === "w" ? upToToday : aggregateClose(upToToday, tf);
+    visiblePoints = clipToWindow(allCloses, axis.from, axis.today);
+    const closes5y = clipToWindow(allCloses, win5y.from, win5y.to);
+    const bf = barFan({
+      closes: allCloses,
+      kind,
+      tf,
+      todayJst: axis.today,
+    });
+    fan = bf ? barFanToFanBand(bf, axis.today) : null;
+    latest = allCloses.length > 0 ? allCloses[allCloses.length - 1] : null;
+    pos = latest
+      ? positionWord(
+          latest.value,
+          closes5y.map((p) => p.value),
+        )
+      : null;
+    regime = regimeWords(allCloses, kind);
+  }
+
+  const fanInsufficient = latest !== null && fan === null;
 
   const wordParts: string[] = [];
   if (pos) wordParts.push(pos.word);
   if (regime) wordParts.push(regime.text);
 
+  // イベント前後の平均線は日足のときだけ描く
   let eventOverlay: HeroEventOverlay | null = null;
-  if (includeEventOverlay && latest) {
+  if (includeEventOverlay && tf === "d" && latest) {
     const futureEvents = findFutureEvents(axis.today, axis.futureDays);
     const nextEvent = futureEvents[0];
     if (nextEvent) {
       const pastDates = pastEventDates(nextEvent.type, win5y.from, axis.today);
       const avg = eventWindowAverage({
-        points: points5y,
+        points: points5yDaily,
         eventDates: pastDates,
         halfWindow: 10,
       });
@@ -852,8 +1014,10 @@ function buildMarketRow(params: {
     label,
     kind: "line",
     points: visiblePoints,
+    ...(candles ? { candles } : {}),
     fan,
-    ...(includeEventOverlay ? { eventOverlay } : {}),
+    ...(fanInsufficient ? { fanInsufficient: true } : {}),
+    ...(includeEventOverlay && tf === "d" ? { eventOverlay } : {}),
     today: {
       valueText: latest ? formatValue(latest.value) : FAILED_TEXT,
       ...(wordParts.length > 0 ? { word: wordParts.join("・") } : {}),
@@ -912,10 +1076,17 @@ function buildMonthlyRows(params: {
   const watcherAll = watcherPair
     ? cleanSortedObs(watcherPair.current.points)
     : [];
-  const watcherVisible = clipToWindow(watcherAll, monthlyFrom, axis.today);
-  const watcher5y = clipToWindow(watcherAll, win5y.from, win5y.to);
+  const watcherAgg = monthlyOnlyAggregate(watcherAll, axis.tf);
+  const watcherVisible = clipToWindow(
+    watcherAgg.points,
+    monthlyFrom,
+    axis.today,
+  );
+  const watcher5y = clipToWindow(watcherAgg.points, win5y.from, win5y.to);
   const watcherLatest =
-    watcherAll.length > 0 ? watcherAll[watcherAll.length - 1] : null;
+    watcherAgg.points.length > 0
+      ? watcherAgg.points[watcherAgg.points.length - 1]
+      : null;
   const watcherPos = watcherLatest
     ? positionWord(
         watcherLatest.value,
@@ -932,6 +1103,7 @@ function buildMonthlyRows(params: {
     label: "景況感",
     subLabel: region.watcherRegionLabel,
     kind: "monthly",
+    drawAs: watcherAgg.drawAs,
     points: watcherVisible,
     futurePoints: monthlyConnectorToToday(watcherLatest, axis.today),
     seasonBand: watcherBand ? { kind: "monthly", band: watcherBand } : null,
@@ -946,8 +1118,10 @@ function buildMonthlyRows(params: {
 
   // 2. 物価（CPI 自動車）
   const cpiAll = cleanSortedObs(pickCpiCarPoints(cpiItems));
-  const cpiVisible = clipToWindow(cpiAll, monthlyFrom, axis.today);
-  const cpiLatest = cpiAll.length > 0 ? cpiAll[cpiAll.length - 1] : null;
+  const cpiAgg = monthlyOnlyAggregate(cpiAll, axis.tf);
+  const cpiVisible = clipToWindow(cpiAgg.points, monthlyFrom, axis.today);
+  const cpiLatest =
+    cpiAgg.points.length > 0 ? cpiAgg.points[cpiAgg.points.length - 1] : null;
   const cpiBand =
     cpiAll.length > 0 ? monthlySeasonBand(cpiAll, axis, "pct") : null;
   let cpiWord = decisionLineById.get("purchase")?.short;
@@ -969,6 +1143,7 @@ function buildMonthlyRows(params: {
     label: "物価",
     subLabel: "自動車CPI",
     kind: "monthly",
+    drawAs: cpiAgg.drawAs,
     points: cpiVisible,
     futurePoints: monthlyConnectorToToday(cpiLatest, axis.today),
     seasonBand: cpiBand ? { kind: "monthly", band: cpiBand } : null,
@@ -988,9 +1163,16 @@ function buildMonthlyRows(params: {
     HOUSING_SCOPE_OF_PREF[region.prefCode]?.label ??
     "全国";
   const housingAll = housingRes ? cleanSortedObs(housingRes.condo.points) : [];
-  const housingVisible = clipToWindow(housingAll, monthlyFrom, axis.today);
+  const housingAgg = monthlyOnlyAggregate(housingAll, axis.tf);
+  const housingVisible = clipToWindow(
+    housingAgg.points,
+    monthlyFrom,
+    axis.today,
+  );
   const housingLatest =
-    housingAll.length > 0 ? housingAll[housingAll.length - 1] : null;
+    housingAgg.points.length > 0
+      ? housingAgg.points[housingAgg.points.length - 1]
+      : null;
   const housingBand =
     housingAll.length > 0 ? monthlySeasonBand(housingAll, axis, "pct") : null;
   let housingWord = decisionLineById.get("estate")?.short;
@@ -1011,6 +1193,7 @@ function buildMonthlyRows(params: {
     label: "マンション",
     subLabel: shortHousingScopeLabel(housingLabel),
     kind: "monthly",
+    drawAs: housingAgg.drawAs,
     points: housingVisible,
     futurePoints: monthlyConnectorToToday(housingLatest, axis.today),
     seasonBand: housingBand ? { kind: "monthly", band: housingBand } : null,
@@ -1208,7 +1391,8 @@ function buildKoyomiEventsRow(axis: HeroAxis): HeroRow {
  * 副作用なし・推測なし。
  */
 export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
-  const axis = buildAxis({ todayJst: input.todayJst, range: input.range });
+  const tf = input.tf ?? "d";
+  const axis = buildAxis({ todayJst: input.todayJst, range: input.range, tf });
   const defaultWatcher = watcherRegionOfPref(DEFAULT_PREF_CODE);
   const region: HeroRegionInput = input.region ?? {
     prefCode: DEFAULT_PREF_CODE,
@@ -1251,6 +1435,7 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
     id: "usdjpy",
     label: "ドル円",
     kind: "pct",
+    frequency: "daily",
     allPoints: usdjpyPoints,
     axis,
     formatValue: (v) => `${v.toFixed(2)}円`,
@@ -1272,6 +1457,7 @@ export function buildHeroRows(input: BuildHeroRowsInput): BuildHeroRowsResult {
     id: "cot-jpy",
     label: "CFTC投機筋の円",
     kind: "diff",
+    frequency: "weekly",
     allPoints: cotJpyPoints,
     axis,
     formatValue: (v) => formatSigned(v, 1, "%"),

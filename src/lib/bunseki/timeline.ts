@@ -1,5 +1,6 @@
 import { addDays } from "./anomalyRules";
 import { SOURCE_INFO as WATCHER_SOURCE_INFO } from "./cabinetWatcher";
+import type { Tf } from "./chart/timeframe";
 import { SOURCE_INFO as CPI_SOURCE_INFO } from "./cpiItems";
 import { SERIES } from "./marketSources";
 import { SOURCE_INFO as MLIT_HOUSING_SOURCE_INFO } from "./mlitHousing";
@@ -255,7 +256,7 @@ function normalizeSelected(ids: Iterable<string>): TimelineSeriesId[] {
 
 export function parseTimelineQuery(
   sp: Record<string, string | string[] | undefined>,
-): { range: RangeKey; selected: TimelineSeriesId[] } {
+): { range: RangeKey; selected: TimelineSeriesId[]; tf: Tf } {
   const rawRange = firstParam(sp.range);
   const range: RangeKey =
     rawRange && Object.prototype.hasOwnProperty.call(RANGES, rawRange)
@@ -267,7 +268,13 @@ export function parseTimelineQuery(
     ? normalizeSelected(rawS.split(","))
     : [...DEFAULT_SELECTED];
 
-  return { range, selected };
+  const rawTf = firstParam(sp.tf)?.trim();
+  const tf: Tf =
+    rawTf === "d" || rawTf === "w" || rawTf === "m" || rawTf === "y"
+      ? rawTf
+      : "d";
+
+  return { range, selected, tf };
 }
 
 export interface RegionTimelineLabels {
@@ -328,10 +335,12 @@ export function buildQueryHref(
   range: RangeKey,
   selected: readonly TimelineSeriesId[],
   pref?: number,
+  tf?: Tf,
 ): string {
   const ordered = normalizeSelected(selected);
   const prefPart = pref !== undefined ? `&pref=${pref}` : "";
-  return `/bunseki?range=${range}&s=${ordered.join(",")}${prefPart}#timeline`;
+  const tfPart = tf && tf !== "d" ? `&tf=${tf}` : "";
+  return `/bunseki?range=${range}&s=${ordered.join(",")}${prefPart}${tfPart}#timeline`;
 }
 
 export function toggleSeriesHref(
@@ -339,6 +348,7 @@ export function toggleSeriesHref(
     range: RangeKey;
     selected: readonly TimelineSeriesId[];
     pref?: number;
+    tf?: Tf;
   },
   id: TimelineSeriesId,
 ): string {
@@ -346,15 +356,16 @@ export function toggleSeriesHref(
   const exists = current.includes(id);
   if (exists) {
     if (current.length <= 1) {
-      return buildQueryHref(state.range, current, state.pref);
+      return buildQueryHref(state.range, current, state.pref, state.tf);
     }
     return buildQueryHref(
       state.range,
       current.filter((item) => item !== id),
       state.pref,
+      state.tf,
     );
   }
-  return buildQueryHref(state.range, [...current, id], state.pref);
+  return buildQueryHref(state.range, [...current, id], state.pref, state.tf);
 }
 
 export function rangeWindow(

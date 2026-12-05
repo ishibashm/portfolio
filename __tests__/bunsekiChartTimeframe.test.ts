@@ -4,6 +4,7 @@ import { addDays } from "@/lib/bunseki/anomalyRules";
 import {
   addBars,
   aggregateClose,
+  aggregateMean,
   aggregateOhlc,
   allowedTfForFrequency,
   barFan,
@@ -157,6 +158,12 @@ describe("bunseki chart timeframe", () => {
       { date: "2025-02-28", value: 108 },
       { date: "2026-03-15", value: 115 },
     ]);
+
+    const meanM = aggregateMean(pts, "m");
+    expect(meanM).toHaveLength(4);
+    expect(meanM[0].date).toBe("2025-01-20");
+    expect(meanM[0].value).toBeCloseTo((100 + 98 + 105) / 3, 10);
+    expect(meanM[1]).toEqual({ date: "2025-02-28", value: 109 });
   });
 
   it("handles monthlyOnlyAggregate across d, w, m, y and frequency rules", () => {

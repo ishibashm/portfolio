@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   buildFanPolygons,
+  CANDLE_CLOSE_CAPTION,
   FAN_BAND_CAPTION,
   fracToPercent,
   FUTURE_ZOOM_NOTE,
@@ -16,12 +17,14 @@ import {
   MONTHLY_BAND_CAPTION,
   SCHEDULE_FLAG_GAP_PX,
   SCHEDULE_REF_WIDTH_PX,
+  shouldDrawCandles,
   SPARK_SVG_HEIGHT,
   thinPointMarks,
   WEATHER_BAND_CAPTION,
 } from "@/components/bunseki/HeroTimeline";
 import { addDays, isWeekday } from "@/lib/bunseki/anomalyRules";
 import { parseCabinetWatcherXlsx } from "@/lib/bunseki/cabinetWatcher";
+import type { Tf } from "@/lib/bunseki/chart";
 import { buildCpiItemsData, parseCpiCsv } from "@/lib/bunseki/cpiItems";
 import {
   buildAxis,
@@ -114,7 +117,7 @@ function extractRowBlocks(html: string): Map<string, string> {
   return map;
 }
 
-function buildSampleHero(range: "3m" | "1y" | "5y") {
+function buildSampleHero(range: "3m" | "1y" | "5y", tf: Tf = "d") {
   const today = "2026-12-05";
   const from5y = "2021-11-01";
   const fetchedAt = "2026-12-05T03:00:00.000Z";
@@ -163,6 +166,7 @@ function buildSampleHero(range: "3m" | "1y" | "5y") {
   return buildHeroRows({
     todayJst: today,
     range,
+    tf,
     region: {
       prefCode: 23,
       prefName: "愛知県",
@@ -665,5 +669,105 @@ describe("HeroTimeline component", () => {
       "utf8",
     );
     expect(src).not.toContain("use client");
+  });
+
+  it("renders candlesticks for w/m/y on daily series, falls back to line when bars are too dense, and shows close-candle legend once", () => {
+    expect(shouldDrawCandles(14)).toBe(true);
+    expect(shouldDrawCandles(60)).toBe(true);
+    expect(shouldDrawCandles(260)).toBe(false);
+
+    // Weekly + 3m: candles on usdjpy & rates, no candles on weather/cot/monthly, caption once, no event-avg
+    const heroW = buildSampleHero("3m", "w");
+    const htmlW = renderToStaticMarkup(
+      <HeroTimeline axis={heroW.axis} rows={heroW.rows} weatherSky="晴れ" />,
+    );
+    const blocksW = extractRowBlocks(htmlW);
+
+    expect(blocksW.get("usdjpy")).toContain('data-hero-candles="true"');
+    expect(blocksW.get("usdjpy")).toContain('data-hero-candle="up"');
+    expect(blocksW.get("usdjpy")).toContain('data-hero-candle="down"');
+    expect(blocksW.get("usdjpy")).toContain('fill="none"');
+    expect(blocksW.get("usdjpy")).toContain(
+      'vector-effect="non-scaling-stroke"',
+    );
+    expect(blocksW.get("usdjpy")).not.toContain('data-hero-line="event-avg"');
+    const usdjpyWCount = /data-candle-count="(\d+)"/.exec(
+      blocksW.get("usdjpy")!,
+    );
+    expect(usdjpyWCount).not.toBeNull();
+    expect(Number(usdjpyWCount![1])).toBeGreaterThanOrEqual(12);
+    expect(Number(usdjpyWCount![1])).toBeLessThanOrEqual(15);
+
+    expect(blocksW.get("rates")).toContain(
+      'data-hero-candles="true" data-hero-series="us10y"',
+    );
+    expect(blocksW.get("rates")).toContain(
+      'data-hero-candles="true" data-hero-series="jp10y"',
+    );
+    expect(blocksW.get("weather")).not.toContain('data-hero-candles="true"');
+    expect(blocksW.get("cot-jpy")).not.toContain('data-hero-candles="true"');
+    expect(blocksW.get("watcher")).toContain(
+      'data-hero-draw-as="monthly-points"',
+    );
+    expect(htmlW.split("終値から作成").length - 1).toBe(1);
+    expect(htmlW).toContain(CANDLE_CLOSE_CAPTION);
+
+    // No green/red outside koyomi-events
+    for (const [id, block] of blocksW.entries()) {
+      if (id === "koyomi-events") continue;
+      expect(block, `w row ${id}`).not.toContain("#15803d");
+      expect(block, `w row ${id}`).not.toContain("#b91c1c");
+    }
+
+    // Weekly + 5y (~260 bars -> < 2px/bar): falls back to close polyline without candle legend
+    const heroW5y = buildSampleHero("5y", "w");
+    const htmlW5y = renderToStaticMarkup(
+      <HeroTimeline
+        axis={heroW5y.axis}
+        rows={heroW5y.rows}
+        weatherSky="晴れ"
+      />,
+    );
+    expect(htmlW5y).not.toContain('data-hero-candles="true"');
+    expect(htmlW5y).not.toContain("終値から作成");
+    expect(extractRowBlocks(htmlW5y).get("usdjpy")).toContain(
+      'data-hero-line="past"',
+    );
+
+    // Monthly + 3m (auto-expanded to 5y): range note, ~60 candles, monthly drawAs="monthly"
+    const heroM = buildSampleHero("3m", "m");
+    const htmlM = renderToStaticMarkup(
+      <HeroTimeline axis={heroM.axis} rows={heroM.rows} weatherSky="晴れ" />,
+    );
+    const blocksM = extractRowBlocks(htmlM);
+    expect(htmlM).toContain('data-hero-range-note="true"');
+    expect(htmlM).toContain("月足は5年表示");
+    expect(blocksM.get("usdjpy")).toContain('data-hero-candles="true"');
+    const usdjpyMCount = /data-candle-count="(\d+)"/.exec(
+      blocksM.get("usdjpy")!,
+    );
+    expect(Number(usdjpyMCount![1])).toBeGreaterThanOrEqual(58);
+    expect(blocksM.get("watcher")).toContain('data-hero-draw-as="monthly"');
+    expect(htmlM.split("終値から作成").length - 1).toBe(1);
+
+    // Yearly + 3m (auto-expanded to 5y): range note, ~6 candles, yearly drawAs="yearly", insufficient fan label
+    const heroY = buildSampleHero("3m", "y");
+    const htmlY = renderToStaticMarkup(
+      <HeroTimeline axis={heroY.axis} rows={heroY.rows} weatherSky="晴れ" />,
+    );
+    const blocksY = extractRowBlocks(htmlY);
+    expect(htmlY).toContain("年足は5年表示");
+    expect(blocksY.get("usdjpy")).toContain('data-hero-candles="true"');
+    const usdjpyYCount = /data-candle-count="(\d+)"/.exec(
+      blocksY.get("usdjpy")!,
+    );
+    expect(Number(usdjpyYCount![1])).toBeGreaterThanOrEqual(5);
+    expect(Number(usdjpyYCount![1])).toBeLessThanOrEqual(7);
+    expect(blocksY.get("usdjpy")).toContain(
+      'data-hero-fan-insufficient="true"',
+    );
+    expect(blocksY.get("usdjpy")).toContain("例が少ない");
+    expect(blocksY.get("watcher")).toContain('data-hero-draw-as="yearly"');
+    expect(htmlY.split("終値から作成").length - 1).toBe(1);
   });
 });

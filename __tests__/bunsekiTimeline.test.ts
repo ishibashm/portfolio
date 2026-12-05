@@ -15,36 +15,56 @@ import {
 } from "@/lib/bunseki/timeline";
 
 describe("timeline", () => {
-  it("parses query parameters with fallbacks, deduplication, and canonical order", () => {
+  it("parses query parameters with fallbacks, deduplication, canonical order, and tf", () => {
     expect(parseTimelineQuery({})).toEqual({
       range: DEFAULT_RANGE,
       selected: [...DEFAULT_SELECTED],
+      tf: "d",
     });
 
     expect(
       parseTimelineQuery({
         range: "invalid",
         s: "temp,usdjpy,temp,unknown,us10y",
+        tf: "1h",
       }),
     ).toEqual({
       range: "3m",
       selected: ["usdjpy", "us10y", "temp"],
+      tf: "d",
     });
 
-    expect(parseTimelineQuery({ range: "5y", s: "unknown" })).toEqual({
+    expect(parseTimelineQuery({ range: "5y", s: "unknown", tf: "m" })).toEqual({
       range: "5y",
       selected: [...DEFAULT_SELECTED],
+      tf: "m",
     });
+
+    expect(parseTimelineQuery({ tf: ["w", "y"] }).tf).toBe("w");
+    expect(parseTimelineQuery({ tf: "y" }).tf).toBe("y");
   });
 
-  it("builds hrefs and prevents removing the last selected series", () => {
+  it("builds hrefs preserving pref and tf, and prevents removing the last selected series", () => {
     expect(buildQueryHref("3m", ["temp", "usdjpy"])).toBe(
       "/bunseki?range=3m&s=usdjpy,temp#timeline",
+    );
+    expect(buildQueryHref("3m", ["temp", "usdjpy"], 23, "d")).toBe(
+      "/bunseki?range=3m&s=usdjpy,temp&pref=23#timeline",
+    );
+    expect(buildQueryHref("1y", ["temp", "usdjpy"], 23, "w")).toBe(
+      "/bunseki?range=1y&s=usdjpy,temp&pref=23&tf=w#timeline",
     );
 
     expect(
       toggleSeriesHref({ range: "1y", selected: ["usdjpy", "us10y"] }, "us10y"),
     ).toBe("/bunseki?range=1y&s=usdjpy#timeline");
+
+    expect(
+      toggleSeriesHref(
+        { range: "1y", selected: ["usdjpy", "us10y"], pref: 23, tf: "m" },
+        "us10y",
+      ),
+    ).toBe("/bunseki?range=1y&s=usdjpy&pref=23&tf=m#timeline");
 
     // Cannot remove the last remaining series
     expect(

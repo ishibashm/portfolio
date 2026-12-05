@@ -1,4 +1,5 @@
 import { addDays } from "../anomalyRules";
+import { tfBucketKey, type Tf } from "../chart/timeframe";
 import type { DatePoint } from "../correlation";
 import { previousCalendarMonth } from "../decisionSources";
 import { RANGES } from "../timeline";
@@ -128,6 +129,77 @@ export function climatologyBand(
       });
     }
   }
+
+  return out;
+}
+
+/**
+ * 日次の平年帯（ClimatologyPoint[]）を指定足（週・月・年）の期間平均へ集計する。
+ * 日足（"d"）は入力をそのまま返す。
+ */
+export function aggregateClimatologyBand(
+  points: readonly ClimatologyPoint[],
+  tf: Tf,
+): ClimatologyPoint[] {
+  if (tf === "d" || points.length === 0) {
+    return [...points];
+  }
+
+  const out: ClimatologyPoint[] = [];
+  let curKey = "";
+  let curDate = "";
+  let sum25 = 0;
+  let sum50 = 0;
+  let sum75 = 0;
+  let validCount = 0;
+  let maxYears = 0;
+  let hasBucket = false;
+
+  const flush = () => {
+    if (!hasBucket) return;
+    if (validCount > 0) {
+      out.push({
+        date: curDate,
+        p25: sum25 / validCount,
+        p50: sum50 / validCount,
+        p75: sum75 / validCount,
+        years: maxYears,
+      });
+    } else {
+      out.push({
+        date: curDate,
+        p25: null,
+        p50: null,
+        p75: null,
+        years: maxYears,
+      });
+    }
+  };
+
+  for (const pt of points) {
+    const key = tfBucketKey(pt.date, tf);
+    if (!hasBucket) {
+      hasBucket = true;
+      curKey = key;
+    } else if (key !== curKey) {
+      flush();
+      curKey = key;
+      sum25 = 0;
+      sum50 = 0;
+      sum75 = 0;
+      validCount = 0;
+      maxYears = 0;
+    }
+    curDate = pt.date;
+    if (pt.years > maxYears) maxYears = pt.years;
+    if (pt.p25 !== null && pt.p50 !== null && pt.p75 !== null) {
+      sum25 += pt.p25;
+      sum50 += pt.p50;
+      sum75 += pt.p75;
+      validCount += 1;
+    }
+  }
+  flush();
 
   return out;
 }
