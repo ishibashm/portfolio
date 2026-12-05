@@ -161,9 +161,25 @@ jobs:
           REPO=$(comm -23 <(printf '%s\n' "$REPO" | sed '/^$/d' | sort -u) <(printf '%s\n' "$SKIP" | sed '/^$/d' | sort -u))
 
           # 本番側（RSS は lib/blogStore 経由 = DB を先に見る）。
-          LIVE=$(curl -sf --compressed "$BASE/blog/feed.xml" \
-            | grep -o '<link>[^<]*</link>' | sed 's/<[^>]*>//g' \
-            | { grep -o '/blog/[a-z0-9-]*$' || true; } | sed 's|/blog/||' | sort -u)
+          live_slugs() {
+            curl -sf --compressed "$BASE/blog/feed.xml" \
+              | grep -o '<link>[^<]*</link>' | sed 's/<[^>]*>//g' \
+              | { grep -o '/blog/[a-z0-9-]*$' || true; } | sed 's|/blog/||' | sort -u
+          }
+          LIVE=$(live_slugs)
+
+          # **期限切れの控えは、最初の 1 回だけ古いまま返る。**feed.xml は
+          # revalidate = 3600 の ISR で、期限が過ぎたあとの最初の要求には
+          # 古い控えを返し、その裏で作り直す（stale-while-revalidate）。
+          # 間に誰も読まなければ、控えは何時間でも古いままになる。
+          # 2026-12-05 に実際に赤くなった: 取り込みの apply から 6 時間後の
+          # 監査が、10 本を「取り込み漏れ」とした（手で回し直すと 69 / 69）。
+          # 足りないときだけ、作り直しを待ってもう 1 度読む。
+          if [ -n "$(comm -23 <(echo "$REPO") <(echo "$LIVE") | tr -d '[:space:]')" ]; then
+            echo "RSS に足りない記事がある。控えの作り直しを待って読み直す" | tee -a "$GITHUB_STEP_SUMMARY"
+            sleep 45
+            LIVE=$(live_slugs)
+          fi
 
           NR=$(echo "$REPO" | grep -c . || true)
           NL=$(echo "$LIVE" | grep -c . || true)
