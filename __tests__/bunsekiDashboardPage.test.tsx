@@ -886,7 +886,9 @@ describe("BunsekiDashboardPage", () => {
     expect(html).toContain("相関の表（変化どうし）");
     expect(html).toContain("全13系列");
     expect(html).toContain("イベントの日とそれ以外の日");
-    expect(html).toContain("Bonferroni");
+    expect(html).toContain("FDR");
+    expect(html).toContain("Benjamini–Hochberg");
+    expect(html).not.toContain("Bonferroni");
     expect(html).toContain("西洋占星術の伝統では");
 
     // TodayStrip is inside <details id="details"> and includes WTI & CP-ANX-W

@@ -5,8 +5,11 @@ import {
   type EventId,
 } from "./calendarEvents";
 import { changesOf, studentTTwoSidedP, type DatePoint } from "./correlation";
+import { benjaminiHochberg, compareCorrections, DEFAULT_FDR_Q } from "./fdr";
 import type { SeriesFrequency } from "./timeline";
 import type { WeatherDay } from "./weatherHistory";
+
+export { compareCorrections };
 
 export const DATE_ALIGNMENT_NOTE =
   "FRB（ドル円・米国10年債）の日付はニューヨーク基準、財務省（日本10年債）・気象庁・暦は日本の日付基準ですが、ここでは同じ暦日（YYYY-MM-DD）どうしを結合して比較しています。月次系列は各月の1日（YYYY-MM-01）に配置し、日次・週次系列との相関では相手を各月の最終観測値にそろえて月次変化どうしを比較しています。";
@@ -32,6 +35,10 @@ export interface FlagComparison {
   readonly welchT: number | null;
   readonly welchP: number | null;
   readonly permP: number | null;
+  /** Benjamini–Hochberg 法による調整済み q 値（全体補正前は null） */
+  readonly fdrQ?: number | null;
+  /** FDR（Benjamini–Hochberg、q=0.05）で補正後も差ありか */
+  readonly fdrRejected?: boolean;
 }
 
 function mulberry32(seed: number): () => number {
@@ -184,7 +191,9 @@ export interface EventComparisonRow {
 export interface EventComparisonsResult {
   readonly rows: readonly EventComparisonRow[];
   readonly testsCount: number;
-  readonly bonferroniAlpha: number;
+  readonly fdrQ: number;
+  readonly fdrSignificantCount: number;
+  readonly fdrThreshold: number;
 }
 
 export interface BuildEventComparisonsParams {
@@ -258,10 +267,9 @@ export function buildEventComparisons(
     seed: params.seed ?? 20261205,
   };
 
-  let testsCount = 0;
   const targetIds: ComparisonTargetId[] = ["usdjpy", "us10y", "jp10y"];
 
-  const rows: EventComparisonRow[] = EVENT_DEFS.map((event) => {
+  const rawRows: EventComparisonRow[] = EVENT_DEFS.map((event) => {
     if (event.id === "rain" && !hasWeather) {
       return {
         event,
@@ -281,9 +289,6 @@ export function buildEventComparisons(
           opts,
         );
         byTarget[tid] = comp;
-        if (comp.permP !== null || comp.welchP !== null) {
-          testsCount += 1;
-        }
       } else {
         const filtered = base.filter((c) => calByDate.has(c.date));
         const evId = event.id;
@@ -296,9 +301,6 @@ export function buildEventComparisons(
           opts,
         );
         byTarget[tid] = comp;
-        if (comp.permP !== null || comp.welchP !== null) {
-          testsCount += 1;
-        }
       }
     }
 
@@ -309,11 +311,61 @@ export function buildEventComparisons(
     };
   });
 
-  const bonferroniAlpha = testsCount > 0 ? 0.05 / testsCount : 0.05;
+  // 各比較の代表 p 値（並べ替え検定 p、無ければ Welch p）を集めて FDR（BH 法）で一括補正する
+  const pvalues: number[] = [];
+  const pIndexBySlot = new Map<string, number>();
+
+  for (let rIdx = 0; rIdx < rawRows.length; rIdx++) {
+    const row = rawRows[rIdx];
+    if (!row.available) continue;
+    for (const tid of targetIds) {
+      const comp = row.byTarget[tid];
+      if (!comp) continue;
+      const p = comp.permP ?? comp.welchP;
+      if (p !== null && Number.isFinite(p)) {
+        pIndexBySlot.set(`${rIdx}:${tid}`, pvalues.length);
+        pvalues.push(p);
+      }
+    }
+  }
+
+  const bh = benjaminiHochberg(pvalues, DEFAULT_FDR_Q);
+
+  const rows: EventComparisonRow[] = rawRows.map((row, rIdx) => {
+    if (!row.available) return row;
+    const byTarget = {} as Record<ComparisonTargetId, FlagComparison | null>;
+    for (const tid of targetIds) {
+      const comp = row.byTarget[tid];
+      if (!comp) {
+        byTarget[tid] = null;
+        continue;
+      }
+      const pIdx = pIndexBySlot.get(`${rIdx}:${tid}`);
+      byTarget[tid] =
+        pIdx !== undefined
+          ? {
+              ...comp,
+              fdrQ: bh.adjustedQ[pIdx],
+              fdrRejected: bh.rejected[pIdx],
+            }
+          : {
+              ...comp,
+              fdrQ: null,
+              fdrRejected: false,
+            };
+    }
+    return {
+      event: row.event,
+      available: row.available,
+      byTarget,
+    };
+  });
 
   return {
     rows,
-    testsCount,
-    bonferroniAlpha,
+    testsCount: bh.m,
+    fdrQ: bh.q,
+    fdrSignificantCount: bh.rejectedCount,
+    fdrThreshold: bh.threshold,
   };
 }

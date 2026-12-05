@@ -839,7 +839,7 @@ export default async function BunsekiDashboardPage({
               <p>
                 相関表は変化どうしのピアソン相関係数 r に対する両側 t
                 検定、イベント比較は Welch の t 検定と並べ替え検定（2,000回）に
-                Bonferroni 多重比較補正を組み合わせています。
+                FDR（Benjamini–Hochberg、q=0.05）の多重比較補正を組み合わせています。
               </p>
             </div>
 

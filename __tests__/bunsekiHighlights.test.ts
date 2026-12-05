@@ -36,6 +36,7 @@ function makeComp(
   upRatio: number,
   welchP: number | null,
   permP: number | null,
+  fdrQ: number | null = null,
 ): FlagComparison {
   return {
     inGroup: { n, mean, median: mean, upRatio },
@@ -44,6 +45,8 @@ function makeComp(
     welchT: 1.5,
     welchP,
     permP,
+    fdrQ,
+    fdrRejected: fdrQ !== null && fdrQ <= 0.05,
   };
 }
 
@@ -225,16 +228,16 @@ describe("highlights", () => {
   });
 
   it("classifies all 4 verdicts correctly", () => {
-    expect(classifyVerdict(makeComp(4, 0.1, 0.5, 0.01, 0.01), 0.005)).toBe(
+    expect(classifyVerdict(makeComp(4, 0.1, 0.5, 0.01, 0.01, 0.02), 0.05)).toBe(
       "件数不足",
     );
-    expect(classifyVerdict(makeComp(20, 0.2, 0.7, 0.001, 0.002), 0.005)).toBe(
-      "補正後も差あり",
-    );
-    expect(classifyVerdict(makeComp(20, 0.1, 0.6, 0.02, 0.03), 0.005)).toBe(
-      "補正前のみ差あり（偶然の可能性）",
-    );
-    expect(classifyVerdict(makeComp(20, 0.05, 0.52, 0.4, 0.5), 0.005)).toBe(
+    expect(
+      classifyVerdict(makeComp(20, 0.2, 0.7, 0.001, 0.002, 0.02), 0.05),
+    ).toBe("補正後も差あり");
+    expect(
+      classifyVerdict(makeComp(20, 0.1, 0.6, 0.02, 0.03, 0.12), 0.05),
+    ).toBe("補正前のみ差あり（偶然の可能性）");
+    expect(classifyVerdict(makeComp(20, 0.05, 0.52, 0.4, 0.5, 0.8), 0.05)).toBe(
       "差ははっきりしない",
     );
   });
@@ -242,12 +245,14 @@ describe("highlights", () => {
   it("prioritizes ongoing events and avoids prediction words", () => {
     const comparisons: EventComparisonsResult = {
       testsCount: 10,
-      bonferroniAlpha: 0.005,
+      fdrQ: 0.05,
+      fdrSignificantCount: 0,
+      fdrThreshold: 0,
       rows: EVENT_DEFS.map((event) => ({
         event,
         available: true,
         byTarget: {
-          usdjpy: makeComp(24, 0.08, 0.52, 0.4, 0.5),
+          usdjpy: makeComp(24, 0.08, 0.52, 0.4, 0.5, 0.8),
           us10y: null,
           jp10y: null,
         },
@@ -293,12 +298,14 @@ describe("highlights", () => {
   it("formats upcomingEvents short with 件数不足 when n < 5", () => {
     const comparisons: EventComparisonsResult = {
       testsCount: 10,
-      bonferroniAlpha: 0.005,
+      fdrQ: 0.05,
+      fdrSignificantCount: 0,
+      fdrThreshold: 0,
       rows: EVENT_DEFS.map((event) => ({
         event,
         available: true,
         byTarget: {
-          usdjpy: makeComp(3, 0.05, 0.67, 0.4, 0.5),
+          usdjpy: makeComp(3, 0.05, 0.67, 0.4, 0.5, 0.8),
           us10y: null,
           jp10y: null,
         },
@@ -325,23 +332,23 @@ describe("highlights", () => {
       expectedShort: string;
     }[] = [
       {
-        comp: makeComp(41, 0.03, 0.56, 0.4, 0.5),
+        comp: makeComp(41, 0.03, 0.56, 0.4, 0.5, 0.8),
         expectedShort: "：ドル円は過去に上がりやすい傾向は見られない",
       },
       {
-        comp: makeComp(20, 0.2, 0.7, 0.001, 0.002),
+        comp: makeComp(20, 0.2, 0.7, 0.001, 0.002, 0.02),
         expectedShort: "：ドル円は過去に上がりやすい傾向がある",
       },
       {
-        comp: makeComp(20, -0.2, 0.3, 0.001, 0.002),
+        comp: makeComp(20, -0.2, 0.3, 0.001, 0.002, 0.02),
         expectedShort: "：ドル円は過去に下がりやすい傾向がある",
       },
       {
-        comp: makeComp(20, 0.1, 0.6, 0.02, 0.03),
+        comp: makeComp(20, 0.1, 0.6, 0.02, 0.03, 0.12),
         expectedShort: "：ドル円に差があるように見えるが、偶然の可能性がある",
       },
       {
-        comp: makeComp(20, 0.05, 0.5, null, null),
+        comp: makeComp(20, 0.05, 0.5, null, null, null),
         expectedShort: "：ドル円の過去データは件数が足りない",
       },
     ];
@@ -349,7 +356,9 @@ describe("highlights", () => {
     for (const { comp, expectedShort } of cases) {
       const comparisons: EventComparisonsResult = {
         testsCount: 10,
-        bonferroniAlpha: 0.005,
+        fdrQ: 0.05,
+        fdrSignificantCount: comp.fdrRejected ? 1 : 0,
+        fdrThreshold: comp.fdrRejected ? 0.005 : 0,
         rows: EVENT_DEFS.map((event) => ({
           event,
           available: true,

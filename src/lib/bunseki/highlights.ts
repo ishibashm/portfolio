@@ -7,6 +7,7 @@ import {
 } from "./calendarEvents";
 import type { CorrelationBasis, CorrelationCell } from "./correlation";
 import type { EventComparisonsResult, FlagComparison } from "./eventComparison";
+import { DEFAULT_FDR_Q } from "./fdr";
 
 export type CorrelationRelation =
   | "一緒に動きやすい"
@@ -454,7 +455,7 @@ function plainEventVerdict(past: UpcomingEventPast): string {
 
 export function classifyVerdict(
   comp: FlagComparison | null,
-  bonferroniAlpha: number,
+  fdrQ: number = DEFAULT_FDR_Q,
 ): HighlightVerdict {
   if (!comp || comp.inGroup.n < 5 || comp.outGroup.n < 5) {
     return "件数不足";
@@ -463,7 +464,11 @@ export function classifyVerdict(
   if (p === null) {
     return "件数不足";
   }
-  if (p < bonferroniAlpha) {
+  const fdrRejected =
+    comp.fdrQ !== undefined && comp.fdrQ !== null
+      ? comp.fdrQ <= fdrQ
+      : Boolean(comp.fdrRejected);
+  if (fdrRejected) {
     return "補正後も差あり";
   }
   if (p < 0.05) {
@@ -524,7 +529,7 @@ export function upcomingEvents(params: {
     if (!span) continue;
 
     const comp = compById.get(eventId) ?? null;
-    const verdict = classifyVerdict(comp, comparisons.bonferroniAlpha);
+    const verdict = classifyVerdict(comp, comparisons.fdrQ);
     const past: UpcomingEventPast = {
       n: comp?.inGroup.n ?? 0,
       upRatio: comp?.inGroup.upRatio ?? null,

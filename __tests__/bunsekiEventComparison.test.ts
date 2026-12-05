@@ -6,6 +6,7 @@ import {
   MONTHLY_EXCLUDED_NOTE,
   buildEventComparisons,
   compareByFlag,
+  compareCorrections,
   isEventComparisonEligible,
 } from "@/lib/bunseki/eventComparison";
 
@@ -62,7 +63,7 @@ describe("eventComparison", () => {
     expect(r.permP).toBeNull();
   });
 
-  it("builds event comparisons with Bonferroni alpha and marks rain unavailable without weather", () => {
+  it("builds event comparisons with FDR (Benjamini-Hochberg) and marks rain unavailable without weather", () => {
     const calendar = buildCalendarEvents("2026-01-01", "2026-03-31");
     const levels = calendar.map((c, i) => ({
       date: c.date,
@@ -87,7 +88,17 @@ describe("eventComparison", () => {
     const rainRow = res.rows.find((r) => r.event.id === "rain");
     expect(rainRow?.available).toBe(false);
     expect(res.testsCount).toBeGreaterThan(0);
-    expect(res.bonferroniAlpha).toBeCloseTo(0.05 / res.testsCount, 10);
+    expect(res.fdrQ).toBe(0.05);
+    expect(res.fdrSignificantCount).toBeGreaterThanOrEqual(0);
+    expect(res.fdrSignificantCount).toBeLessThanOrEqual(res.testsCount);
+
+    const compared = compareCorrections(res);
+    expect(compared).toHaveLength(res.testsCount);
+    const fdrCount = compared.filter((c) => c.fdr).length;
+    const bonfCount = compared.filter((c) => c.bonferroni).length;
+    expect(fdrCount).toBe(res.fdrSignificantCount);
+    expect(fdrCount).toBeGreaterThanOrEqual(bonfCount);
+
     expect(DATE_ALIGNMENT_NOTE).toContain("ニューヨーク");
     expect(DATE_ALIGNMENT_NOTE).toContain("月次");
     expect(MONTHLY_EXCLUDED_NOTE).toContain("月次");

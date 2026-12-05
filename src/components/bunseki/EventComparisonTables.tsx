@@ -59,17 +59,20 @@ function formatGroupSummary(
   return `${formatSignedNum(g.mean, decimals)}${unit} / 中央 ${formatSignedNum(g.median, decimals)}${unit} / 上昇 ${upPct}%（n=${g.n}）`;
 }
 
-function verdictLabel(
-  comp: FlagComparison | null,
-  bonferroniAlpha: number,
-): string {
+function verdictLabel(comp: FlagComparison | null, fdrQ: number): string {
   if (!comp) return "取得できませんでした";
   if (comp.inGroup.n < 5 || comp.outGroup.n < 5) return "件数不足";
   const p = comp.permP ?? comp.welchP;
   if (p === null) return "件数不足";
-  if (p < bonferroniAlpha) return "多重比較を補正しても差あり";
-  if (p < 0.05) return "補正すると差とは言えない";
-  return "差は見られない";
+  const rejected =
+    comp.fdrQ !== undefined && comp.fdrQ !== null
+      ? comp.fdrQ <= fdrQ
+      : Boolean(comp.fdrRejected);
+  if (rejected) {
+    return `多重比較を FDR（Benjamini–Hochberg、q=${fdrQ}）で補正しても差あり`;
+  }
+  if (p < 0.05) return "補正前のみ差あり（偶然の可能性）";
+  return "差なし";
 }
 
 const EVENT_GROUPS: readonly {
@@ -201,7 +204,7 @@ function TargetTable({
                             {formatP(comp?.permP ?? null)}
                           </td>
                           <td className="whitespace-nowrap p-2">
-                            {verdictLabel(comp, result.bonferroniAlpha)}
+                            {verdictLabel(comp, result.fdrQ)}
                           </td>
                         </>
                       )}
@@ -224,8 +227,6 @@ export function EventComparisonTables({
   result,
   failedTargets,
 }: EventComparisonTablesProps) {
-  const alphaText = result.bonferroniAlpha.toFixed(4);
-
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
@@ -290,7 +291,8 @@ export function EventComparisonTables({
         </p>
         <p>
           同時に {result.testsCount} 件の検定をしているため、偶然に p&lt;0.05
-          になる組が出やすい（Bonferroni 補正後の基準 {alphaText}）。
+          になる組が出やすい（FDR［Benjamini–Hochberg、q={result.fdrQ}
+          ］で補正した後も差ありとなったのは {result.fdrSignificantCount} 件）。
         </p>
         <p>{MONTHLY_EXCLUDED_NOTE}</p>
         <p>相関や差は因果を示しません。</p>
