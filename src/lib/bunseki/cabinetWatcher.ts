@@ -5,6 +5,7 @@ import {
 } from "./decisionSources";
 import { cached, marketFetch } from "./marketSources";
 import type { FetchResult } from "./marketTypes";
+import { WATCHER_REGIONS, type WatcherRegionKey } from "./region";
 import {
   type XlsxCellValue,
   type XlsxSheet,
@@ -27,8 +28,13 @@ export const SOURCE_INFO: SourceInfo = {
   note: "出典：「景気ウォッチャー調査」（内閣府）を加工して作成。季節調整値の方向性DI（内閣府「ＤＩの算出方法」で5段階評価の「変わらない」を0.5点として算出するため、50が横ばいの目安。東海は静岡・岐阜・愛知・三重の4県）。",
 };
 
-export type WatcherRegion = "national" | "tokai";
+export type WatcherRegion = "national" | WatcherRegionKey;
 export type WatcherKind = "current" | "outlook";
+
+export interface WatcherRegionPair {
+  readonly current: WatcherSeries;
+  readonly outlook: WatcherSeries;
+}
 
 export interface WatcherSeries {
   readonly region: WatcherRegion;
@@ -57,6 +63,16 @@ export interface CabinetWatcherData {
     readonly national: WatcherSeries;
     readonly tokai: WatcherSeries;
   };
+  readonly byRegion: Readonly<
+    Partial<Record<WatcherRegionKey, WatcherRegionPair>>
+  >;
+}
+
+export function watcherForRegion(
+  data: CabinetWatcherData,
+  regionKey: WatcherRegionKey,
+): WatcherRegionPair | null {
+  return data.byRegion[regionKey] ?? null;
 }
 
 function normalizeCellText(v: XlsxCellValue | undefined): string {
@@ -92,39 +108,85 @@ function parseMonthCell(v: XlsxCellValue | undefined): number | null {
   return null;
 }
 
+/**
+ * 実ファイル watcher5.xlsx（地域別（現状) / 地域別（先行き)）のヘッダー構造を確認済み:
+ * - 行2: 全国, 北海道, 東北, 関東, 甲信越, 東海, 北陸, 近畿, 中国, 四国, 九州, 沖縄
+ * - 行3: 北関東, 南関東（関東の内訳として1行下に配置）
+ * - 行4: 東京都（南関東の内訳）
+ * そのため、ヘッダー行から数行にわたって12地域＋全国の列位置を収集する。
+ */
+const WATCHER_LABEL_TO_KEY = new Map<string, WatcherRegionKey>(
+  WATCHER_REGIONS.map((r) => [r.label, r.key]),
+);
+
 function findRegionColumns(sheet: XlsxSheet): {
   headerRowIdx: number;
   nationalCol: number;
-  tokaiCol: number;
+  regionCols: Map<WatcherRegionKey, number>;
 } {
   const limit = Math.min(sheet.rows.length, 20);
+  let baseHeaderRowIdx = -1;
+  let nationalCol = -1;
+  const regionCols = new Map<WatcherRegionKey, number>();
+
   for (let i = 0; i < limit; i++) {
     const cells = sheet.rows[i].cells;
-    let nationalCol = -1;
-    let tokaiCol = -1;
     for (let c = 0; c < cells.length; c++) {
       const text = normalizeCellText(cells[c]);
-      if (text === "全国") nationalCol = c;
-      else if (text === "東海") tokaiCol = c;
+      if (text === "全国") {
+        nationalCol = c;
+        baseHeaderRowIdx = i;
+        break;
+      }
     }
-    if (nationalCol >= 0 && tokaiCol >= 0) {
-      return { headerRowIdx: i, nationalCol, tokaiCol };
+    if (nationalCol >= 0) break;
+  }
+
+  if (nationalCol < 0 || baseHeaderRowIdx < 0) {
+    throw new Error(
+      `Cabinet Watcher region header (全国) not found in sheet: ${sheet.name}`,
+    );
+  }
+
+  let maxHeaderRowIdx = baseHeaderRowIdx;
+  const subHeaderLimit = Math.min(sheet.rows.length, baseHeaderRowIdx + 4);
+  for (let i = baseHeaderRowIdx; i < subHeaderLimit; i++) {
+    const cells = sheet.rows[i].cells;
+    let foundInRow = false;
+    for (let c = 0; c < cells.length; c++) {
+      const text = normalizeCellText(cells[c]);
+      const key = WATCHER_LABEL_TO_KEY.get(text);
+      if (key && !regionCols.has(key)) {
+        regionCols.set(key, c);
+        foundInRow = true;
+      }
+    }
+    if (foundInRow) {
+      maxHeaderRowIdx = Math.max(maxHeaderRowIdx, i);
     }
   }
-  throw new Error(
-    `Cabinet Watcher region headers (全国/東海) not found in sheet: ${sheet.name}`,
-  );
+
+  return { headerRowIdx: maxHeaderRowIdx, nationalCol, regionCols };
 }
 
 function parseRegionalSheet(
   sheet: XlsxSheet,
   date1904: boolean,
-): { national: MonthlyPoint[]; tokai: MonthlyPoint[] } {
-  const { headerRowIdx, nationalCol, tokaiCol } = findRegionColumns(sheet);
-  const firstDataCol = Math.min(nationalCol, tokaiCol);
+): {
+  national: MonthlyPoint[];
+  regions: Map<WatcherRegionKey, MonthlyPoint[]>;
+} {
+  const { headerRowIdx, nationalCol, regionCols } = findRegionColumns(sheet);
+  let firstDataCol = nationalCol;
+  for (const col of regionCols.values()) {
+    if (col < firstDataCol) firstDataCol = col;
+  }
 
   const nationalByDate = new Map<string, number>();
-  const tokaiByDate = new Map<string, number>();
+  const regionMaps = new Map<WatcherRegionKey, Map<string, number>>();
+  for (const key of regionCols.keys()) {
+    regionMaps.set(key, new Map<string, number>());
+  }
   let currentYear: number | null = null;
 
   for (let i = headerRowIdx + 1; i < sheet.rows.length; i++) {
@@ -168,9 +230,11 @@ function parseRegionalSheet(
     if (typeof natVal === "number" && Number.isFinite(natVal)) {
       nationalByDate.set(isoMonth, natVal);
     }
-    const tokVal = cells[tokaiCol];
-    if (typeof tokVal === "number" && Number.isFinite(tokVal)) {
-      tokaiByDate.set(isoMonth, tokVal);
+    for (const [key, col] of regionCols.entries()) {
+      const val = cells[col];
+      if (typeof val === "number" && Number.isFinite(val)) {
+        regionMaps.get(key)!.set(isoMonth, val);
+      }
     }
   }
 
@@ -179,9 +243,17 @@ function parseRegionalSheet(
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, value]) => ({ date, value }));
 
+  const regions = new Map<WatcherRegionKey, MonthlyPoint[]>();
+  for (const [key, m] of regionMaps.entries()) {
+    const sorted = toSorted(m);
+    if (sorted.length > 0) {
+      regions.set(key, sorted);
+    }
+  }
+
   return {
     national: toSorted(nationalByDate),
-    tokai: toSorted(tokaiByDate),
+    regions,
   };
 }
 
@@ -261,6 +333,37 @@ export function parseCabinetWatcherXlsx(
   const curParsed = parseRegionalSheet(currentSheet, wb.date1904);
   const outParsed = parseRegionalSheet(outlookSheet, wb.date1904);
 
+  const byRegion: Partial<Record<WatcherRegionKey, WatcherRegionPair>> = {};
+  for (const def of WATCHER_REGIONS) {
+    const curPts = curParsed.regions.get(def.key);
+    const outPts = outParsed.regions.get(def.key);
+    if (curPts && curPts.length > 0 && outPts && outPts.length > 0) {
+      byRegion[def.key] = {
+        current: buildWatcherSeries(
+          def.key,
+          def.label,
+          "current",
+          "現状判断DI（季節調整値）",
+          curPts,
+        ),
+        outlook: buildWatcherSeries(
+          def.key,
+          def.label,
+          "outlook",
+          "先行き判断DI（季節調整値）",
+          outPts,
+        ),
+      };
+    }
+  }
+
+  const tokaiPair = byRegion.tokai;
+  if (!tokaiPair) {
+    throw new Error(
+      "Cabinet Watcher region series (東海) not found in regional sheets",
+    );
+  }
+
   const current = {
     national: buildWatcherSeries(
       "national",
@@ -269,13 +372,7 @@ export function parseCabinetWatcherXlsx(
       "現状判断DI（季節調整値）",
       curParsed.national,
     ),
-    tokai: buildWatcherSeries(
-      "tokai",
-      "東海",
-      "current",
-      "現状判断DI（季節調整値）",
-      curParsed.tokai,
-    ),
+    tokai: tokaiPair.current,
   };
 
   const outlook = {
@@ -286,20 +383,15 @@ export function parseCabinetWatcherXlsx(
       "先行き判断DI（季節調整値）",
       outParsed.national,
     ),
-    tokai: buildWatcherSeries(
-      "tokai",
-      "東海",
-      "outlook",
-      "先行き判断DI（季節調整値）",
-      outParsed.tokai,
-    ),
+    tokai: tokaiPair.outlook,
   };
 
   const allSeries = [
     current.national,
-    current.tokai,
     outlook.national,
-    outlook.tokai,
+    ...Object.values(byRegion).flatMap((p) =>
+      p ? [p.current, p.outlook] : [],
+    ),
   ];
   const from = allSeries.reduce(
     (acc, s) => (s.from < acc ? s.from : acc),
@@ -318,6 +410,7 @@ export function parseCabinetWatcherXlsx(
     to,
     current,
     outlook,
+    byRegion,
   };
 }
 

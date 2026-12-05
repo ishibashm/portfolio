@@ -729,26 +729,25 @@ export function DecisionDetailsSections({
                             {y.year}年（{y.surveyDate}）
                           </th>
                           <td className="whitespace-nowrap p-2 text-right tabular-nums">
-                            {y.aichi.medianPriceYenPerSqm.toLocaleString(
+                            {y.pref.medianPriceYenPerSqm.toLocaleString(
                               "ja-JP",
                             )}
-                            円/㎡（n={y.aichi.n}）
+                            円/㎡（n={y.pref.n}）
                           </td>
                           <td className="whitespace-nowrap p-2 text-right tabular-nums">
-                            {formatSigned(y.aichi.meanYoyPct, 1, "%")} /{" "}
-                            {formatSigned(y.aichi.medianYoyPct, 1, "%")}（n=
-                            {y.aichi.yoyCount}）
+                            {formatSigned(y.pref.meanYoyPct, 1, "%")} /{" "}
+                            {formatSigned(y.pref.medianYoyPct, 1, "%")}（n=
+                            {y.pref.yoyCount}）
                           </td>
                           <td className="whitespace-nowrap p-2 text-right tabular-nums">
-                            {y.nagoya.medianPriceYenPerSqm.toLocaleString(
-                              "ja-JP",
-                            )}
-                            円/㎡（n={y.nagoya.n}）
+                            {y.nagoya
+                              ? `${y.nagoya.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（n=${y.nagoya.n}）`
+                              : "—"}
                           </td>
                           <td className="whitespace-nowrap p-2 text-right tabular-nums">
-                            {formatSigned(y.nagoya.meanYoyPct, 1, "%")} /{" "}
-                            {formatSigned(y.nagoya.medianYoyPct, 1, "%")}（n=
-                            {y.nagoya.yoyCount}）
+                            {y.nagoya
+                              ? `${formatSigned(y.nagoya.meanYoyPct, 1, "%")} / ${formatSigned(y.nagoya.medianYoyPct, 1, "%")}（n=${y.nagoya.yoyCount}）`
+                              : "—"}
                           </td>
                         </tr>
                       ))}

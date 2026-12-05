@@ -119,8 +119,8 @@ export interface DecisionDetails {
     readonly housing: MlitHousingData["series"] | null;
     readonly housingBaseLabel: string | null;
     readonly landPriceYears: readonly LandPriceYearSummary[];
-    readonly landPriceAichi: LandPriceData["aichi"] | null;
-    readonly landPriceNagoya: LandPriceData["nagoya"] | null;
+    readonly landPriceAichi: LandPriceData["pref"] | null;
+    readonly landPriceNagoya: LandPriceData["nagoya"];
   };
 }
 
@@ -539,11 +539,11 @@ export function buildDecisionLines(
       const lp = input.landPrice.data;
       const latestY = lp.years[lp.years.length - 1];
       estateSources.push(lp.source);
-      if (latestY.aichi.meanYoyPct !== null) {
+      if (latestY.pref.meanYoyPct !== null) {
         estateParts.push(
-          `愛知住宅地地価 ${latestY.year}年前年変動率平均${formatSigned(latestY.aichi.meanYoyPct, 1, "%")}（継続${latestY.aichi.yoyCount}地点）`,
+          `愛知住宅地地価 ${latestY.year}年前年変動率平均${formatSigned(latestY.pref.meanYoyPct, 1, "%")}（継続${latestY.pref.yoyCount}地点）`,
         );
-        const roundedLand = Number(latestY.aichi.meanYoyPct.toFixed(1));
+        const roundedLand = Number(latestY.pref.meanYoyPct.toFixed(1));
         const absLand = Math.abs(roundedLand).toFixed(1);
         if (roundedLand > 0) {
           landShort = housingOk
@@ -560,9 +560,9 @@ export function buildDecisionLines(
         }
       } else {
         estateParts.push(
-          `愛知住宅地地価 ${latestY.year}年中央値${latestY.aichi.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（${latestY.aichi.n}地点）`,
+          `愛知住宅地地価 ${latestY.year}年中央値${latestY.pref.medianPriceYenPerSqm.toLocaleString("ja-JP")}円/㎡（${latestY.pref.n}地点）`,
         );
-        landShort = `${housingOk ? "" : "愛知の"}地価は${Math.round(latestY.aichi.medianPriceYenPerSqm / 10000)}万円/㎡`;
+        landShort = `${housingOk ? "" : "愛知の"}地価は${Math.round(latestY.pref.medianPriceYenPerSqm / 10000)}万円/㎡`;
       }
     }
 
@@ -643,7 +643,7 @@ export function buildDecisionLines(
         ? input.mlitHousing.data.baseLabel
         : null,
       landPriceYears: input.landPrice.ok ? input.landPrice.data.years : [],
-      landPriceAichi: input.landPrice.ok ? input.landPrice.data.aichi : null,
+      landPriceAichi: input.landPrice.ok ? input.landPrice.data.pref : null,
       landPriceNagoya: input.landPrice.ok ? input.landPrice.data.nagoya : null,
     },
   };

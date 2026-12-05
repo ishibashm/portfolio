@@ -8,6 +8,7 @@ import {
 } from "./decisionSources";
 import { cached, marketFetch } from "./marketSources";
 import type { FetchResult } from "./marketTypes";
+import { HOUSING_SCOPE_OF_PREF, type HousingScopeKind } from "./region";
 import {
   type XlsxSheet,
   excelSerialToIsoMonth,
@@ -39,7 +40,7 @@ export interface MlitYoyPercentile {
 }
 
 export interface MlitHousingSeries {
-  readonly region: MlitHousingRegion;
+  readonly region: MlitHousingRegion | string;
   readonly regionLabel: string;
   readonly kind: MlitHousingKind;
   readonly kindLabel: string;
@@ -52,6 +53,11 @@ export interface MlitHousingSeries {
   readonly yoy: MlitYoyPercentile;
 }
 
+export interface MlitHousingPair {
+  readonly total: MlitHousingSeries;
+  readonly condo: MlitHousingSeries;
+}
+
 export interface MlitHousingData {
   readonly source: SourceInfo;
   readonly baseLabel: string;
@@ -60,18 +66,37 @@ export interface MlitHousingData {
   readonly from: string;
   readonly to: string;
   readonly series: {
-    readonly national: {
-      readonly total: MlitHousingSeries;
-      readonly condo: MlitHousingSeries;
-    };
-    readonly aichi: {
-      readonly total: MlitHousingSeries;
-      readonly condo: MlitHousingSeries;
-    };
-    readonly nagoya: {
-      readonly total: MlitHousingSeries;
-      readonly condo: MlitHousingSeries;
-    };
+    readonly national: MlitHousingPair;
+    readonly aichi: MlitHousingPair;
+    readonly nagoya: MlitHousingPair;
+  };
+  readonly byScope: Readonly<Record<string, MlitHousingPair>>;
+}
+
+export function housingForPref(
+  data: MlitHousingData,
+  prefCode: number,
+): MlitHousingPair & {
+  readonly scope: HousingScopeKind;
+  readonly label: string;
+} {
+  const spec = HOUSING_SCOPE_OF_PREF[prefCode];
+  if (spec) {
+    const found = data.byScope[spec.label];
+    if (found) {
+      return {
+        total: found.total,
+        condo: found.condo,
+        scope: spec.scope,
+        label: spec.label,
+      };
+    }
+  }
+  return {
+    total: data.series.national.total,
+    condo: data.series.national.condo,
+    scope: "national",
+    label: "全国",
   };
 }
 
@@ -247,7 +272,7 @@ function parseRegionSheet(
 }
 
 function buildSeries(
-  region: MlitHousingRegion,
+  region: MlitHousingRegion | string,
   regionLabel: string,
   kind: MlitHousingKind,
   kindLabel: string,
@@ -272,6 +297,17 @@ function buildSeries(
   };
 }
 
+function extractScopeLabelFromSheetName(sheetName: string): string | null {
+  const trimmed = sheetName.trim();
+  if (/^[（(][正誤][)）]/.test(trimmed)) return null;
+  if (!trimmed.includes("季節調整")) return null;
+  const label = trimmed
+    .replace(/季節調整.*$/, "")
+    .replace(/[A-Za-z\s-]+$/, "")
+    .trim();
+  return label.length > 0 ? label : null;
+}
+
 export function parseMlitHousingXlsx(
   data: ArrayBuffer | Uint8Array,
   xlsxUrl: string,
@@ -280,60 +316,55 @@ export function parseMlitHousingXlsx(
   const wb = readXlsxWorkbook(data);
   let detectedBase: string | null = null;
 
-  const built: Partial<
-    Record<
-      MlitHousingRegion,
-      { total: MlitHousingSeries; condo: MlitHousingSeries }
-    >
-  > = {};
+  const byScope: Record<string, MlitHousingPair> = {};
+
+  for (const sheetName of wb.sheetNames) {
+    const scopeLabel = extractScopeLabelFromSheetName(sheetName);
+    if (!scopeLabel) continue;
+    const sheet = wb.sheets.get(sheetName);
+    if (!sheet) continue;
+    try {
+      const parsed = parseRegionSheet(sheet, wb.date1904);
+      if (!detectedBase && parsed.baseLabel) {
+        detectedBase = parsed.baseLabel;
+      }
+      const matchedMeta = REGION_META.find((m) => m.regionLabel === scopeLabel);
+      const regionKey = matchedMeta ? matchedMeta.region : scopeLabel;
+      byScope[scopeLabel] = {
+        total: buildSeries(
+          regionKey,
+          scopeLabel,
+          "total",
+          "住宅総合",
+          parsed.total,
+        ),
+        condo: buildSeries(
+          regionKey,
+          scopeLabel,
+          "condo",
+          "マンション（区分所有）",
+          parsed.condo,
+        ),
+      };
+    } catch {
+      // 必須3系列以外は読めないシートをスキップ
+      continue;
+    }
+  }
 
   for (const meta of REGION_META) {
-    const sheetName = wb.sheetNames.find(
-      (n) => n.includes(meta.sheetKeyword) && n.includes("季節調整"),
-    );
-    if (!sheetName) {
+    if (!byScope[meta.regionLabel]) {
       throw new Error(
         `MLIT housing seasonally adjusted sheet not found: ${meta.sheetKeyword}`,
       );
     }
-    const sheet = wb.sheets.get(sheetName);
-    if (!sheet) {
-      throw new Error(`MLIT housing sheet unreadable: ${sheetName}`);
-    }
-    const parsed = parseRegionSheet(sheet, wb.date1904);
-    if (!detectedBase && parsed.baseLabel) {
-      detectedBase = parsed.baseLabel;
-    }
-    built[meta.region] = {
-      total: buildSeries(
-        meta.region,
-        meta.regionLabel,
-        "total",
-        "住宅総合",
-        parsed.total,
-      ),
-      condo: buildSeries(
-        meta.region,
-        meta.regionLabel,
-        "condo",
-        "マンション（区分所有）",
-        parsed.condo,
-      ),
-    };
   }
 
-  const national = built.national!;
-  const aichi = built.aichi!;
-  const nagoya = built.nagoya!;
+  const national = byScope["全国"];
+  const aichi = byScope["愛知県"];
+  const nagoya = byScope["名古屋圏"];
 
-  const allSeries = [
-    national.total,
-    national.condo,
-    aichi.total,
-    aichi.condo,
-    nagoya.total,
-    nagoya.condo,
-  ];
+  const allSeries = Object.values(byScope).flatMap((p) => [p.total, p.condo]);
   const from = allSeries.reduce(
     (acc, s) => (s.from < acc ? s.from : acc),
     allSeries[0].from,
@@ -351,6 +382,7 @@ export function parseMlitHousingXlsx(
     from,
     to,
     series: { national, aichi, nagoya },
+    byScope,
   };
 }
 

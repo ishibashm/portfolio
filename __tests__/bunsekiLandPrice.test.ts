@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SOURCE_INFO,
   fetchAichiLandPrice,
+  fetchLandPrice,
   landPriceZipUrl,
 } from "@/lib/bunseki/landPrice";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
@@ -60,6 +61,8 @@ describe("landPrice", () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
 
+    expect(res.data.prefCode).toBe(23);
+    expect(res.data.prefName).toBe("愛知県");
     expect(res.data.yearCount).toBe(2);
     expect(res.data.fromYear).toBe(2025);
     expect(res.data.toYear).toBe(2026);
@@ -70,39 +73,39 @@ describe("landPrice", () => {
     // 2025 fixture expected values
     const y2025 = res.data.years[0];
     expect(y2025.year).toBe(2025);
-    expect(y2025.aichi.n).toBe(32);
-    expect(y2025.aichi.medianPriceYenPerSqm).toBe(113500);
-    expect(y2025.aichi.yoyCount).toBe(30); // excludes L02_008=4 new sites
-    expect(y2025.aichi.meanYoyPct).toBeCloseTo(1.773333, 4);
-    expect(y2025.aichi.medianYoyPct).toBeCloseTo(0.85, 4);
+    expect(y2025.pref.n).toBe(32);
+    expect(y2025.pref.medianPriceYenPerSqm).toBe(113500);
+    expect(y2025.pref.yoyCount).toBe(30); // excludes L02_008=4 new sites
+    expect(y2025.pref.meanYoyPct).toBeCloseTo(1.773333, 4);
+    expect(y2025.pref.medianYoyPct).toBeCloseTo(0.85, 4);
 
-    expect(y2025.nagoya.n).toBe(15);
-    expect(y2025.nagoya.medianPriceYenPerSqm).toBe(295000);
-    expect(y2025.nagoya.yoyCount).toBe(15);
-    expect(y2025.nagoya.meanYoyPct).toBeCloseTo(3.313333, 4);
-    expect(y2025.nagoya.medianYoyPct).toBeCloseTo(2.8, 4);
+    expect(y2025.nagoya?.n).toBe(15);
+    expect(y2025.nagoya?.medianPriceYenPerSqm).toBe(295000);
+    expect(y2025.nagoya?.yoyCount).toBe(15);
+    expect(y2025.nagoya?.meanYoyPct).toBeCloseTo(3.313333, 4);
+    expect(y2025.nagoya?.medianYoyPct).toBeCloseTo(2.8, 4);
 
     // 2026 fixture expected values
     const y2026 = res.data.years[1];
     expect(y2026.year).toBe(2026);
-    expect(y2026.aichi.n).toBe(33);
-    expect(y2026.aichi.medianPriceYenPerSqm).toBe(115000);
-    expect(y2026.aichi.yoyCount).toBe(30); // excludes L02_008=4 new sites
-    expect(y2026.aichi.meanYoyPct).toBeCloseTo(2.113333, 4);
-    expect(y2026.aichi.medianYoyPct).toBeCloseTo(0.7, 4);
+    expect(y2026.pref.n).toBe(33);
+    expect(y2026.pref.medianPriceYenPerSqm).toBe(115000);
+    expect(y2026.pref.yoyCount).toBe(30); // excludes L02_008=4 new sites
+    expect(y2026.pref.meanYoyPct).toBeCloseTo(2.113333, 4);
+    expect(y2026.pref.medianYoyPct).toBeCloseTo(0.7, 4);
 
-    expect(y2026.nagoya.n).toBe(16);
-    expect(y2026.nagoya.medianPriceYenPerSqm).toBe(323500);
-    expect(y2026.nagoya.yoyCount).toBe(15);
-    expect(y2026.nagoya.meanYoyPct).toBeCloseTo(4.0, 4);
-    expect(y2026.nagoya.medianYoyPct).toBeCloseTo(4.2, 4);
+    expect(y2026.nagoya?.n).toBe(16);
+    expect(y2026.nagoya?.medianPriceYenPerSqm).toBe(323500);
+    expect(y2026.nagoya?.yoyCount).toBe(15);
+    expect(y2026.nagoya?.meanYoyPct).toBeCloseTo(4.0, 4);
+    expect(y2026.nagoya?.medianYoyPct).toBeCloseTo(4.2, 4);
 
     // AnnualPoint series shape
-    expect(res.data.aichi.priceMedian).toEqual([
+    expect(res.data.pref.priceMedian).toEqual([
       { year: 2025, value: 113500, n: 32 },
       { year: 2026, value: 115000, n: 33 },
     ]);
-    expect(res.data.nagoya.yoyMedian).toHaveLength(2);
+    expect(res.data.nagoya?.yoyMedian).toHaveLength(2);
 
     // 2nd call hits cache without extra fetches
     const callsAfterFirst = mockFetch.mock.calls.length;
@@ -131,6 +134,34 @@ describe("landPrice", () => {
       ok: false,
       reason: "取得できませんでした",
     });
+  });
+
+  it("fetches non-Aichi prefecture with nagoya=null and separate cache key", async () => {
+    const zip26 = readFixture("land-price-aichi-2026.zip");
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (url.includes("L02-26_13_GML.zip")) {
+        return new Response(new Uint8Array(zip26), { status: 200 });
+      }
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const now = new Date("2026-12-05T10:00:00+09:00");
+    const res = await fetchLandPrice(13, now, 3);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.prefCode).toBe(13);
+    expect(res.data.prefName).toBe("東京都");
+    expect(res.data.source.name).toContain("東京都");
+    expect(res.data.nagoya).toBeNull();
+    expect(res.data.years[0].nagoya).toBeNull();
+    expect(res.data.pref.priceMedian).toHaveLength(1);
   });
 
   it("has https SOURCE_INFO URLs and notes the July 1 survey date", () => {

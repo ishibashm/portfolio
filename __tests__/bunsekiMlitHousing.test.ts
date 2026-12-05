@@ -9,6 +9,7 @@ import {
   SOURCE_INFO,
   fetchMlitHousing,
   findMlitHousingXlsxUrl,
+  housingForPref,
   yoyPercentile,
 } from "@/lib/bunseki/mlitHousing";
 
@@ -111,6 +112,36 @@ describe("mlitHousing", () => {
       5,
     );
     expect(res.data.series.nagoya.condo.latestYoyPct).toBeCloseTo(15.201786, 4);
+
+    // byScope / housingForPref
+    expect(housingForPref(res.data, 23).scope).toBe("pref");
+    expect(housingForPref(res.data, 23).label).toBe("愛知県");
+    // 縮小fixtureに東京都・南関東圏・中国地方が無い場合は全国にフォールバック
+    expect(housingForPref(res.data, 13).scope).toBe("national");
+    expect(housingForPref(res.data, 13).label).toBe("全国");
+
+    // byScope に地域系列がある場合は pref / region を返す
+    const withMoreScopes = {
+      ...res.data,
+      byScope: {
+        ...res.data.byScope,
+        東京都: res.data.series.aichi,
+        南関東圏: res.data.series.nagoya,
+        中国地方: res.data.series.national,
+      },
+    };
+    expect(housingForPref(withMoreScopes, 13)).toMatchObject({
+      scope: "pref",
+      label: "東京都",
+    });
+    expect(housingForPref(withMoreScopes, 11)).toMatchObject({
+      scope: "region",
+      label: "南関東圏",
+    });
+    expect(housingForPref(withMoreScopes, 32)).toMatchObject({
+      scope: "region",
+      label: "中国地方",
+    });
 
     // 2nd call hits cache without extra fetches
     const res2 = await fetchMlitHousing(fixedNow);

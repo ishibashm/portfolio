@@ -6,8 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 import {
   WEATHER_HISTORY_SOURCE,
+  etrnDailyUrl,
+  fetchDailyWeather,
   fetchNagoyaDailyWeather,
   parseEtrnDailyHtml,
+  weatherHistorySource,
 } from "@/lib/bunseki/weatherHistory";
 
 const FIXTURE_PATH = path.join(
@@ -117,5 +120,39 @@ describe("weatherHistory", () => {
     const now = new Date("2026-12-05T10:00:00+09:00");
     const res = await fetchNagoyaDailyWeather("2026-11-01", "2026-11-10", now);
     expect(res).toEqual({ ok: false, reason: "取得できませんでした" });
+  });
+
+  it("supports per-prefecture URLs, source metadata, and fetchDailyWeather(13)", async () => {
+    expect(etrnDailyUrl(2026, 11)).toContain("prec_no=51&block_no=47636");
+    expect(etrnDailyUrl(2026, 11, 44, 47662)).toContain(
+      "prec_no=44&block_no=47662",
+    );
+
+    const tokyoSource = weatherHistorySource(13);
+    expect(tokyoSource.name).toContain("東京");
+    expect(tokyoSource.attribution).toContain("東京");
+    expect(tokyoSource.url).toContain("prec_no=44&block_no=47662");
+
+    const html = fs.readFileSync(FIXTURE_PATH, "utf8");
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (url.includes("prec_no=44&block_no=47662")) {
+        return new Response(html, { status: 200 });
+      }
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const now = new Date("2026-11-10T10:00:00+09:00");
+    const res = await fetchDailyWeather(13, "2026-11-01", "2026-11-05", now);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data.days).toHaveLength(5);
+    }
   });
 });

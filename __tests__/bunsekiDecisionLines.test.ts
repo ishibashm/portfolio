@@ -79,6 +79,8 @@ function makeFixtureInput(): BuildDecisionLinesInput {
   const y26 = parseLandPriceZip(readFixture("land-price-aichi-2026.zip"), 2026);
   const land: LandPriceData = {
     source: LAND_SOURCE_INFO,
+    prefCode: 23,
+    prefName: "愛知県",
     fetchedAt,
     from: "2025-07-01",
     to: "2026-07-01",
@@ -86,39 +88,47 @@ function makeFixtureInput(): BuildDecisionLinesInput {
     toYear: 2026,
     yearCount: 2,
     years: [y25, y26],
-    aichi: {
+    pref: {
       priceMedian: [
-        { year: 2025, value: y25.aichi.medianPriceYenPerSqm, n: y25.aichi.n },
-        { year: 2026, value: y26.aichi.medianPriceYenPerSqm, n: y26.aichi.n },
+        { year: 2025, value: y25.pref.medianPriceYenPerSqm, n: y25.pref.n },
+        { year: 2026, value: y26.pref.medianPriceYenPerSqm, n: y26.pref.n },
       ],
       yoyMean: [
-        { year: 2025, value: y25.aichi.meanYoyPct!, n: y25.aichi.yoyCount },
-        { year: 2026, value: y26.aichi.meanYoyPct!, n: y26.aichi.yoyCount },
+        { year: 2025, value: y25.pref.meanYoyPct!, n: y25.pref.yoyCount },
+        { year: 2026, value: y26.pref.meanYoyPct!, n: y26.pref.yoyCount },
       ],
       yoyMedian: [
-        { year: 2025, value: y25.aichi.medianYoyPct!, n: y25.aichi.yoyCount },
-        { year: 2026, value: y26.aichi.medianYoyPct!, n: y26.aichi.yoyCount },
+        { year: 2025, value: y25.pref.medianYoyPct!, n: y25.pref.yoyCount },
+        { year: 2026, value: y26.pref.medianYoyPct!, n: y26.pref.yoyCount },
       ],
     },
     nagoya: {
       priceMedian: [
-        { year: 2025, value: y25.nagoya.medianPriceYenPerSqm, n: y25.nagoya.n },
-        { year: 2026, value: y26.nagoya.medianPriceYenPerSqm, n: y26.nagoya.n },
+        {
+          year: 2025,
+          value: y25.nagoya!.medianPriceYenPerSqm,
+          n: y25.nagoya!.n,
+        },
+        {
+          year: 2026,
+          value: y26.nagoya!.medianPriceYenPerSqm,
+          n: y26.nagoya!.n,
+        },
       ],
       yoyMean: [
-        { year: 2025, value: y25.nagoya.meanYoyPct!, n: y25.nagoya.yoyCount },
-        { year: 2026, value: y26.nagoya.meanYoyPct!, n: y26.nagoya.yoyCount },
+        { year: 2025, value: y25.nagoya!.meanYoyPct!, n: y25.nagoya!.yoyCount },
+        { year: 2026, value: y26.nagoya!.meanYoyPct!, n: y26.nagoya!.yoyCount },
       ],
       yoyMedian: [
         {
           year: 2025,
-          value: y25.nagoya.medianYoyPct!,
-          n: y25.nagoya.yoyCount,
+          value: y25.nagoya!.medianYoyPct!,
+          n: y25.nagoya!.yoyCount,
         },
         {
           year: 2026,
-          value: y26.nagoya.medianYoyPct!,
-          n: y26.nagoya.yoyCount,
+          value: y26.nagoya!.medianYoyPct!,
+          n: y26.nagoya!.yoyCount,
         },
       ],
     },

@@ -1,3 +1,4 @@
+import { PREFECTURES } from "@/lib/todayWeather/prefectures";
 import {
   type AnnualPoint,
   DECISION_FETCH_FAIL_REASON,
@@ -8,19 +9,24 @@ import {
 } from "./decisionSources";
 import { cached, marketFetch } from "./marketSources";
 import type { FetchResult } from "./marketTypes";
+import { isValidPrefCode } from "./region";
 import { readZipEntries } from "./zipRead";
 
 export const LAND_PRICE_INFO_URL =
   "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L02-2026.html";
 
-export const SOURCE_INFO: SourceInfo = {
-  name: "国土数値情報（都道府県地価調査データ・愛知県）",
-  url: LAND_PRICE_INFO_URL,
-  termsUrl: "https://nlftp.mlit.go.jp/ksj/other/agreement.html",
-  termsLabel:
-    "国土数値情報ダウンロードサイト利用規約（公共データ利用規約 第1.0版・オープンデータ CC BY 4.0）",
-  note: "「国土数値情報（都道府県地価調査データ）」（国土交通省）をもとに加工して作成。調査基準日は毎年7月1日。用途区分コード「000」（住宅地）を対象とし、対前年変動率（L02_007）は選定状況コード「1」（継続）の基準地のみで集計。",
-};
+export function landPriceSourceInfo(prefName: string): SourceInfo {
+  return {
+    name: `国土数値情報（都道府県地価調査データ・${prefName}）`,
+    url: LAND_PRICE_INFO_URL,
+    termsUrl: "https://nlftp.mlit.go.jp/ksj/other/agreement.html",
+    termsLabel:
+      "国土数値情報ダウンロードサイト利用規約（公共データ利用規約 第1.0版・オープンデータ CC BY 4.0）",
+    note: "「国土数値情報（都道府県地価調査データ）」（国土交通省）をもとに加工して作成。調査基準日は毎年7月1日。用途区分コード「000」（住宅地）を対象とし、対前年変動率（L02_007）は選定状況コード「1」（継続）の基準地のみで集計。",
+  };
+}
+
+export const SOURCE_INFO: SourceInfo = landPriceSourceInfo("愛知県");
 
 /**
  * 国土数値情報 L02（都道府県地価調査）公式製品仕様書・コードリスト準拠:
@@ -47,8 +53,8 @@ export interface LandPriceAreaStats {
 export interface LandPriceYearSummary {
   readonly year: number;
   readonly surveyDate: string /* YYYY-07-01 */;
-  readonly aichi: LandPriceAreaStats;
-  readonly nagoya: LandPriceAreaStats;
+  readonly pref: LandPriceAreaStats;
+  readonly nagoya: LandPriceAreaStats | null;
 }
 
 export interface LandPriceAreaSeries {
@@ -59,6 +65,8 @@ export interface LandPriceAreaSeries {
 
 export interface LandPriceData {
   readonly source: SourceInfo;
+  readonly prefCode: number;
+  readonly prefName: string;
   readonly fetchedAt: string;
   readonly from: string;
   readonly to: string;
@@ -66,8 +74,8 @@ export interface LandPriceData {
   readonly toYear: number;
   readonly yearCount: number;
   readonly years: readonly LandPriceYearSummary[];
-  readonly aichi: LandPriceAreaSeries;
-  readonly nagoya: LandPriceAreaSeries;
+  readonly pref: LandPriceAreaSeries;
+  readonly nagoya: LandPriceAreaSeries | null;
 }
 
 export function landPriceZipUrl(year: number, prefCode = "23"): string {
@@ -106,6 +114,7 @@ function summarizeArea(
 export function parseLandPriceGeoJson(
   jsonText: string,
   fallbackYear?: number,
+  prefCode = 23,
 ): LandPriceYearSummary {
   const parsed: unknown = JSON.parse(jsonText);
   if (
@@ -117,11 +126,12 @@ export function parseLandPriceGeoJson(
   }
 
   const features = (parsed as { features: unknown[] }).features;
-  const aichiPrices: number[] = [];
-  const aichiYoys: number[] = [];
+  const prefPrices: number[] = [];
+  const prefYoys: number[] = [];
   const nagoyaPrices: number[] = [];
   const nagoyaYoys: number[] = [];
   let detectedYear: number | null = null;
+  const collectNagoya = prefCode === 23;
 
   for (const item of features) {
     if (!item || typeof item !== "object") continue;
@@ -150,13 +160,15 @@ export function parseLandPriceGeoJson(
         ? parseFiniteNumber(rec.L02_007)
         : null;
 
-    aichiPrices.push(price);
-    if (yoy !== null) aichiYoys.push(yoy);
+    prefPrices.push(price);
+    if (yoy !== null) prefYoys.push(yoy);
 
-    const cityCode = String(rec.L02_020 ?? "").trim();
-    if (NAGOYA_CITY_CODE_RE.test(cityCode)) {
-      nagoyaPrices.push(price);
-      if (yoy !== null) nagoyaYoys.push(yoy);
+    if (collectNagoya) {
+      const cityCode = String(rec.L02_020 ?? "").trim();
+      if (NAGOYA_CITY_CODE_RE.test(cityCode)) {
+        nagoyaPrices.push(price);
+        if (yoy !== null) nagoyaYoys.push(yoy);
+      }
     }
   }
 
@@ -165,18 +177,18 @@ export function parseLandPriceGeoJson(
     throw new Error("Invalid Land Price GeoJSON: year could not be determined");
   }
 
-  const aichi = summarizeArea(aichiPrices, aichiYoys);
-  const nagoya = summarizeArea(nagoyaPrices, nagoyaYoys);
-  if (!aichi || !nagoya) {
+  const pref = summarizeArea(prefPrices, prefYoys);
+  if (!pref) {
     throw new Error(
       "Invalid Land Price GeoJSON: insufficient residential data",
     );
   }
+  const nagoya = collectNagoya ? summarizeArea(nagoyaPrices, nagoyaYoys) : null;
 
   return {
     year,
     surveyDate: `${year}-07-01`,
-    aichi,
+    pref,
     nagoya,
   };
 }
@@ -184,6 +196,7 @@ export function parseLandPriceGeoJson(
 export function parseLandPriceZip(
   data: ArrayBuffer | Uint8Array,
   fallbackYear?: number,
+  prefCode = 23,
 ): LandPriceYearSummary {
   const entries = readZipEntries(data);
   let geoJsonBuf: Buffer | null = null;
@@ -196,12 +209,16 @@ export function parseLandPriceZip(
   if (!geoJsonBuf) {
     throw new Error("Invalid Land Price ZIP: .geojson entry not found");
   }
-  return parseLandPriceGeoJson(geoJsonBuf.toString("utf8"), fallbackYear);
+  return parseLandPriceGeoJson(
+    geoJsonBuf.toString("utf8"),
+    fallbackYear,
+    prefCode,
+  );
 }
 
 function buildAreaSeries(
   years: readonly LandPriceYearSummary[],
-  pick: (y: LandPriceYearSummary) => LandPriceAreaStats,
+  pick: (y: LandPriceYearSummary) => LandPriceAreaStats | null,
 ): LandPriceAreaSeries {
   const priceMedian: AnnualPoint[] = [];
   const yoyMean: AnnualPoint[] = [];
@@ -209,6 +226,7 @@ function buildAreaSeries(
 
   for (const y of years) {
     const stats = pick(y);
+    if (!stats) continue;
     priceMedian.push({
       year: y.year,
       value: stats.medianPriceYenPerSqm,
@@ -233,12 +251,22 @@ function buildAreaSeries(
   return { priceMedian, yoyMean, yoyMedian };
 }
 
-export function fetchAichiLandPrice(
+export function fetchLandPrice(
+  prefCode: number,
   now: Date = new Date(),
   maxYears = 5,
 ): Promise<FetchResult<LandPriceData>> {
+  if (!isValidPrefCode(prefCode)) {
+    return Promise.resolve({ ok: false, reason: DECISION_FETCH_FAIL_REASON });
+  }
+  const prefInfo = PREFECTURES.find((p) => p.code === prefCode);
+  if (!prefInfo) {
+    return Promise.resolve({ ok: false, reason: DECISION_FETCH_FAIL_REASON });
+  }
+
+  const prefStr = String(prefCode).padStart(2, "0");
   const currentYear = jstYearOf(now);
-  const cacheKey = `ksj:l02:23:${currentYear}:${maxYears}`;
+  const cacheKey = `ksj:l02:${prefStr}:${currentYear}:${maxYears}`;
 
   return cached(cacheKey, async () => {
     const collected: LandPriceYearSummary[] = [];
@@ -251,10 +279,10 @@ export function fetchAichiLandPrice(
     ) {
       const year = currentYear - offset;
       try {
-        const res = await marketFetch(landPriceZipUrl(year, "23"));
+        const res = await marketFetch(landPriceZipUrl(year, prefStr));
         if (!res.ok) continue;
         const buf = await res.arrayBuffer();
-        const summary = parseLandPriceZip(buf, year);
+        const summary = parseLandPriceZip(buf, year, prefCode);
         collected.push(summary);
       } catch {
         // 年単位で取得できない場合はスキップし、取れた年のみ返す
@@ -269,11 +297,15 @@ export function fetchAichiLandPrice(
     collected.sort((a, b) => a.year - b.year);
     const fromYear = collected[0].year;
     const toYear = collected[collected.length - 1].year;
+    const hasNagoya =
+      prefCode === 23 && collected.some((y) => y.nagoya !== null);
 
     return {
       ok: true,
       data: {
-        source: SOURCE_INFO,
+        source: landPriceSourceInfo(prefInfo.name),
+        prefCode,
+        prefName: prefInfo.name,
         fetchedAt: now.toISOString(),
         from: `${fromYear}-07-01`,
         to: `${toYear}-07-01`,
@@ -281,9 +313,16 @@ export function fetchAichiLandPrice(
         toYear,
         yearCount: collected.length,
         years: collected,
-        aichi: buildAreaSeries(collected, (y) => y.aichi),
-        nagoya: buildAreaSeries(collected, (y) => y.nagoya),
+        pref: buildAreaSeries(collected, (y) => y.pref),
+        nagoya: hasNagoya ? buildAreaSeries(collected, (y) => y.nagoya) : null,
       },
     };
   });
+}
+
+export function fetchAichiLandPrice(
+  now: Date = new Date(),
+  maxYears = 5,
+): Promise<FetchResult<LandPriceData>> {
+  return fetchLandPrice(23, now, maxYears);
 }

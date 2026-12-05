@@ -1,9 +1,32 @@
 import { cached, marketFetch } from "./marketSources";
 import type { FetchResult } from "./marketTypes";
+import { DEFAULT_PREF_CODE, ETRN_STATION_OF_PREF } from "./region";
 import { todayInJapan } from "@/utils/japanDate";
 
 const FETCH_FAIL_REASON = "取得できませんでした";
 const CONCURRENCY = 3;
+const NAGOYA_PREF_CODE = 23;
+const NAGOYA_PREC = 51;
+const NAGOYA_BLOCK = 47636;
+
+export interface WeatherHistorySource {
+  readonly name: string;
+  readonly url: string;
+  readonly attribution: string;
+  readonly licenseNote: string;
+}
+
+export function weatherHistorySource(prefCode: number): WeatherHistorySource {
+  const st =
+    ETRN_STATION_OF_PREF[prefCode] ?? ETRN_STATION_OF_PREF[DEFAULT_PREF_CODE];
+  return {
+    name: `気象庁「過去の気象データ検索」（${st.station}）`,
+    url: `https://www.data.jma.go.jp/stats/etrn/view/daily_s1.php?prec_no=${st.prec}&block_no=${st.block}&year=&month=&day=&view=`,
+    attribution: `出典：気象庁ホームページ（過去の気象データ検索：${st.station}）を加工して作成`,
+    licenseNote:
+      "気象庁ホームページ利用規約は公共データ利用規約（第1.0版）準拠。出典の明記と加工した旨の記載が求められている。",
+  };
+}
 
 export const WEATHER_HISTORY_SOURCE = {
   name: "気象庁「過去の気象データ検索」（名古屋）",
@@ -22,8 +45,13 @@ export interface WeatherDay {
   readonly precip: number | null;
 }
 
-export function etrnDailyUrl(year: number, month: number): string {
-  return `https://www.data.jma.go.jp/stats/etrn/view/daily_s1.php?prec_no=51&block_no=47636&year=${year}&month=${month}&day=&view=`;
+export function etrnDailyUrl(
+  year: number,
+  month: number,
+  prec: number = NAGOYA_PREC,
+  block: number = NAGOYA_BLOCK,
+): string {
+  return `https://www.data.jma.go.jp/stats/etrn/view/daily_s1.php?prec_no=${prec}&block_no=${block}&year=${year}&month=${month}&day=&view=`;
 }
 
 function stripTags(raw: string): string {
@@ -137,13 +165,15 @@ function enumerateMonths(
 }
 
 function fetchMonth(
+  prec: number,
+  block: number,
   year: number,
   month: number,
   ym: string,
 ): Promise<FetchResult<WeatherDay[]>> {
-  return cached(`jma:etrn:47636:${ym}`, async () => {
+  return cached(`jma:etrn:${prec}:${block}:${ym}`, async () => {
     try {
-      const res = await marketFetch(etrnDailyUrl(year, month));
+      const res = await marketFetch(etrnDailyUrl(year, month, prec, block));
       if (!res.ok) return { ok: false, reason: FETCH_FAIL_REASON };
       const html = await res.text();
       const parsed = parseEtrnDailyHtml(html, year, month);
@@ -157,11 +187,16 @@ function fetchMonth(
   });
 }
 
-export async function fetchNagoyaDailyWeather(
+export async function fetchDailyWeather(
+  prefCode: number,
   from: string,
   to: string,
   now: Date = new Date(),
 ): Promise<FetchResult<{ days: WeatherDay[]; missingMonths: string[] }>> {
+  const station = ETRN_STATION_OF_PREF[prefCode];
+  if (!station) {
+    return { ok: false, reason: FETCH_FAIL_REASON };
+  }
   if (from > to) {
     return { ok: false, reason: FETCH_FAIL_REASON };
   }
@@ -183,7 +218,13 @@ export async function fetchNagoyaDailyWeather(
     while (cursor < months.length) {
       const idx = cursor++;
       const item = months[idx];
-      results[idx] = await fetchMonth(item.year, item.month, item.ym);
+      results[idx] = await fetchMonth(
+        station.prec,
+        station.block,
+        item.year,
+        item.month,
+        item.ym,
+      );
     }
   }
 
@@ -212,4 +253,12 @@ export async function fetchNagoyaDailyWeather(
 
   days.sort((a, b) => a.date.localeCompare(b.date));
   return { ok: true, data: { days, missingMonths } };
+}
+
+export function fetchNagoyaDailyWeather(
+  from: string,
+  to: string,
+  now: Date = new Date(),
+): Promise<FetchResult<{ days: WeatherDay[]; missingMonths: string[] }>> {
+  return fetchDailyWeather(NAGOYA_PREF_CODE, from, to, now);
 }

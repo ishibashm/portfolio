@@ -7,6 +7,7 @@ import {
   SOURCE_INFO,
   WATCHER_SA_XLSX_URL,
   fetchCabinetWatcher,
+  watcherForRegion,
 } from "@/lib/bunseki/cabinetWatcher";
 import { __resetMarketCacheForTests } from "@/lib/bunseki/marketSources";
 
@@ -79,6 +80,19 @@ describe("cabinetWatcher", () => {
       value: 42.9,
     });
     expect(res.data.outlook.tokai.prevMonthDiff).toBeCloseTo(-3.8, 2);
+
+    // byRegion / watcherForRegion: fixture has all 12 regions including tokai and minamikanto
+    expect(watcherForRegion(res.data, "tokai")?.current.latest).toEqual({
+      date: "2026-10-01",
+      value: 44.1,
+    });
+    expect(watcherForRegion(res.data, "minamikanto")?.current.latest).toEqual({
+      date: "2026-10-01",
+      value: 48.2,
+    });
+    expect(
+      watcherForRegion({ ...res.data, byRegion: {} }, "minamikanto"),
+    ).toBeNull();
 
     // 2nd call hits cache without extra fetch
     const res2 = await fetchCabinetWatcher(fixedNow);
