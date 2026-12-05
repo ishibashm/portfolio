@@ -10,7 +10,7 @@ import {
   barFan,
   bbState,
   indicatorSummary,
-  KEY_LEVELS_LABEL,
+  LEVELS_LABEL,
   maRegime,
   mtfAlignment,
   rsiWord,
@@ -159,7 +159,7 @@ describe("bunseki chart backtest", () => {
 
     const texts: string[] = [
       ...Object.values(TF_LABEL),
-      KEY_LEVELS_LABEL,
+      LEVELS_LABEL,
       BACKTEST_NOTE,
       rsiWord(80),
       rsiWord(50),

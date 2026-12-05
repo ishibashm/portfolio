@@ -8,10 +8,15 @@ import {
   FAN_BAND_CAPTION,
   fracToPercent,
   FUTURE_ZOOM_NOTE,
+  INDICATOR_LEGEND_CAPTION,
   MONTHLY_BAND_CAPTION,
   WEATHER_BAND_CAPTION,
 } from "@/components/bunseki/HeroTimeline";
 import { WATCHER_SA_XLSX_URL } from "@/lib/bunseki/cabinetWatcher";
+import {
+  BACKTEST_SECTION_HEADING,
+  CHART_READING_METHOD_LINE,
+} from "@/lib/bunseki/chart";
 import { cpAnxW, formatOneDecimal } from "@/lib/bunseki/cpAnxW";
 import { CPI_2020_BASE_URL, CPI_2025_BASE_URL } from "@/lib/bunseki/cpiItems";
 import { buildAxis, EVENT_AVG_LABEL, HERO_NOTE } from "@/lib/bunseki/hero";
@@ -480,7 +485,7 @@ afterEach(() => {
 });
 
 describe("BunsekiDashboardPage", () => {
-  it("renders common-axis hero timeline in summary card with 3m default, aligned dates, 14 closed details, single HERO_NOTE, and no forbidden words or statistical numbers", async () => {
+  it("renders common-axis hero timeline in summary card with 3m default, aligned dates, 15 closed details including #chart-reading, single HERO_NOTE, and no forbidden words or statistical numbers", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
 
     const element = await BunsekiDashboardPage({
@@ -572,6 +577,7 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml.split(EVENT_AVG_LABEL).length - 1).toBe(1);
     expect(summaryHtml.split(WEATHER_BAND_CAPTION).length - 1).toBe(1);
     expect(summaryHtml.split(MONTHLY_BAND_CAPTION).length - 1).toBe(1);
+    expect(summaryHtml.split(INDICATOR_LEGEND_CAPTION).length - 1).toBe(1);
     for (const [id, block] of rowBlocks.entries()) {
       expect(block, `row ${id} no repeated fan caption`).not.toContain(
         FAN_BAND_CAPTION,
@@ -601,6 +607,54 @@ describe("BunsekiDashboardPage", () => {
     );
     expect(rowBlocks.get("rates")).toMatch(/米 \d+\.\d+%/);
     expect(rowBlocks.get("rates")).toMatch(/日 \d+\.\d+%/);
+
+    // Indicator overlays on market rows: BB band, MA short/long, key level line, <= 1 shortWord per row/sub-series
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-band="bollinger"');
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-line="ma-short"');
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-line="ma-long"');
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-level="true"');
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-band="bollinger" data-hero-series="us10y"',
+    );
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-line="ma-short" data-hero-series="us10y"',
+    );
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-line="ma-long" data-hero-series="jp10y"',
+    );
+    expect(rowBlocks.get("cot-jpy")).toContain('data-hero-band="bollinger"');
+    expect(rowBlocks.get("cot-jpy")).toContain('data-hero-line="ma-short"');
+    for (const [id, block] of rowBlocks.entries()) {
+      if (id === "rates") {
+        for (const subId of ["us10y", "jp10y"]) {
+          const words =
+            block.match(
+              new RegExp(
+                `data-hero-indicator-word="true" data-hero-series="${subId}"`,
+                "g",
+              ),
+            ) ?? [];
+          expect(
+            words.length,
+            `rates/${subId} <= 1 shortWord`,
+          ).toBeLessThanOrEqual(1);
+        }
+      } else {
+        const words = block.match(/data-hero-indicator-word="true"/g) ?? [];
+        expect(words.length, `row ${id} <= 1 shortWord`).toBeLessThanOrEqual(1);
+      }
+    }
+    for (const noOverlayId of ["cpi", "housing"]) {
+      expect(rowBlocks.get(noOverlayId)).not.toContain(
+        'data-hero-band="bollinger"',
+      );
+      expect(rowBlocks.get(noOverlayId)).not.toContain(
+        'data-hero-line="ma-short"',
+      );
+      expect(rowBlocks.get(noOverlayId)).not.toContain(
+        'data-hero-level="true"',
+      );
+    }
 
     // Position alignment: left% matches buildAxis("3m").dateToFrac (today = 72.00%) across rows
     const axis3m = buildAxis({ todayJst: "2026-12-05", range: "3m" });
@@ -659,11 +713,12 @@ describe("BunsekiDashboardPage", () => {
     expect(decisionLis.length).toBeGreaterThan(0);
     expect(decisionLis.length).toBeLessThanOrEqual(5);
 
-    // (b) 14 top-level details, all closed by default
+    // (b) 15 top-level details, all closed by default (including #chart-reading next to #timeline)
     const topDetailsIds = [
       "weather",
       "calendar",
       "timeline",
+      "chart-reading",
       "move",
       "asset",
       "estate",
@@ -680,11 +735,64 @@ describe("BunsekiDashboardPage", () => {
       expect(html).toContain(`<details id="${id}"`);
     }
     const topDetailsMatches = html.match(/<details id="[^"]+"/g) ?? [];
-    expect(topDetailsMatches).toHaveLength(14);
+    expect(topDetailsMatches).toHaveLength(15);
 
     const openDetailsMatches =
       html.match(/<details\b[^>]*\bopen(?:\s|>|=)/g) ?? [];
     expect(openDetailsMatches).toHaveLength(0);
+
+    // #chart-reading details: single, closed, placed right after #timeline, headings, n<20 「例が少ない」 without numbers, no forbidden words, no green/red
+    expect(html.match(/<details id="chart-reading"/g) ?? []).toHaveLength(1);
+    const timelinePos = html.indexOf('<details id="timeline"');
+    const chartReadingPos = html.indexOf('<details id="chart-reading"');
+    const movePos = html.indexOf('<details id="move"');
+    expect(chartReadingPos).toBeGreaterThan(timelinePos);
+    expect(chartReadingPos).toBeLessThan(movePos);
+
+    const chartReadingMatch =
+      /<details id="chart-reading"[\s\S]*?<\/details>/.exec(html);
+    expect(chartReadingMatch).not.toBeNull();
+    const chartReadingHtml = chartReadingMatch![0];
+    expect(chartReadingHtml).toContain("チャートの読み方（足と手法）");
+    expect(chartReadingHtml).toContain("1. 足について");
+    expect(chartReadingHtml).toContain("2. 系列ごとの手法の表");
+    expect(chartReadingHtml).toContain("3. 複数の足の一致");
+    expect(chartReadingHtml).toContain("4. 答え合わせ");
+    expect(chartReadingHtml).toContain(BACKTEST_SECTION_HEADING);
+    expect(chartReadingHtml).toContain("過去の割合（n件）");
+    expect(chartReadingHtml).toContain(CHART_READING_METHOD_LINE);
+    expect(chartReadingHtml).toContain("上昇 ");
+    expect(chartReadingHtml).toContain("例が少ない");
+    const insuffCells = Array.from(
+      chartReadingHtml.matchAll(
+        /<td[^>]*data-backtest-insufficient="true"[^>]*>([^<]*)<\/td>/g,
+      ),
+      (m) => m[1],
+    );
+    expect(insuffCells.length).toBeGreaterThan(0);
+    for (const text of insuffCells) {
+      expect(text).toBe("例が少ない");
+      expect(text).not.toMatch(/\d/);
+    }
+    const chartReadingPlain = chartReadingHtml.replace(/<[^>]+>/g, " ");
+    for (const word of [
+      "買い",
+      "売り",
+      "チャンス",
+      "予測",
+      "見込み",
+      "でしょう",
+      "目標",
+      "おすすめ",
+    ]) {
+      expect(
+        chartReadingPlain,
+        `#chart-reading must not contain "${word}"`,
+      ).not.toContain(word);
+    }
+    expect(chartReadingHtml).not.toMatch(
+      /emerald|rose-|red-\d|green-|theme-good|theme-bad|#15803d|#b91c1c/,
+    );
 
     // (c) Forbidden predictive words absent from summary card (excluding required "予測ではありません" negations and "買い物" category label)
     const summaryWithoutNegation = summaryHtml
@@ -878,6 +986,54 @@ describe("BunsekiDashboardPage", () => {
     expect(rowBlocks.get("usdjpy")).toContain("159.");
     expect(rowBlocks.get("rates")).toMatch(/米 \d+\.\d+%/);
     expect(rowBlocks.get("rates")).toMatch(/日 \d+\.\d+%/);
+
+    // Indicator overlays on market rows: BB band, MA short/long, key level line, <= 1 shortWord per row/sub-series
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-band="bollinger"');
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-line="ma-short"');
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-line="ma-long"');
+    expect(rowBlocks.get("usdjpy")).toContain('data-hero-level="true"');
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-band="bollinger" data-hero-series="us10y"',
+    );
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-line="ma-short" data-hero-series="us10y"',
+    );
+    expect(rowBlocks.get("rates")).toContain(
+      'data-hero-line="ma-long" data-hero-series="jp10y"',
+    );
+    expect(rowBlocks.get("cot-jpy")).toContain('data-hero-band="bollinger"');
+    expect(rowBlocks.get("cot-jpy")).toContain('data-hero-line="ma-short"');
+    for (const [id, block] of rowBlocks.entries()) {
+      if (id === "rates") {
+        for (const subId of ["us10y", "jp10y"]) {
+          const words =
+            block.match(
+              new RegExp(
+                `data-hero-indicator-word="true" data-hero-series="${subId}"`,
+                "g",
+              ),
+            ) ?? [];
+          expect(
+            words.length,
+            `rates/${subId} <= 1 shortWord`,
+          ).toBeLessThanOrEqual(1);
+        }
+      } else {
+        const words = block.match(/data-hero-indicator-word="true"/g) ?? [];
+        expect(words.length, `row ${id} <= 1 shortWord`).toBeLessThanOrEqual(1);
+      }
+    }
+    for (const noOverlayId of ["cpi", "housing"]) {
+      expect(rowBlocks.get(noOverlayId)).not.toContain(
+        'data-hero-band="bollinger"',
+      );
+      expect(rowBlocks.get(noOverlayId)).not.toContain(
+        'data-hero-line="ma-short"',
+      );
+      expect(rowBlocks.get(noOverlayId)).not.toContain(
+        'data-hero-level="true"',
+      );
+    }
     expect(summaryHtml.split(HERO_NOTE).length - 1).toBe(1);
   });
 
@@ -1002,6 +1158,7 @@ describe("BunsekiDashboardPage", () => {
       "src/app/bunseki/page.tsx",
       "src/components/bunseki/HeroTimeline.tsx",
       "src/components/bunseki/HourlyBand.tsx",
+      "src/components/bunseki/ChartReadingSection.tsx",
       "src/components/bunseki/SummaryCard.tsx",
       "src/components/bunseki/DecisionDetailsSections.tsx",
       "src/components/bunseki/LicenseVerdictsSection.tsx",
@@ -1021,6 +1178,10 @@ describe("BunsekiDashboardPage", () => {
       "src/lib/bunseki/hourly/jmaHourly.ts",
       "src/lib/bunseki/hourly/jikiban.ts",
       "src/lib/bunseki/hourly/index.ts",
+      "src/lib/bunseki/chart/reading.ts",
+      "src/lib/bunseki/chart/indicators.ts",
+      "src/lib/bunseki/chart/backtest.ts",
+      "src/lib/bunseki/chart/timeframe.ts",
     ];
     for (const relPath of files) {
       const src = fs.readFileSync(path.join(ROOT, relPath), "utf8");

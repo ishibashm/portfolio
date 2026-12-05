@@ -86,7 +86,7 @@ export interface KeyLevel {
   readonly kind: KeyLevelKind;
 }
 
-export const KEY_LEVELS_LABEL = "過去によく止まった水準";
+export const LEVELS_LABEL = "過去によく止まった水準";
 
 export type MtfDirectionInput =
   | MaDirection

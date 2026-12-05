@@ -6,8 +6,8 @@ import {
   bbState,
   bollinger,
   indicatorSummary,
-  KEY_LEVELS_LABEL,
   keyLevels,
+  LEVELS_LABEL,
   maRegime,
   mtfAlignment,
   rsi,
@@ -251,7 +251,7 @@ describe("bunseki chart indicators", () => {
 
   describe("keyLevels", () => {
     it("clusters swing highs and lows into top 2 levels with touch counts and kinds", () => {
-      expect(KEY_LEVELS_LABEL).toBe("過去によく止まった水準");
+      expect(LEVELS_LABEL).toBe("過去によく止まった水準");
       // Build clear triangle waves with window=2:
       // 3 peaks near 110 (110.0, 110.4, 109.8), 2 troughs near 90 (90.0, 90.3), and 1 isolated peak at 125
       const vals = [

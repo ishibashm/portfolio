@@ -100,6 +100,7 @@ function collectRowTexts(row: HeroRow): string[] {
   if (row.subLabel) texts.push(row.subLabel);
   if (row.today.word) texts.push(row.today.word);
   if (row.today.position) texts.push(row.today.position.word);
+  if (row.today.indicatorShortWord) texts.push(row.today.indicatorShortWord);
   if (row.today.regime) {
     texts.push(
       row.today.regime.trend,
@@ -112,6 +113,7 @@ function collectRowTexts(row: HeroRow): string[] {
     texts.push(s.label, s.shortLabel, s.today.valueText);
     if (s.today.word) texts.push(s.today.word);
     if (s.today.position) texts.push(s.today.position.word);
+    if (s.today.indicatorShortWord) texts.push(s.today.indicatorShortWord);
     if (s.today.regime) {
       texts.push(s.today.regime.trend, s.today.regime.vol, s.today.regime.text);
     }

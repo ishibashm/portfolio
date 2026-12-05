@@ -9,6 +9,7 @@ import {
   fracToPercent,
   FUTURE_ZOOM_NOTE,
   HeroTimeline,
+  INDICATOR_LEGEND_CAPTION,
   KOYOMI_EVENTS_HEIGHT,
   layoutScheduleFlags,
   LINE_SVG_HEIGHT,
@@ -264,6 +265,7 @@ describe("HeroTimeline component", () => {
     expect(html.split(EVENT_AVG_LABEL).length - 1).toBe(1);
     expect(html.split(WEATHER_BAND_CAPTION).length - 1).toBe(1);
     expect(html.split(MONTHLY_BAND_CAPTION).length - 1).toBe(1);
+    expect(html.split(INDICATOR_LEGEND_CAPTION).length - 1).toBe(1);
     expect(html).toMatch(/data-hero-legend-swatch="fan"[^>]*--hero-fan-fill/);
     for (const [id, block] of blocks.entries()) {
       expect(block, `row ${id} should not repeat fan caption`).not.toContain(
@@ -743,11 +745,31 @@ describe("HeroTimeline component", () => {
     expect(htmlM).toContain('data-hero-range-note="true"');
     expect(htmlM).toContain("月足は5年表示");
     expect(blocksM.get("usdjpy")).toContain('data-hero-candles="true"');
+    expect(blocksM.get("usdjpy")).toContain('data-hero-band="bollinger"');
+    expect(blocksM.get("usdjpy")).toContain('data-hero-line="ma-short"');
+    expect(blocksM.get("usdjpy")).toContain('data-hero-line="ma-long"');
     const usdjpyMCount = /data-candle-count="(\d+)"/.exec(
       blocksM.get("usdjpy")!,
     );
     expect(Number(usdjpyMCount![1])).toBeGreaterThanOrEqual(58);
     expect(blocksM.get("watcher")).toContain('data-hero-draw-as="monthly"');
+    // Watcher gets BB/MA overlays in m/y timeframe while keeping compact SPARK_SVG_HEIGHT
+    expect(blocksM.get("watcher")).toContain(
+      `viewBox="0 0 1000 ${SPARK_SVG_HEIGHT}"`,
+    );
+    expect(blocksM.get("watcher")).toContain('data-hero-band="bollinger"');
+    expect(blocksM.get("watcher")).toContain('data-hero-line="ma-short"');
+    expect(blocksM.get("watcher")).toContain('data-hero-line="ma-long"');
+    // CPI and housing never get BB/MA/level overlays
+    for (const noOverlayId of ["cpi", "housing"] as const) {
+      expect(blocksM.get(noOverlayId)).not.toContain(
+        'data-hero-band="bollinger"',
+      );
+      expect(blocksM.get(noOverlayId)).not.toContain(
+        'data-hero-line="ma-short"',
+      );
+      expect(blocksM.get(noOverlayId)).not.toContain('data-hero-level="true"');
+    }
     expect(htmlM.split("終値から作成").length - 1).toBe(1);
 
     // Yearly + 3m (auto-expanded to 5y): range note, ~6 candles, yearly drawAs="yearly", insufficient fan label
@@ -769,5 +791,70 @@ describe("HeroTimeline component", () => {
     expect(blocksY.get("usdjpy")).toContain("例が少ない");
     expect(blocksY.get("watcher")).toContain('data-hero-draw-as="yearly"');
     expect(htmlY.split("終値から作成").length - 1).toBe(1);
+  });
+
+  it("renders BB band (0.10-0.14 opacity), subtle MA lines (width 1, opacity 0.7), key level lines, and at most 1 shortWord per row/sub-series", () => {
+    const hero3m = buildSampleHero("3m", "d");
+    const html3m = renderToStaticMarkup(
+      <HeroTimeline axis={hero3m.axis} rows={hero3m.rows} weatherSky="晴れ" />,
+    );
+    const blocks3m = extractRowBlocks(html3m);
+
+    // Overlay rows in daily mode: weather, usdjpy, rates (us10y + jp10y), cot-jpy
+    for (const id of ["weather", "usdjpy", "cot-jpy"] as const) {
+      const block = blocks3m.get(id)!;
+      expect(block, `${id} BB band`).toContain('data-hero-band="bollinger"');
+      expect(block, `${id} BB opacity`).toMatch(
+        /data-hero-band="bollinger"[^>]*fill-opacity="0\.1[0-4]"/,
+      );
+      expect(block, `${id} ma-short`).toContain('data-hero-line="ma-short"');
+      expect(block, `${id} ma-long`).toContain('data-hero-line="ma-long"');
+      expect(block, `${id} ma opacity & width`).toMatch(
+        /data-hero-line="ma-short"[^>]*stroke-opacity="0\.7"[^>]*stroke-width="1"/,
+      );
+      const shortWords = block.match(/data-hero-indicator-word="true"/g) ?? [];
+      expect(shortWords.length, `${id} <= 1 shortWord`).toBeLessThanOrEqual(1);
+    }
+
+    // Key level dashed lines rendered on series with in-range levels (no numeric level labels on right end)
+    expect(blocks3m.get("usdjpy")).toContain('data-hero-level="true"');
+
+    // Rates sub-series overlays & <= 1 shortWord per sub-series
+    const ratesBlock = blocks3m.get("rates")!;
+    for (const subId of ["us10y", "jp10y"] as const) {
+      expect(ratesBlock).toContain(
+        `data-hero-band="bollinger" data-hero-series="${subId}"`,
+      );
+      expect(ratesBlock).toContain(
+        `data-hero-line="ma-short" data-hero-series="${subId}"`,
+      );
+      expect(ratesBlock).toContain(
+        `data-hero-line="ma-long" data-hero-series="${subId}"`,
+      );
+      const subShortWords =
+        ratesBlock.match(
+          new RegExp(
+            `data-hero-indicator-word="true" data-hero-series="${subId}"`,
+            "g",
+          ),
+        ) ?? [];
+      expect(subShortWords.length).toBeLessThanOrEqual(1);
+    }
+
+    // Watcher in d/w has no SVG overlays; cpi & housing never have SVG overlays
+    for (const id of ["watcher", "cpi", "housing"] as const) {
+      const block = blocks3m.get(id)!;
+      expect(block, `${id} no BB in d`).not.toContain(
+        'data-hero-band="bollinger"',
+      );
+      expect(block, `${id} no ma-short in d`).not.toContain(
+        'data-hero-line="ma-short"',
+      );
+      expect(block, `${id} no level in d`).not.toContain(
+        'data-hero-level="true"',
+      );
+      const shortWords = block.match(/data-hero-indicator-word="true"/g) ?? [];
+      expect(shortWords.length, `${id} <= 1 shortWord`).toBeLessThanOrEqual(1);
+    }
   });
 });

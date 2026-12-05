@@ -9,8 +9,10 @@ import {
   type ClimatologyPoint,
   type FanBand,
   type HeroAxis,
+  type HeroBollingerPoint,
   type HeroEventOverlay,
   type HeroFlag,
+  type HeroIndicatorOverlay,
   type HeroMark,
   type HeroRow,
   type HeroRowId,
@@ -61,6 +63,11 @@ export const WEATHER_BAND_CAPTION = "平年の幅";
 export const MONTHLY_BAND_CAPTION = "帯は例年の前月比の幅";
 export const CANDLE_CLOSE_CAPTION =
   "ローソク足は終値から作成（実際の始値・高値・安値ではありません）";
+export const INDICATOR_LEGEND_CAPTION =
+  "細線＝移動平均（短・長）／薄い帯＝ボリンジャー（20本±2σ）／点線＝過去によく止まった水準";
+const BB_FILL_OPACITY = 0.12;
+const MA_STROKE_OPACITY = 0.7;
+const KEY_LEVEL_OPACITY = 0.45;
 const FAILED_TEXT = "取得できませんでした";
 const INSUFFICIENT_TEXT = "例が少ない";
 
@@ -279,6 +286,12 @@ function computeYBounds(
     for (const p of row.points ?? []) pushObs(p.value);
   }
   for (const p of row.futurePoints ?? []) pushObs(p.value);
+  if (row.indicators) {
+    for (const b of row.indicators.bollinger) {
+      pushObs(b.upper);
+      pushObs(b.lower);
+    }
+  }
 
   if (row.seasonBand?.kind === "climatology") {
     for (const p of row.seasonBand.points) {
@@ -374,6 +387,12 @@ function computeMultiSeriesYBounds(
     } else {
       for (const p of s.points) pushObs(p.value);
     }
+    if (s.indicators) {
+      for (const b of s.indicators.bollinger) {
+        pushObs(b.upper);
+        pushObs(b.lower);
+      }
+    }
     if (s.fan) pushObs(s.fan.anchorValue);
   }
 
@@ -426,6 +445,116 @@ function makeValueToY(
 
 function pointsToSvgAttr(pts: readonly { x: number; y: number }[]): string {
   return pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+}
+
+function buildBollingerPolygon(
+  points: readonly HeroBollingerPoint[],
+  axis: HeroAxis,
+  valueToY: (v: number) => number,
+): string | null {
+  if (points.length < 2) return null;
+  const upper = points.map((p) => ({
+    x: axis.dateToFrac(p.date) * SVG_WIDTH,
+    y: valueToY(p.upper),
+  }));
+  const lower = [...points].reverse().map((p) => ({
+    x: axis.dateToFrac(p.date) * SVG_WIDTH,
+    y: valueToY(p.lower),
+  }));
+  return pointsToSvgAttr([...upper, ...lower]);
+}
+
+function buildDatePolyline(
+  points: readonly DatePoint[],
+  axis: HeroAxis,
+  valueToY: (v: number) => number,
+): string | null {
+  if (points.length < 2) return null;
+  return pointsToSvgAttr(
+    points.map((p) => ({
+      x: axis.dateToFrac(p.date) * SVG_WIDTH,
+      y: valueToY(p.value),
+    })),
+  );
+}
+
+function IndicatorOverlaySvg({
+  overlay,
+  axis,
+  bounds,
+  valueToY,
+  seriesId,
+}: {
+  overlay: HeroIndicatorOverlay;
+  axis: HeroAxis;
+  bounds: YBounds;
+  valueToY: (v: number) => number;
+  seriesId?: string;
+}) {
+  const bbPolygon = buildBollingerPolygon(overlay.bollinger, axis, valueToY);
+  const maShortPts = buildDatePolyline(overlay.maShort, axis, valueToY);
+  const maLongPts = buildDatePolyline(overlay.maLong, axis, valueToY);
+  const pastMaxX = (axis.todayFrac * SVG_WIDTH).toFixed(1);
+  const visibleLevels = overlay.levels.filter(
+    (lv) => lv.level >= bounds.min && lv.level <= bounds.max,
+  );
+
+  return (
+    <>
+      {bbPolygon && (
+        <polygon
+          data-hero-band="bollinger"
+          data-hero-series={seriesId}
+          points={bbPolygon}
+          fill={COLOR_NAVY}
+          fillOpacity={BB_FILL_OPACITY}
+        />
+      )}
+      {visibleLevels.map((lv, idx) => {
+        const y = valueToY(lv.level).toFixed(1);
+        return (
+          <line
+            key={`level-${seriesId ?? "main"}-${idx}`}
+            data-hero-level="true"
+            data-hero-series={seriesId}
+            x1="0"
+            y1={y}
+            x2={pastMaxX}
+            y2={y}
+            stroke={COLOR_GOLD_INK}
+            strokeOpacity={KEY_LEVEL_OPACITY}
+            strokeWidth={1}
+            strokeDasharray="2 3"
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      })}
+      {maLongPts && (
+        <polyline
+          data-hero-line="ma-long"
+          data-hero-series={seriesId}
+          points={maLongPts}
+          fill="none"
+          stroke={COLOR_NAVY_LINE}
+          strokeOpacity={MA_STROKE_OPACITY}
+          strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {maShortPts && (
+        <polyline
+          data-hero-line="ma-short"
+          data-hero-series={seriesId}
+          points={maShortPts}
+          fill="none"
+          stroke={COLOR_GOLD_LINE}
+          strokeOpacity={MA_STROKE_OPACITY}
+          strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+    </>
+  );
 }
 
 function buildClimatologyPolygons(
@@ -1179,6 +1308,16 @@ function LineOrMonthlyPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
             </>
           )}
 
+          {/* テクニカル指標（ボリンジャー帯・過去によく止まった水準・移動平均の細線） */}
+          {row.indicators && bounds && valueToY && (
+            <IndicatorOverlaySvg
+              overlay={row.indicators}
+              axis={axis}
+              bounds={bounds}
+              valueToY={valueToY}
+            />
+          )}
+
           {/* 過去の実線またはローソク足 */}
           {drawCandles && valueToY && row.candles && (
             <CandlestickGroup
@@ -1400,6 +1539,22 @@ function RatesPlot({ row, axis }: { row: HeroRow; axis: HeroAxis }) {
               </g>
             ) : null,
           )}
+
+          {/* テクニカル指標（ボリンジャー帯・過去によく止まった水準・移動平均の細線） */}
+          {bounds &&
+            valueToY &&
+            rendered.map(({ sub }) =>
+              sub.indicators ? (
+                <IndicatorOverlaySvg
+                  key={`ind-${sub.id}`}
+                  overlay={sub.indicators}
+                  axis={axis}
+                  bounds={bounds}
+                  valueToY={valueToY}
+                  seriesId={sub.id}
+                />
+              ) : null,
+            )}
 
           {/* 過去の実線またはローソク足（米国＝紺、日本＝金） */}
           {rendered.map(({ sub, color, drawCandles, pastSvgPoints }) =>
@@ -1900,6 +2055,11 @@ function HeroLegend({
   const eventOverlay = eventRow?.eventOverlay ?? null;
   const hasClimatology = rows.some((r) => r.seasonBand?.kind === "climatology");
   const hasMonthlyBand = rows.some((r) => r.seasonBand?.kind === "monthly");
+  const hasIndicators = rows.some(
+    (r) =>
+      Boolean(r.indicators) ||
+      Boolean(r.series && r.series.some((s) => Boolean(s.indicators))),
+  );
   const pastDensity = axis.pastDays / axis.todayFrac;
   const futureDensity = axis.futureDays / (1 - axis.todayFrac);
   const showFutureZoomNote = futureDensity < pastDensity * 0.8;
@@ -1910,6 +2070,7 @@ function HeroLegend({
     !eventOverlay &&
     !hasClimatology &&
     !hasMonthlyBand &&
+    !hasIndicators &&
     !showFutureZoomNote
   ) {
     return null;
@@ -1918,7 +2079,7 @@ function HeroLegend({
   return (
     <div
       data-hero-legend="true"
-      className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-theme-border/40 pt-1 text-[10px] leading-tight text-ink-muted"
+      className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 border-t border-theme-border/40 pt-1 text-[10px] leading-tight text-ink-muted"
     >
       {hasCandles && (
         <span className="inline-flex items-center gap-1">
@@ -1993,6 +2154,11 @@ function HeroLegend({
           <span>{MONTHLY_BAND_CAPTION}</span>
         </span>
       )}
+      {hasIndicators && (
+        <span data-hero-legend-indicators="true">
+          {INDICATOR_LEGEND_CAPTION}
+        </span>
+      )}
       {showFutureZoomNote && <span>{FUTURE_ZOOM_NOTE}</span>}
     </div>
   );
@@ -2025,6 +2191,9 @@ export function HeroTimeline({
           const isSpark = row.kind === "monthly";
           const isRates = row.kind === "rates";
           const summaryWords = buildTodayWords(row);
+          const indicatorWord = isFailed
+            ? undefined
+            : row.today.indicatorShortWord;
 
           let displayValue: string;
           if (row.id === "weather" && !isFailed && weatherSky) {
@@ -2065,12 +2234,16 @@ export function HeroTimeline({
                     {(row.series ?? []).map((sub) => {
                       const subFailed = sub.today.valueText === FAILED_TEXT;
                       const subWords = buildRateSubWords(sub);
+                      const subIndicatorWord = subFailed
+                        ? undefined
+                        : sub.today.indicatorShortWord;
                       const color = rateSeriesColor(sub.id);
                       const fullTitle = [
                         sub.label,
                         sub.today.valueText,
                         sub.today.position?.word,
                         sub.today.regime?.text,
+                        subIndicatorWord,
                       ]
                         .filter(Boolean)
                         .join(" ");
@@ -2093,9 +2266,21 @@ export function HeroTimeline({
                               {sub.shortLabel} {sub.today.valueText}
                             </span>
                           </span>
-                          {subWords && (
+                          {(subWords || subIndicatorWord) && (
                             <span className="text-[10px] text-ink-muted">
                               {subWords}
+                              {subIndicatorWord && (
+                                <>
+                                  {subWords ? "／" : ""}
+                                  <span
+                                    data-hero-indicator-word="true"
+                                    data-hero-series={sub.id}
+                                    className="font-medium text-accent"
+                                  >
+                                    {subIndicatorWord}
+                                  </span>
+                                </>
+                              )}
                             </span>
                           )}
                         </div>
@@ -2114,9 +2299,20 @@ export function HeroTimeline({
                     >
                       {displayValue}
                     </span>
-                    {summaryWords && (
+                    {(summaryWords || indicatorWord) && (
                       <span className="text-[10px] text-ink-muted">
                         {summaryWords}
+                        {indicatorWord && (
+                          <>
+                            {summaryWords ? "／" : ""}
+                            <span
+                              data-hero-indicator-word="true"
+                              className="font-medium text-accent"
+                            >
+                              {indicatorWord}
+                            </span>
+                          </>
+                        )}
                       </span>
                     )}
                   </div>
@@ -2127,9 +2323,20 @@ export function HeroTimeline({
                     >
                       {displayValue}
                     </div>
-                    {summaryWords && (
+                    {(summaryWords || indicatorWord) && (
                       <div className="text-[10px] leading-tight text-ink-muted">
                         {summaryWords}
+                        {indicatorWord && (
+                          <>
+                            {summaryWords ? "／" : ""}
+                            <span
+                              data-hero-indicator-word="true"
+                              className="font-medium text-accent"
+                            >
+                              {indicatorWord}
+                            </span>
+                          </>
+                        )}
                       </div>
                     )}
                     {row.relation && (

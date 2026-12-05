@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AnomalySection } from "@/components/bunseki/AnomalySection";
 import { CalendarSection } from "@/components/bunseki/CalendarSection";
+import { ChartReadingSection } from "@/components/bunseki/ChartReadingSection";
 import { CorrelationMatrix } from "@/components/bunseki/CorrelationMatrix";
 import { CpAnxWBreakdown } from "@/components/bunseki/CpAnxWBreakdown";
 import { DecisionDetailsSections } from "@/components/bunseki/DecisionDetailsSections";
@@ -23,6 +24,7 @@ import {
   watcherForRegion,
 } from "@/lib/bunseki/cabinetWatcher";
 import { buildCalendarEvents } from "@/lib/bunseki/calendarEvents";
+import { buildChartReadingData } from "@/lib/bunseki/chart";
 import {
   correlationMatrix,
   type CorrelationSeriesInput,
@@ -555,6 +557,19 @@ export default async function BunsekiDashboardPage({
     ? shortWeather(prefWeather.today.weather)
     : null;
 
+  const chartReading = buildChartReadingData({
+    todayJst: today,
+    tf,
+    city: region.city,
+    watcherRegionLabel: watcherRegion.label,
+    usdjpy: usdJpyHistRes.ok ? usdJpyHistRes.data : undefined,
+    us10y: us10yHistRes.ok ? us10yHistRes.data : undefined,
+    jp10y: jp10yHistRes.ok ? jp10yHistRes.data : undefined,
+    cotJpy: cotOk && cotJpyFullPoints.length > 0 ? cotJpyFullPoints : undefined,
+    weatherDays: heroWeatherDays,
+    watcherPoints: watcherPair ? watcherPair.current.points : undefined,
+  });
+
   const failedTargets = new Set<ComparisonTargetId>();
   if (!seriesById.usdjpy.ok) failedTargets.add("usdjpy");
   if (!seriesById.us10y.ok) failedTargets.add("us10y");
@@ -661,6 +676,9 @@ export default async function BunsekiDashboardPage({
             />
           </div>
         </details>
+
+        {/* 詳細：チャートの読み方（足と手法）— 既定でたたむ */}
+        <ChartReadingSection data={chartReading} />
 
         {/* 詳細2〜7：意思決定の詳細（#move #asset #estate #economy #deadline #unused） */}
         <DecisionDetailsSections

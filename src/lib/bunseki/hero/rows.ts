@@ -14,6 +14,15 @@ import {
 } from "../astroCalendar";
 import { watcherForRegion, type CabinetWatcherData } from "../cabinetWatcher";
 import {
+  bollinger,
+  DEFAULT_MA_PERIODS,
+  indicatorSummary,
+  keyLevels,
+  smaPair,
+  type IndicatorShortWord,
+  type KeyLevel,
+} from "../chart/indicators";
+import {
   aggregateClose,
   aggregateMean,
   aggregateOhlc,
@@ -84,6 +93,19 @@ export type HeroRowId =
   | "cpi"
   | "housing";
 
+export interface HeroBollingerPoint {
+  readonly date: string;
+  readonly upper: number;
+  readonly lower: number;
+}
+
+export interface HeroIndicatorOverlay {
+  readonly bollinger: readonly HeroBollingerPoint[];
+  readonly maShort: readonly DatePoint[];
+  readonly maLong: readonly DatePoint[];
+  readonly levels: readonly KeyLevel[];
+}
+
 export interface HeroSubSeries {
   readonly id: "us10y" | "jp10y";
   readonly shortLabel: string;
@@ -92,6 +114,7 @@ export interface HeroSubSeries {
   readonly candles?: readonly Ohlc[];
   readonly fan?: FanBand | null;
   readonly fanInsufficient?: boolean;
+  readonly indicators?: HeroIndicatorOverlay | null;
   readonly today: HeroTodaySummary;
   readonly relation?: string;
 }
@@ -143,6 +166,7 @@ export interface HeroTodaySummary {
   readonly word?: string;
   readonly regime?: RegimeResult;
   readonly position?: PositionResult;
+  readonly indicatorShortWord?: IndicatorShortWord;
 }
 
 export interface HeroRow {
@@ -157,6 +181,7 @@ export interface HeroRow {
   readonly series?: readonly HeroSubSeries[];
   readonly fan?: FanBand | null;
   readonly fanInsufficient?: boolean;
+  readonly indicators?: HeroIndicatorOverlay | null;
   readonly seasonBand?: HeroSeasonBand | null;
   readonly eventOverlay?: HeroEventOverlay | null;
   readonly marks?: readonly HeroMark[];
@@ -198,6 +223,103 @@ export interface BuildHeroRowsResult {
 
 const FAILED_TEXT = "取得できませんでした";
 const MIN_RELATION_ABS_R = 0.3;
+const MAX_OVERLAY_POINTS = 260;
+
+function thinOverlaySeries<T extends { readonly date: string }>(
+  items: readonly T[],
+  maxPoints: number = MAX_OVERLAY_POINTS,
+): T[] {
+  if (items.length <= maxPoints) return [...items];
+  const step = Math.ceil(items.length / maxPoints);
+  const out: T[] = [];
+  for (let i = 0; i < items.length; i += step) {
+    out.push(items[i]);
+  }
+  const last = items[items.length - 1];
+  if (out[out.length - 1]?.date !== last.date) {
+    out.push(last);
+  }
+  return out;
+}
+
+function latestContiguousSegment(
+  points: readonly DatePoint[],
+  maxGapDays: number,
+): DatePoint[] {
+  if (points.length <= 1) return [...points];
+  let start = points.length - 1;
+  while (start > 0) {
+    const gap = diffDays(points[start - 1].date, points[start].date);
+    if (gap > maxGapDays) break;
+    start -= 1;
+  }
+  return points.slice(start);
+}
+
+function buildIndicatorOverlay(params: {
+  readonly allCloses: readonly DatePoint[];
+  readonly tf: Tf;
+  readonly kind: "pct" | "diff";
+  readonly axis: HeroAxis;
+}): {
+  readonly overlay: HeroIndicatorOverlay | null;
+  readonly shortWord: IndicatorShortWord | null;
+} {
+  const { allCloses, tf, kind, axis } = params;
+  if (allCloses.length === 0) {
+    return { overlay: null, shortWord: null };
+  }
+
+  const win5y = rangeWindow("5y", axis.today);
+  const closes5y = clipToWindow(allCloses, win5y.from, axis.today);
+  const summarySource =
+    tf === "y" || closes5y.length < 25 ? allCloses : closes5y;
+  const levelSource = tf === "y" || closes5y.length < 11 ? allCloses : closes5y;
+
+  const { short, long } = DEFAULT_MA_PERIODS[tf];
+  const pair = smaPair(allCloses, short, long);
+  const bbAll = bollinger(allCloses, 20, 2);
+
+  const visibleBb: HeroBollingerPoint[] = [];
+  for (const pt of bbAll) {
+    if (pt.date < axis.from || pt.date > axis.today) continue;
+    if (pt.upper === null || pt.lower === null) continue;
+    visibleBb.push({ date: pt.date, upper: pt.upper, lower: pt.lower });
+  }
+
+  const visibleShort: DatePoint[] = [];
+  const visibleLong: DatePoint[] = [];
+  for (const pt of pair) {
+    if (pt.date < axis.from || pt.date > axis.today) continue;
+    if (pt.short !== null) {
+      visibleShort.push({ date: pt.date, value: pt.short });
+    }
+    if (pt.long !== null) {
+      visibleLong.push({ date: pt.date, value: pt.long });
+    }
+  }
+
+  const summary = indicatorSummary(summarySource, tf, kind);
+  const levels = keyLevels(levelSource, { kind, top: 2 });
+
+  const hasAny =
+    visibleBb.length >= 2 ||
+    visibleShort.length >= 2 ||
+    visibleLong.length >= 2 ||
+    levels.length > 0;
+
+  return {
+    overlay: hasAny
+      ? {
+          bollinger: thinOverlaySeries(visibleBb),
+          maShort: thinOverlaySeries(visibleShort),
+          maLong: thinOverlaySeries(visibleLong),
+          levels,
+        }
+      : null,
+    shortWord: summary.shortWord,
+  };
+}
 
 const monthlyCalendarDaysCache = new Map<string, readonly CalendarDay[]>();
 
@@ -431,6 +553,18 @@ function buildWeatherRow(params: {
 
   const aggregatedTemps = tf === "d" ? allTemps : aggregateMean(allTemps, tf);
   const visiblePoints = clipToWindow(aggregatedTemps, axis.from, axis.today);
+  const contiguousTemps = latestContiguousSegment(
+    allTemps.filter((p) => p.date <= axis.today),
+    45,
+  );
+  const indicatorTemps =
+    tf === "d" ? contiguousTemps : aggregateMean(contiguousTemps, tf);
+  const weatherIndicators = buildIndicatorOverlay({
+    allCloses: indicatorTemps,
+    tf,
+    kind: "diff",
+    axis,
+  });
   const dailyClimPoints = climatologyBand(weatherDays, axis.today, axis);
   const climPoints =
     tf === "d"
@@ -522,6 +656,9 @@ function buildWeatherRow(params: {
     kind: "line",
     points: visiblePoints,
     futurePoints: forecastPoints.length > 0 ? forecastPoints : undefined,
+    ...(weatherIndicators.overlay
+      ? { indicators: weatherIndicators.overlay }
+      : {}),
     seasonBand: hasClimatology
       ? { kind: "climatology", points: climPoints }
       : null,
@@ -529,6 +666,9 @@ function buildWeatherRow(params: {
       valueText,
       ...(word ? { word } : {}),
       ...(position ? { position } : {}),
+      ...(weatherIndicators.shortWord
+        ? { indicatorShortWord: weatherIndicators.shortWord }
+        : {}),
     },
     ...(relation ? { relation } : {}),
   };
@@ -730,6 +870,7 @@ function buildMarketSubSeries(params: {
   let latest: DatePoint | null;
   let pos: PositionResult | null;
   let regime: RegimeResult | null;
+  let indicatorCloses: readonly DatePoint[];
 
   if (tf === "d") {
     visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
@@ -749,6 +890,7 @@ function buildMarketSubSeries(params: {
         )
       : null;
     regime = regimeWords(points5y, kind);
+    indicatorCloses = upToToday;
   } else {
     const allBars = aggregateOhlc(upToToday, tf);
     const allCloses: DatePoint[] = allBars.map((b) => ({
@@ -774,7 +916,15 @@ function buildMarketSubSeries(params: {
         )
       : null;
     regime = regimeWords(allCloses, kind);
+    indicatorCloses = allCloses;
   }
+
+  const subIndicators = buildIndicatorOverlay({
+    allCloses: indicatorCloses,
+    tf,
+    kind,
+    axis,
+  });
 
   const fanInsufficient = latest !== null && fan === null;
 
@@ -790,11 +940,15 @@ function buildMarketSubSeries(params: {
     ...(candles ? { candles } : {}),
     fan,
     ...(fanInsufficient ? { fanInsufficient: true } : {}),
+    ...(subIndicators.overlay ? { indicators: subIndicators.overlay } : {}),
     today: {
       valueText: latest ? formatValue(latest.value) : FAILED_TEXT,
       ...(wordParts.length > 0 ? { word: wordParts.join("・") } : {}),
       ...(pos ? { position: pos } : {}),
       ...(regime ? { regime } : {}),
+      ...(subIndicators.shortWord
+        ? { indicatorShortWord: subIndicators.shortWord }
+        : {}),
     },
     ...(relation ? { relation } : {}),
   };
@@ -892,6 +1046,8 @@ function buildMarketRow(params: {
   let latest: DatePoint | null;
   let pos: PositionResult | null;
   let regime: RegimeResult | null;
+  let indicatorCloses: readonly DatePoint[];
+  let indicatorTf: Tf;
   const points5yDaily = clipToWindow(upToToday, win5y.from, win5y.to);
 
   if (tf === "d") {
@@ -911,6 +1067,8 @@ function buildMarketRow(params: {
         )
       : null;
     regime = regimeWords(points5yDaily, kind);
+    indicatorCloses = upToToday;
+    indicatorTf = frequency === "weekly" ? "w" : "d";
   } else if (frequency === "daily") {
     const allBars = aggregateOhlc(upToToday, tf);
     const allCloses: DatePoint[] = allBars.map((b) => ({
@@ -936,6 +1094,8 @@ function buildMarketRow(params: {
         )
       : null;
     regime = regimeWords(allCloses, kind);
+    indicatorCloses = allCloses;
+    indicatorTf = tf;
   } else {
     // 週次系列（CFTC円）：w はそのまま、m/y は終値集計
     const allCloses: DatePoint[] =
@@ -957,7 +1117,16 @@ function buildMarketRow(params: {
         )
       : null;
     regime = regimeWords(allCloses, kind);
+    indicatorCloses = allCloses;
+    indicatorTf = tf;
   }
+
+  const rowIndicators = buildIndicatorOverlay({
+    allCloses: indicatorCloses,
+    tf: indicatorTf,
+    kind,
+    axis,
+  });
 
   const fanInsufficient = latest !== null && fan === null;
 
@@ -1017,12 +1186,16 @@ function buildMarketRow(params: {
     ...(candles ? { candles } : {}),
     fan,
     ...(fanInsufficient ? { fanInsufficient: true } : {}),
+    ...(rowIndicators.overlay ? { indicators: rowIndicators.overlay } : {}),
     ...(includeEventOverlay && tf === "d" ? { eventOverlay } : {}),
     today: {
       valueText: latest ? formatValue(latest.value) : FAILED_TEXT,
       ...(wordParts.length > 0 ? { word: wordParts.join("・") } : {}),
       ...(pos ? { position: pos } : {}),
       ...(regime ? { regime } : {}),
+      ...(rowIndicators.shortWord
+        ? { indicatorShortWord: rowIndicators.shortWord }
+        : {}),
     },
     ...(relation ? { relation } : {}),
   };
@@ -1097,6 +1270,28 @@ function buildMonthlyRows(params: {
     watcherAll.length > 0 ? monthlySeasonBand(watcherAll, axis, "diff") : null;
   const watcherWord =
     decisionLineById.get("business")?.short ?? watcherPos?.word;
+  const watcherUpToToday = watcherAgg.points.filter(
+    (p) => p.date <= axis.today,
+  );
+  const watcherOverlayResult =
+    axis.tf === "m" || axis.tf === "y"
+      ? buildIndicatorOverlay({
+          allCloses: watcherUpToToday,
+          tf: axis.tf,
+          kind: "diff",
+          axis,
+        })
+      : {
+          overlay: null,
+          shortWord:
+            watcherUpToToday.length > 0
+              ? indicatorSummary(
+                  watcher5y.length >= 25 ? watcher5y : watcherUpToToday,
+                  "m",
+                  "diff",
+                ).shortWord
+              : null,
+        };
 
   const watcherRow: HeroRow = {
     id: "watcher",
@@ -1106,6 +1301,9 @@ function buildMonthlyRows(params: {
     drawAs: watcherAgg.drawAs,
     points: watcherVisible,
     futurePoints: monthlyConnectorToToday(watcherLatest, axis.today),
+    ...(watcherOverlayResult.overlay
+      ? { indicators: watcherOverlayResult.overlay }
+      : {}),
     seasonBand: watcherBand ? { kind: "monthly", band: watcherBand } : null,
     today: {
       valueText: watcherLatest
@@ -1113,6 +1311,9 @@ function buildMonthlyRows(params: {
         : FAILED_TEXT,
       ...(watcherWord ? { word: watcherWord } : {}),
       ...(watcherPos ? { position: watcherPos } : {}),
+      ...(watcherOverlayResult.shortWord
+        ? { indicatorShortWord: watcherOverlayResult.shortWord }
+        : {}),
     },
   };
 
@@ -1138,6 +1339,18 @@ function buildMonthlyRows(params: {
     }
   }
 
+  const cpiUpToToday = cpiAgg.points.filter((p) => p.date <= axis.today);
+  const cpiEffTf: Tf = axis.tf === "y" ? "y" : "m";
+  const cpi5y = clipToWindow(cpiUpToToday, win5y.from, axis.today);
+  const cpiShortWord =
+    cpiUpToToday.length > 0
+      ? indicatorSummary(
+          cpiEffTf === "y" || cpi5y.length < 25 ? cpiUpToToday : cpi5y,
+          cpiEffTf,
+          "pct",
+        ).shortWord
+      : null;
+
   const cpiRow: HeroRow = {
     id: "cpi",
     label: "物価",
@@ -1150,6 +1363,7 @@ function buildMonthlyRows(params: {
     today: {
       valueText: cpiLatest ? cpiLatest.value.toFixed(1) : FAILED_TEXT,
       ...(cpiWord ? { word: cpiWord } : {}),
+      ...(cpiShortWord ? { indicatorShortWord: cpiShortWord } : {}),
     },
   };
 
@@ -1188,6 +1402,22 @@ function buildMonthlyRows(params: {
     }
   }
 
+  const housingUpToToday = housingAgg.points.filter(
+    (p) => p.date <= axis.today,
+  );
+  const housingEffTf: Tf = axis.tf === "y" ? "y" : "m";
+  const housing5y = clipToWindow(housingUpToToday, win5y.from, axis.today);
+  const housingShortWord =
+    housingUpToToday.length > 0
+      ? indicatorSummary(
+          housingEffTf === "y" || housing5y.length < 25
+            ? housingUpToToday
+            : housing5y,
+          housingEffTf,
+          "pct",
+        ).shortWord
+      : null;
+
   const housingRow: HeroRow = {
     id: "housing",
     label: "マンション",
@@ -1200,6 +1430,7 @@ function buildMonthlyRows(params: {
     today: {
       valueText: housingLatest ? housingLatest.value.toFixed(1) : FAILED_TEXT,
       ...(housingWord ? { word: housingWord } : {}),
+      ...(housingShortWord ? { indicatorShortWord: housingShortWord } : {}),
     },
   };
 
