@@ -255,8 +255,8 @@ it("地図と表をサーバー描画し、ホームでクエリ起点を受け�
   }
   expect(html).toContain('aria-label="天気地図の凡例"');
   for (const city of data.cities) expect(html).toContain(city.city);
-  expect(html.match(/scope="row"/g)).toHaveLength(20);
-  expect(html).toContain("<details");
+  expect(html.match(/scope="row"/g)).toHaveLength(10);
+  expect(html.match(/10都市の今日の天気（表）/g)).toHaveLength(1);
   expect(html).toContain("10都市の今日の天気（表）");
   expect(html).not.toContain("/houi/today?pref=");
   // 地図とあわせて 2 つの表を持っても、HTML が重くなりすぎない。
@@ -290,9 +290,11 @@ it("地図と表をサーバー描画し、ホームでクエリ起点を受け�
     "(2015). Source of image data product: MODIS (NASA).",
   );
   const home = readFileSync("src/app/page.tsx", "utf8");
-  expect(home).toContain("searchParams");
-  expect(home).toContain("<TodayOverview origin={origin}");
-  expect(home).toMatch(/export const revalidate = 60/);
+  const main = readFileSync("src/components/home/HomeMain.tsx", "utf8");
+  expect(home).not.toMatch(/searchParams/);
+  expect(home).not.toMatch(/cookies\(/);
+  expect(home).toMatch(/export const revalidate = 300/);
+  expect(main).toContain("<TodayOverview origin={origin}");
   const source = readFileSync("src/components/home/TodayOverview.tsx", "utf8");
   expect(source).not.toMatch(/^"use client"/m);
 });
@@ -341,8 +343,8 @@ it("東京から見た方位は気学の伝統的な区切りで、共通の凶�
   const html = renderToStaticMarkup(
     <TodayOverviewCard data={data} board={board} />,
   );
-  // 本命星の表 9 行と都市の表 10 行（畳んだ短い表と lg 以上の全文の表）。
-  expect(html.match(/scope="row"/g)).toHaveLength(29);
+  // 本命星の表 9 行と都市の表 10 行。都市の表は 1 つだけ。
+  expect(html.match(/scope="row"/g)).toHaveLength(19);
   expect(html).toContain("地図では札幌・新潟を赤くしています。");
   expect(html).toContain("北・五黄殺");
   expect(html).toContain("#ffe4e6");

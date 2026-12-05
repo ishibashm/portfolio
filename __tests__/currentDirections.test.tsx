@@ -146,7 +146,10 @@ describe("現在の刻", () => {
     await act(async () => {});
   });
   it("両入口からリンクがあり、一白水星の固定展開をしない", () => {
-    for (const file of ["src/app/page.tsx", "src/app/houi/page.tsx"])
+    for (const file of [
+      "src/components/home/HomeMain.tsx",
+      "src/app/houi/page.tsx",
+    ])
       expect(readFileSync(file, "utf8")).toContain('href="/houi/today"');
     const page = readFileSync("src/app/houi/today/page.tsx", "utf8");
     expect(page).not.toContain("open={star.star === 1}");

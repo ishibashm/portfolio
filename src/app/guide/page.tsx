@@ -5,6 +5,7 @@ import { AdBanner } from "@/components/ads/AdBanner";
 import { GUIDE_INDEX, GUIDE_PAGES } from "@/lib/guideContent";
 import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { OperatorByline } from "@/components/OperatorByline";
 
 /**
  * 使い方ガイドの入口。
@@ -88,6 +89,7 @@ export default function Page() {
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {GUIDE_INDEX.title}
         </h1>
+        <OperatorByline className="mt-3 block text-sm text-ink-muted" />
         <p className="mt-5 max-w-[70ch] text-sm leading-relaxed text-ink">
           {GUIDE_INDEX.lead}
         </p>

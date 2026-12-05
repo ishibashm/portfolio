@@ -61,10 +61,18 @@ it("トップと吉方位一覧は当年の数値スラッグ9件へ直接つな
     "href",
     "/houi/2027/5",
   );
-  for (const file of ["src/app/page.tsx", "src/app/houi/page.tsx"]) {
-    expect(readFileSync(file, "utf8")).toContain("<HonmeiStarLinks");
-    expect(readFileSync(file, "utf8")).toContain("revalidate = 60");
-  }
+  expect(readFileSync("src/components/home/HomeMain.tsx", "utf8")).toContain(
+    "<HonmeiStarLinks",
+  );
+  expect(readFileSync("src/app/page.tsx", "utf8")).toContain(
+    "revalidate = 300",
+  );
+  expect(readFileSync("src/app/houi/page.tsx", "utf8")).toContain(
+    "<HonmeiStarLinks",
+  );
+  expect(readFileSync("src/app/houi/page.tsx", "utf8")).toContain(
+    "revalidate = 60",
+  );
 });
 
 it("トップの目的ボタンはチャットを経由せず4つの道具を開く", () => {
@@ -76,7 +84,7 @@ it("トップの目的ボタンはチャットを経由せず4つの道具を開
     "/houi/tenchusatsu",
     "/houi",
   ]);
-  const home = readFileSync("src/app/page.tsx", "utf8");
+  const home = readFileSync("src/components/home/HomeMain.tsx", "utf8");
   expect(home).toContain("<PurposeLinks");
   // #1785 が AgentEntry を外して指さしのしるべが消えた。目的ボタンは残し、案内役を戻す。
   expect(home).toContain("<AgentEntry");
