@@ -26,3 +26,6 @@ public/draco/gltf/**
 
 # カタログから生成する索引は転送量を抑えるため詰めて置く。
 src/data/plateauBldgTilesets.json
+
+# 成約査定の集計 JSON。転送サイズを抑えるため機械生成のまま置く。
+src/data/appraisalStats.json

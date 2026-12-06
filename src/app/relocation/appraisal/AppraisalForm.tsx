@@ -10,6 +10,7 @@ import {
 } from "@/utils/housingIncentive";
 import { PlaceInput } from "@/components/relocation/PlaceInput";
 import type { Appraisal } from "@/utils/appraisal";
+import { periodLabel } from "@/utils/appraisalStats";
 
 /**
  * 検討中の物件を 1 件入力して、近所の成約の分布に当てる。
@@ -30,6 +31,12 @@ interface Response {
   appraisal: Appraisal | null;
   candidatesNearby: number;
   years: { from: number; to: number };
+  period?: {
+    fromYear: number;
+    fromQuarter: number;
+    toYear: number;
+    toQuarter: number;
+  };
   dataAvailable?: boolean;
   message?: string;
 }
@@ -245,31 +252,32 @@ export function AppraisalForm() {
             この場所では出せませんでした
           </h2>
           <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-ink-muted">
-            {result.dataAvailable === false
-              ? result.message
-              : "条件をいちばん緩めても、比べられる成約が 5 件に届きませんでした。"}
+            {result.candidatesNearby === 0
+              ? "この範囲には中古マンションの成約がありません。郊外や、マンションの少ない地域だとこうなります。"
+              : "成約はありましたが、面積や築年が離れすぎていました。条件を変えてお試しください。"}
             <strong>足りないまま出すより、出せないと言うほうがよい</strong>
             と考えています。
           </p>
           {result.dataAvailable !== false && (
             <p className="mt-2 text-xs font-mono text-ink-muted">
-              近所（区画 2 つぶんの範囲）にあった中古マンションの成約:{" "}
-              {result.candidatesNearby} 件／対象年 {result.years.from}〜
-              {result.years.to}
+              周辺（区画 3×3、約 15km 四方）にあった中古マンションの成約:{" "}
+              {result.candidatesNearby} 件／集計期間{" "}
+              {result.period
+                ? periodLabel(result.period)
+                : `${result.years.from}〜${result.years.to} 年`}
             </p>
           )}
-          <p className="mt-2 max-w-[70ch] text-[12px] leading-relaxed text-ink-muted">
-            {result.dataAvailable === false
-              ? "個別事例 API は生データを保持していません。集計済みの相場は購入相場ページで確認できます。"
-              : result.candidatesNearby === 0
-                ? "この範囲には中古マンションの成約がありません。郊外や、マンションの少ない地域だとこうなります。"
-                : "成約はありましたが、面積や築年が離れすぎていました。面積の入力を見直すか、別の物件で試してください。"}
-          </p>
         </section>
       )}
 
       {a && (
         <>
+          {a.lowSample && (
+            <p className="rounded-xl border border-theme-border bg-theme-gold-soft p-3 text-sm font-bold text-ink">
+              比較できる成約は {a.n}{" "}
+              件です。件数が少なく、相場の幅が大きくなる可能性があります。
+            </p>
+          )}
           {/* 結論 */}
           {a.asking && (
             <section className="rounded-2xl border border-theme-border bg-theme-surface p-5">
@@ -406,6 +414,13 @@ export function AppraisalForm() {
           */}
           <section className="rounded-2xl border border-theme-border bg-theme-gold-soft p-4">
             <h2 className="text-sm font-bold text-ink">この数字の出どころ</h2>
+            <p className="mt-2 text-[12px] leading-relaxed text-ink">
+              出典: 国土交通省 不動産情報ライブラリ（成約価格情報）。期間は{" "}
+              {result?.period
+                ? periodLabel(result.period)
+                : `${a.tradeYears.from}〜${a.tradeYears.to} 年`}
+              。集計値から計算しています。
+            </p>
             <dl className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-ink">
               <div>
                 <dt className="inline font-bold">比べた成約：</dt>
@@ -420,9 +435,11 @@ export function AppraisalForm() {
             </dl>
             <ul className="mt-3 space-y-1.5">
               <li className="max-w-[70ch] text-[12px] leading-relaxed text-ink">
-                ・<strong>時点の補正をしていません。</strong>
-                上の数字は {a.tradeYears.from}〜{a.tradeYears.to}{" "}
-                年の水準で、今日の水準ではありません。
+                ・<strong>時点の補正をしていません。</strong>上の数字は{" "}
+                {result?.period
+                  ? periodLabel(result.period)
+                  : `${a.tradeYears.from}〜${a.tradeYears.to} 年`}
+                の水準で、今日の水準ではありません。
               </li>
               <li className="max-w-[70ch] text-[12px] leading-relaxed text-ink">
                 ・<strong>階・向き・管理状態は見ていません。</strong>
@@ -431,6 +448,12 @@ export function AppraisalForm() {
               <li className="max-w-[70ch] text-[12px] leading-relaxed text-ink">
                 ・成約価格は国土交通省の公表値です。売出価格ではないので、
                 <strong>実際に成立した額</strong>で比べています。
+              </li>
+              <li className="max-w-[70ch] text-[12px] leading-relaxed text-ink">
+                ・1 件ずつの成約ではなく、区画・築年 5
+                年刻み・面積帯ごとに数えた集計から計算しています。㎡単価は約 8%
+                刻みで数えているので、分位点は最大で約 ±4%
+                丸まります。座標は町丁目の代表点です。
               </li>
             </ul>
           </section>

@@ -35,7 +35,7 @@ import { CELL_DEGREES, cellIdFor } from "@/utils/yieldStats";
  *
  * ## まだ入れていない補正
  *
- * **時点補正。**成約は 2023〜2025 年で、今日の水準ではない。国交省の
+ * **時点補正。**成約の対象期間は集計 JSON の period に従い、今日の水準ではない。国交省の
  * 不動産価格指数を掛ければ直せるが、まだ取り込んでいない。**入れるまでは
  * 「その時期の水準」だと画面に書くこと。**
  */
@@ -202,6 +202,8 @@ export interface Appraisal {
   } | null;
   /** 成約の時点。時点補正をまだしていないので、そのまま出す */
   tradeYears: { from: number; to: number };
+  /** 標本が20件未満である注意表示 */
+  lowSample?: boolean;
 }
 
 /**
