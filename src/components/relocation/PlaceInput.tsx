@@ -193,6 +193,12 @@ export function PlaceInput({
   const [notice, setNotice] = React.useState<string | null>(null);
   const [picked, setPicked] = React.useState<string | null>(null);
   const [showCoords, setShowCoords] = React.useState(false);
+  const [latDraft, setLatDraft] = React.useState(
+    lat === null ? "" : String(lat),
+  );
+  const [lonDraft, setLonDraft] = React.useState(
+    lon === null ? "" : String(lon),
+  );
   /** 決めた点が粗いときの断り（/api/geocode の source から）。 */
   const [precisionNote, setPrecisionNote] = React.useState<string | null>(null);
   const [showMap, setShowMap] = React.useState(false);
@@ -215,6 +221,45 @@ export function PlaceInput({
     lat: number;
     lon: number;
   } | null>(null);
+
+  /* 緯度経度の欄は文字列の下書きで持つ。数値の制御入力だと、もう片方が
+     まだ空のときに打った値が捨てられ、空の状態から入れられなかった。
+     外から点が変わったら下書きを合わせる（数値として同じなら打ちかけを残す） */
+  const [syncedPoint, setSyncedPoint] = React.useState({ lat, lon });
+  if (syncedPoint.lat !== lat || syncedPoint.lon !== lon) {
+    // 描画中に合わせる（effect で setState すると描画が二度走る）
+    setSyncedPoint({ lat, lon });
+    const draftFor = (draft: string, value: number | null) => {
+      if (value === null) return "";
+      const parsed = draft.trim() === "" ? NaN : Number(draft);
+      return parsed === value ? draft : String(value);
+    };
+    setLatDraft((draft) => draftFor(draft, lat));
+    setLonDraft((draft) => draftFor(draft, lon));
+  }
+
+  const updateCoordDrafts = (nextLat: string, nextLon: string) => {
+    setLatDraft(nextLat);
+    setLonDraft(nextLon);
+    if (!nextLat.trim() || !nextLon.trim()) return;
+    const nextLatNumber = Number(nextLat);
+    const nextLonNumber = Number(nextLon);
+    if (
+      !Number.isFinite(nextLatNumber) ||
+      !Number.isFinite(nextLonNumber) ||
+      nextLatNumber < -90 ||
+      nextLatNumber > 90 ||
+      nextLonNumber < -180 ||
+      nextLonNumber > 180
+    )
+      return;
+    /* 手で直したら地名は捨てる。座標だけ動いて名前が残ると、
+       別の場所に前の地名が付いたまま出る */
+    setPicked(null);
+    setPrecisionNote(null);
+    setNearby(null);
+    onChange(nextLatNumber, nextLonNumber);
+  };
 
   /**
    * 打っている途中で候補を引く。1 文字ごとに外へ出すと公共の口を
@@ -568,16 +613,9 @@ export function PlaceInput({
           <input
             type="number"
             step="0.000001"
-            value={lat ?? ""}
+            value={latDraft}
             onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              if (!Number.isFinite(v) || lon === null) return;
-              /* 手で直したら地名は捨てる。座標だけ動いて名前が残ると、
-                 別の場所に前の地名が付いたまま出る */
-              setPicked(null);
-              setPrecisionNote(null);
-              setNearby(null);
-              onChange(v, lon);
+              updateCoordDrafts(e.target.value, lonDraft);
             }}
             placeholder="緯度"
             className={s.coordInput}
@@ -585,14 +623,9 @@ export function PlaceInput({
           <input
             type="number"
             step="0.000001"
-            value={lon ?? ""}
+            value={lonDraft}
             onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              if (!Number.isFinite(v) || lat === null) return;
-              setPicked(null);
-              setPrecisionNote(null);
-              setNearby(null);
-              onChange(lat, v);
+              updateCoordDrafts(latDraft, e.target.value);
             }}
             placeholder="経度"
             className={s.coordInput}

@@ -227,14 +227,14 @@ export function AppraisalForm() {
           type="button"
           onClick={submit}
           disabled={!ready || busy}
-          className="rounded-xl bg-stone-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-stone-900 disabled:cursor-not-allowed disabled:bg-stone-300"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:bg-theme-subtle disabled:text-ink-muted"
         >
           {busy ? "近所の成約を調べています…" : "近所の成約と比べる"}
         </button>
       </section>
 
       {error && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-ink">
+        <p className="rounded-xl border border-theme-border bg-theme-gold-soft p-3 text-sm text-ink">
           {error}
         </p>
       )}
@@ -251,11 +251,13 @@ export function AppraisalForm() {
             <strong>足りないまま出すより、出せないと言うほうがよい</strong>
             と考えています。
           </p>
-          <p className="mt-2 text-xs font-mono text-ink-muted">
-            近所（区画 2 つぶんの範囲）にあった中古マンションの成約:{" "}
-            {result.candidatesNearby} 件／対象年 {result.years.from}〜
-            {result.years.to}
-          </p>
+          {result.dataAvailable !== false && (
+            <p className="mt-2 text-xs font-mono text-ink-muted">
+              近所（区画 2 つぶんの範囲）にあった中古マンションの成約:{" "}
+              {result.candidatesNearby} 件／対象年 {result.years.from}〜
+              {result.years.to}
+            </p>
+          )}
           <p className="mt-2 max-w-[70ch] text-[12px] leading-relaxed text-ink-muted">
             {result.dataAvailable === false
               ? "個別事例 API は生データを保持していません。集計済みの相場は購入相場ページで確認できます。"
@@ -402,7 +404,7 @@ export function AppraisalForm() {
             明細。**数字と同じ画面に置く。**折りたたむと、緩めた条件で
             出した数字が根拠のある数字に見えてしまう。
           */}
-          <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+          <section className="rounded-2xl border border-theme-border bg-theme-gold-soft p-4">
             <h2 className="text-sm font-bold text-ink">この数字の出どころ</h2>
             <dl className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-ink">
               <div>
