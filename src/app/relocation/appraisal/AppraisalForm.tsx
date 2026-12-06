@@ -234,14 +234,14 @@ export function AppraisalForm() {
           type="button"
           onClick={submit}
           disabled={!ready || busy}
-          className="rounded-xl bg-stone-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-stone-900 disabled:cursor-not-allowed disabled:bg-stone-300"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:bg-theme-subtle disabled:text-ink-muted"
         >
           {busy ? "近所の成約を調べています…" : "近所の成約と比べる"}
         </button>
       </section>
 
       {error && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-ink">
+        <p className="rounded-xl border border-theme-border bg-theme-gold-soft p-3 text-sm text-ink">
           {error}
         </p>
       )}
@@ -258,13 +258,15 @@ export function AppraisalForm() {
             <strong>足りないまま出すより、出せないと言うほうがよい</strong>
             と考えています。
           </p>
-          <p className="mt-2 text-xs font-mono text-ink-muted">
-            周辺（区画 3×3、約 15km 四方）にあった中古マンションの成約:{" "}
-            {result.candidatesNearby} 件／集計期間{" "}
-            {result.period
-              ? periodLabel(result.period)
-              : `${result.years.from}〜${result.years.to} 年`}
-          </p>
+          {result.dataAvailable !== false && (
+            <p className="mt-2 text-xs font-mono text-ink-muted">
+              周辺（区画 3×3、約 15km 四方）にあった中古マンションの成約:{" "}
+              {result.candidatesNearby} 件／集計期間{" "}
+              {result.period
+                ? periodLabel(result.period)
+                : `${result.years.from}〜${result.years.to} 年`}
+            </p>
+          )}
         </section>
       )}
 
