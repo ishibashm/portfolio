@@ -95,7 +95,7 @@ export function CandidateDates({
         type="button"
         disabled={!ready || (loading && !stale)}
         onClick={search}
-        className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-bold text-white disabled:opacity-50"
+        className="min-h-11 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-50"
       >
         {loading && !stale ? "候補日を計算中…" : "候補日を出す"}
       </button>
