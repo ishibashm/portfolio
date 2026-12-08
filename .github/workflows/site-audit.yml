@@ -80,6 +80,44 @@ jobs:
             sleep 0.3
           done <<< "$URLS"
 
+          # **1 回だけの 5xx は、もう 1 度だけ読んでから決める。**
+          # 545 URL のうち 1 つだけが 503 を返して赤くなる夜が続いた
+          # （2026-12-05 /houi/area/27128、2026-12-08 /guide/find-property）。
+          # どちらも同じ時刻にデプロイも他のワークフローも無く、回し直すと
+          # 200 だった。本番は min-instances=0 / max-instances=2 なので、
+          # 実例のどこかで一瞬受け付けられなかったものと見ている（原因は
+          # Cloud Run のログが要る）。
+          #
+          # **黙って通さない。**読み直して 200 なら失敗にはしないが、
+          # ::warning:: で Summary に残し、回数が見えるようにする。
+          # 2 回目も 200 でなければ、これまでどおり失敗にする。4xx は
+          # 読み直さない（一時的な理由で 404 になることは無い）。
+          if [ -n "$BAD" ]; then
+            STILL=""
+            FLAKY=""
+            sleep 20
+            while IFS= read -r line; do
+              [ -z "$line" ] && continue
+              first="${line%% *}"
+              url="${line#* }"
+              case "$first" in
+                5*) code=$(curl -s -o /dev/null -w "%{http_code}" -A "cloud-palette-site-audit" "$url") ;;
+                *) code="$first" ;;
+              esac
+              if [ "$code" = "200" ]; then
+                FLAKY="$FLAKY$first→200 $url"$'\n'
+              else
+                STILL="$STILL$code $url"$'\n'
+              fi
+              sleep 0.3
+            done <<< "$BAD"
+            BAD="$STILL"
+            if [ -n "$FLAKY" ]; then
+              echo "::warning::1 回目に 5xx、読み直すと 200 だった URL（本番が一瞬受け付けなかった）:" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "$FLAKY" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+
           if [ -n "$BAD" ]; then
             echo "::error::200 以外を返した URL:" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "$BAD" | tee -a "$GITHUB_STEP_SUMMARY"
