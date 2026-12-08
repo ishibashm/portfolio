@@ -656,7 +656,7 @@ export default function DirectionTownsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-theme-accent-soft via-background to-theme-gold-soft text-ink p-4 md:p-8 font-sans">
+    <div className="min-h-screen text-ink p-4 md:p-8 font-sans">
       {/* 地図と一覧を左右に並べる画面なので、余った幅はそのまま地図の
           描画面積になる（CLAUDE.md 3 節「頁の横幅」）。 */}
       <div className="max-w-[2560px] mx-auto space-y-6">

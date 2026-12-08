@@ -25,8 +25,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
+  /* 背景のグラデーションはここで 1 枚だけ敷く。以前は page.tsx の器が
+     自分で敷いていて、上の概要カードの下端がちょうどその境目に乗り、
+     カードが背景の切り替わりで切られたように見えていた。 */
   return (
-    <>
+    <div className="bg-gradient-to-br from-theme-accent-soft via-background to-theme-gold-soft text-ink">
       <ToolPageIntro
         guideHref="/guide/find-property"
         guideLabel="街の探し方を読む"
@@ -105,6 +108,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </details>
       </div>
       {children}
-    </>
+    </div>
   );
 }
