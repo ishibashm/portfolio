@@ -137,6 +137,24 @@ export default function TimingLayout({
         </div>
       </div>
       {children}
+      <div className="mx-auto max-w-[1700px] px-4 py-8 md:px-8">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-theme-border pt-6 text-xs text-ink-muted">
+          <Link
+            href="/koyomi-jijitsu"
+            prefetch={false}
+            className="text-accent underline hover:opacity-80"
+          >
+            年間の事実カレンダー（天文の事実・公表日程）を見る
+          </Link>
+          <Link
+            href="/rekishi"
+            prefetch={false}
+            className="text-accent underline hover:opacity-80"
+          >
+            人が決断に使ってきた手がかりの歴史（参考ライブラリ）を見る
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
