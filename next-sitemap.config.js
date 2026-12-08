@@ -588,6 +588,10 @@ module.exports = {
         "/annai",
         /* 吉方位取りプランナー。クエリ無しは索引、クエリ付きは頁側で noindex。 */
         "/houi/planner",
+        /* 凶の内訳と、無理のない候補日／引越しの総額と見積もりの幅。
+           どちらもクエリ無しは索引、クエリ付きは頁側で noindex。 */
+        "/houi/bad-direction-breakdown",
+        "/relocation/total-cost",
       ].map((loc) => config.transform(config, loc)),
     ),
 };

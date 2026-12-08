@@ -1,0 +1,3845 @@
+[
+  {
+    "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "318554",
+    "lev_money_positions_long": "53146",
+    "lev_money_positions_short": "88768"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2093279",
+    "lev_money_positions_long": "181845",
+    "lev_money_positions_short": "430205"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-12-01T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "458509",
+    "lev_money_positions_long": "85180",
+    "lev_money_positions_short": "110692"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "477275",
+    "lev_money_positions_long": "97838",
+    "lev_money_positions_short": "105520"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2177354",
+    "lev_money_positions_long": "209829",
+    "lev_money_positions_short": "442266"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "357608",
+    "lev_money_positions_long": "65078",
+    "lev_money_positions_short": "119555"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "397522",
+    "lev_money_positions_long": "54280",
+    "lev_money_positions_short": "127196"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2096958",
+    "lev_money_positions_long": "197833",
+    "lev_money_positions_short": "432811"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "390361",
+    "lev_money_positions_long": "93108",
+    "lev_money_positions_short": "116898"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "355713",
+    "lev_money_positions_long": "61548",
+    "lev_money_positions_short": "96310"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2017687",
+    "lev_money_positions_long": "145755",
+    "lev_money_positions_short": "448815"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "388875",
+    "lev_money_positions_long": "89089",
+    "lev_money_positions_short": "105944"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "371222",
+    "lev_money_positions_long": "66970",
+    "lev_money_positions_short": "98449"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1986532",
+    "lev_money_positions_long": "125269",
+    "lev_money_positions_short": "497587"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-11-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "380641",
+    "lev_money_positions_long": "82058",
+    "lev_money_positions_short": "96875"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-27T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "378372",
+    "lev_money_positions_long": "73606",
+    "lev_money_positions_short": "99940"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-27T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1955711",
+    "lev_money_positions_long": "102079",
+    "lev_money_positions_short": "502683"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-27T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "374026",
+    "lev_money_positions_long": "76365",
+    "lev_money_positions_short": "90995"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-20T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "433778",
+    "lev_money_positions_long": "84851",
+    "lev_money_positions_short": "105741"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-20T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1935470",
+    "lev_money_positions_long": "135034",
+    "lev_money_positions_short": "506279"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-20T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "379141",
+    "lev_money_positions_long": "69351",
+    "lev_money_positions_short": "92241"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-13T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "448469",
+    "lev_money_positions_long": "88587",
+    "lev_money_positions_short": "87482"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-13T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1931607",
+    "lev_money_positions_long": "121404",
+    "lev_money_positions_short": "530130"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-13T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "373502",
+    "lev_money_positions_long": "65309",
+    "lev_money_positions_short": "98982"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-06T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "441261",
+    "lev_money_positions_long": "89535",
+    "lev_money_positions_short": "84041"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-06T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1932227",
+    "lev_money_positions_long": "113223",
+    "lev_money_positions_short": "528310"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-10-06T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "368138",
+    "lev_money_positions_long": "66123",
+    "lev_money_positions_short": "91166"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-29T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "421113",
+    "lev_money_positions_long": "89206",
+    "lev_money_positions_short": "96673"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-29T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1895922",
+    "lev_money_positions_long": "125453",
+    "lev_money_positions_short": "497942"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-29T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "360720",
+    "lev_money_positions_long": "77429",
+    "lev_money_positions_short": "91590"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-22T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "378701",
+    "lev_money_positions_long": "92923",
+    "lev_money_positions_short": "85500"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-22T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1890653",
+    "lev_money_positions_long": "120133",
+    "lev_money_positions_short": "495707"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-22T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "412323",
+    "lev_money_positions_long": "79433",
+    "lev_money_positions_short": "94448"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-15T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2446519",
+    "lev_money_positions_long": "161176",
+    "lev_money_positions_short": "454319"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-15T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "446060",
+    "lev_money_positions_long": "90002",
+    "lev_money_positions_short": "106506"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-15T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "542802",
+    "lev_money_positions_long": "110302",
+    "lev_money_positions_short": "87132"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-08T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "499635",
+    "lev_money_positions_long": "81760",
+    "lev_money_positions_short": "130858"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-08T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2071836",
+    "lev_money_positions_long": "155517",
+    "lev_money_positions_short": "496621"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-08T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "431671",
+    "lev_money_positions_long": "91185",
+    "lev_money_positions_short": "114455"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-01T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "410574",
+    "lev_money_positions_long": "86075",
+    "lev_money_positions_short": "112333"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-01T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2046914",
+    "lev_money_positions_long": "165311",
+    "lev_money_positions_short": "482875"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-09-01T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "411882",
+    "lev_money_positions_long": "58529",
+    "lev_money_positions_short": "160717"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-25T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "378681",
+    "lev_money_positions_long": "78872",
+    "lev_money_positions_short": "109015"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-25T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2045669",
+    "lev_money_positions_long": "150526",
+    "lev_money_positions_short": "465730"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-25T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "384216",
+    "lev_money_positions_long": "66528",
+    "lev_money_positions_short": "143570"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-18T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "417768",
+    "lev_money_positions_long": "95147",
+    "lev_money_positions_short": "114240"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-18T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2072358",
+    "lev_money_positions_long": "166291",
+    "lev_money_positions_short": "447693"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-18T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "380811",
+    "lev_money_positions_long": "67776",
+    "lev_money_positions_short": "135747"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-11T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "382010",
+    "lev_money_positions_long": "83434",
+    "lev_money_positions_short": "95561"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-11T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2119506",
+    "lev_money_positions_long": "205744",
+    "lev_money_positions_short": "486190"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-11T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "391874",
+    "lev_money_positions_long": "74973",
+    "lev_money_positions_short": "128043"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-04T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "369655",
+    "lev_money_positions_long": "94849",
+    "lev_money_positions_short": "91076"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-04T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2116079",
+    "lev_money_positions_long": "206039",
+    "lev_money_positions_short": "536038"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-08-04T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "419393",
+    "lev_money_positions_long": "75758",
+    "lev_money_positions_short": "136583"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-28T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "343094",
+    "lev_money_positions_long": "79888",
+    "lev_money_positions_short": "92177"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-28T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1984408",
+    "lev_money_positions_long": "155964",
+    "lev_money_positions_short": "453440"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-28T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "432366",
+    "lev_money_positions_long": "76752",
+    "lev_money_positions_short": "178742"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-21T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "396485",
+    "lev_money_positions_long": "96868",
+    "lev_money_positions_short": "93770"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-21T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1939493",
+    "lev_money_positions_long": "146834",
+    "lev_money_positions_short": "469699"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-21T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "423796",
+    "lev_money_positions_long": "81033",
+    "lev_money_positions_short": "177218"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-14T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "389088",
+    "lev_money_positions_long": "100776",
+    "lev_money_positions_short": "90587"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-14T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1941500",
+    "lev_money_positions_long": "135454",
+    "lev_money_positions_short": "500456"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-14T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "396514",
+    "lev_money_positions_long": "80938",
+    "lev_money_positions_short": "171399"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-07T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "372859",
+    "lev_money_positions_long": "85768",
+    "lev_money_positions_short": "80656"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-07T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1969636",
+    "lev_money_positions_long": "134932",
+    "lev_money_positions_short": "496807"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-07-07T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "398103",
+    "lev_money_positions_long": "84990",
+    "lev_money_positions_short": "175073"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-30T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1967167",
+    "lev_money_positions_long": "150556",
+    "lev_money_positions_short": "511025"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-30T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "354497",
+    "lev_money_positions_long": "73565",
+    "lev_money_positions_short": "75582"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-30T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "438825",
+    "lev_money_positions_long": "87437",
+    "lev_money_positions_short": "202837"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-23T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1980254",
+    "lev_money_positions_long": "185058",
+    "lev_money_positions_short": "558526"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-23T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "353236",
+    "lev_money_positions_long": "71314",
+    "lev_money_positions_short": "90177"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-23T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "431030",
+    "lev_money_positions_long": "90764",
+    "lev_money_positions_short": "187856"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-16T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "520825",
+    "lev_money_positions_long": "93889",
+    "lev_money_positions_short": "190661"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-16T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2579920",
+    "lev_money_positions_long": "157203",
+    "lev_money_positions_short": "672723"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-16T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "408302",
+    "lev_money_positions_long": "86619",
+    "lev_money_positions_short": "99914"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-09T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "410407",
+    "lev_money_positions_long": "67684",
+    "lev_money_positions_short": "102974"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-09T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2203164",
+    "lev_money_positions_long": "168247",
+    "lev_money_positions_short": "619833"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-09T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "505075",
+    "lev_money_positions_long": "91168",
+    "lev_money_positions_short": "191012"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-02T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "410614",
+    "lev_money_positions_long": "80763",
+    "lev_money_positions_short": "113796"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-02T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2149231",
+    "lev_money_positions_long": "159638",
+    "lev_money_positions_short": "660370"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-06-02T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "505555",
+    "lev_money_positions_long": "88645",
+    "lev_money_positions_short": "176708"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-26T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "384562",
+    "lev_money_positions_long": "65926",
+    "lev_money_positions_short": "115262"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-26T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2093621",
+    "lev_money_positions_long": "149287",
+    "lev_money_positions_short": "607067"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-26T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "427294",
+    "lev_money_positions_long": "87395",
+    "lev_money_positions_short": "157903"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-19T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "440161",
+    "lev_money_positions_long": "76102",
+    "lev_money_positions_short": "128006"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-19T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2068443",
+    "lev_money_positions_long": "164096",
+    "lev_money_positions_short": "565650"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-19T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "396573",
+    "lev_money_positions_long": "81097",
+    "lev_money_positions_short": "146042"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-12T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "403191",
+    "lev_money_positions_long": "71913",
+    "lev_money_positions_short": "119492"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-12T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2056229",
+    "lev_money_positions_long": "148507",
+    "lev_money_positions_short": "580945"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-12T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "362042",
+    "lev_money_positions_long": "75029",
+    "lev_money_positions_short": "137469"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-05T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "387090",
+    "lev_money_positions_long": "77895",
+    "lev_money_positions_short": "116698"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-05T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1987685",
+    "lev_money_positions_long": "140585",
+    "lev_money_positions_short": "546460"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-05-05T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "354005",
+    "lev_money_positions_long": "86085",
+    "lev_money_positions_short": "138982"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-28T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "362343",
+    "lev_money_positions_long": "60287",
+    "lev_money_positions_short": "100608"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-28T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1959933",
+    "lev_money_positions_long": "120508",
+    "lev_money_positions_short": "527998"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-28T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "372780",
+    "lev_money_positions_long": "81800",
+    "lev_money_positions_short": "157602"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-21T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "338391",
+    "lev_money_positions_long": "49672",
+    "lev_money_positions_short": "92055"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-21T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1963317",
+    "lev_money_positions_long": "124833",
+    "lev_money_positions_short": "537154"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-21T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "351782",
+    "lev_money_positions_long": "80220",
+    "lev_money_positions_short": "148717"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-14T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "354344",
+    "lev_money_positions_long": "77737",
+    "lev_money_positions_short": "132182"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-14T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1959076",
+    "lev_money_positions_long": "123136",
+    "lev_money_positions_short": "543492"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-14T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "365168",
+    "lev_money_positions_long": "65256",
+    "lev_money_positions_short": "95078"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-07T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1929090",
+    "lev_money_positions_long": "148276",
+    "lev_money_positions_short": "392759"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-07T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "346605",
+    "lev_money_positions_long": "55648",
+    "lev_money_positions_short": "100607"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-04-07T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "349373",
+    "lev_money_positions_long": "76763",
+    "lev_money_positions_short": "127873"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-31T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "345276",
+    "lev_money_positions_long": "77232",
+    "lev_money_positions_short": "123414"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-31T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1947769",
+    "lev_money_positions_long": "163425",
+    "lev_money_positions_short": "396837"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-31T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "348816",
+    "lev_money_positions_long": "58211",
+    "lev_money_positions_short": "100457"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "342684",
+    "lev_money_positions_long": "61060",
+    "lev_money_positions_short": "101520"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1879423",
+    "lev_money_positions_long": "135794",
+    "lev_money_positions_short": "479921"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "328210",
+    "lev_money_positions_long": "67921",
+    "lev_money_positions_short": "122773"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "390595",
+    "lev_money_positions_long": "53142",
+    "lev_money_positions_short": "117767"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2330659",
+    "lev_money_positions_long": "149731",
+    "lev_money_positions_short": "490238"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "326688",
+    "lev_money_positions_long": "69103",
+    "lev_money_positions_short": "134532"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "388129",
+    "lev_money_positions_long": "64308",
+    "lev_money_positions_short": "129111"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1996720",
+    "lev_money_positions_long": "156297",
+    "lev_money_positions_short": "506286"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "427718",
+    "lev_money_positions_long": "77546",
+    "lev_money_positions_short": "126765"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "390306",
+    "lev_money_positions_long": "76336",
+    "lev_money_positions_short": "107548"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2060733",
+    "lev_money_positions_long": "157124",
+    "lev_money_positions_short": "563464"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-03-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "416977",
+    "lev_money_positions_long": "88766",
+    "lev_money_positions_short": "122991"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "359373",
+    "lev_money_positions_long": "57593",
+    "lev_money_positions_short": "86973"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2017196",
+    "lev_money_positions_long": "117617",
+    "lev_money_positions_short": "592997"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "369721",
+    "lev_money_positions_long": "87174",
+    "lev_money_positions_short": "113491"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "373919",
+    "lev_money_positions_long": "48861",
+    "lev_money_positions_short": "76025"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1966090",
+    "lev_money_positions_long": "118591",
+    "lev_money_positions_short": "582883"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "354328",
+    "lev_money_positions_long": "82783",
+    "lev_money_positions_short": "112104"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "371911",
+    "lev_money_positions_long": "58053",
+    "lev_money_positions_short": "80526"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1934958",
+    "lev_money_positions_long": "123601",
+    "lev_money_positions_short": "547305"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "334948",
+    "lev_money_positions_long": "69883",
+    "lev_money_positions_short": "123750"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "364584",
+    "lev_money_positions_long": "61447",
+    "lev_money_positions_short": "81148"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1928476",
+    "lev_money_positions_long": "132546",
+    "lev_money_positions_short": "580671"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-02-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "303673",
+    "lev_money_positions_long": "58399",
+    "lev_money_positions_short": "112851"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-27T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1897461",
+    "lev_money_positions_long": "111546",
+    "lev_money_positions_short": "538548"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-27T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "300726",
+    "lev_money_positions_long": "52084",
+    "lev_money_positions_short": "123850"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-27T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "362402",
+    "lev_money_positions_long": "57816",
+    "lev_money_positions_short": "76594"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-20T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "292607",
+    "lev_money_positions_long": "52959",
+    "lev_money_positions_short": "137696"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-20T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1926910",
+    "lev_money_positions_long": "116526",
+    "lev_money_positions_short": "530611"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-20T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "397483",
+    "lev_money_positions_long": "49673",
+    "lev_money_positions_short": "86899"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-13T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1909351",
+    "lev_money_positions_long": "109159",
+    "lev_money_positions_short": "555139"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-13T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "404046",
+    "lev_money_positions_long": "66312",
+    "lev_money_positions_short": "89969"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-13T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "294242",
+    "lev_money_positions_long": "43869",
+    "lev_money_positions_short": "142519"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-06T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "287715",
+    "lev_money_positions_long": "47898",
+    "lev_money_positions_short": "111128"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-06T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1945513",
+    "lev_money_positions_long": "128725",
+    "lev_money_positions_short": "544629"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2026-01-06T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "408257",
+    "lev_money_positions_long": "65134",
+    "lev_money_positions_short": "89579"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-30T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "401915",
+    "lev_money_positions_long": "56684",
+    "lev_money_positions_short": "83675"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-30T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1936495",
+    "lev_money_positions_long": "143436",
+    "lev_money_positions_short": "510277"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-30T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "286132",
+    "lev_money_positions_long": "33087",
+    "lev_money_positions_short": "107234"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-23T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "378125",
+    "lev_money_positions_long": "54273",
+    "lev_money_positions_short": "79302"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-23T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1911017",
+    "lev_money_positions_long": "161061",
+    "lev_money_positions_short": "532121"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-23T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "285084",
+    "lev_money_positions_long": "33828",
+    "lev_money_positions_short": "111984"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-16T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "407195",
+    "lev_money_positions_long": "59115",
+    "lev_money_positions_short": "84711"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-16T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2466313",
+    "lev_money_positions_long": "218923",
+    "lev_money_positions_short": "608090"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-16T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "379679",
+    "lev_money_positions_long": "40103",
+    "lev_money_positions_short": "122743"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-09T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "408744",
+    "lev_money_positions_long": "62306",
+    "lev_money_positions_short": "105826"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-09T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2141031",
+    "lev_money_positions_long": "169485",
+    "lev_money_positions_short": "619487"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-09T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "465416",
+    "lev_money_positions_long": "43313",
+    "lev_money_positions_short": "132007"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-02T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "423342",
+    "lev_money_positions_long": "61347",
+    "lev_money_positions_short": "107307"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-02T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2074887",
+    "lev_money_positions_long": "179974",
+    "lev_money_positions_short": "623198"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-12-02T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "394859",
+    "lev_money_positions_long": "51732",
+    "lev_money_positions_short": "113207"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-25T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "415610",
+    "lev_money_positions_long": "55175",
+    "lev_money_positions_short": "110285"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-25T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2070962",
+    "lev_money_positions_long": "205516",
+    "lev_money_positions_short": "588474"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-25T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "344420",
+    "lev_money_positions_long": "48541",
+    "lev_money_positions_short": "102135"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-18T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "476717",
+    "lev_money_positions_long": "46093",
+    "lev_money_positions_short": "133390"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-18T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2037320",
+    "lev_money_positions_long": "200379",
+    "lev_money_positions_short": "559286"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-18T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "329456",
+    "lev_money_positions_long": "44380",
+    "lev_money_positions_short": "107516"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "435756",
+    "lev_money_positions_long": "55670",
+    "lev_money_positions_short": "123742"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1981117",
+    "lev_money_positions_long": "172798",
+    "lev_money_positions_short": "595801"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "312845",
+    "lev_money_positions_long": "41045",
+    "lev_money_positions_short": "98659"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-04T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "314190",
+    "lev_money_positions_long": "39743",
+    "lev_money_positions_short": "96359"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-04T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1956133",
+    "lev_money_positions_long": "171078",
+    "lev_money_positions_short": "576464"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-11-04T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "458712",
+    "lev_money_positions_long": "56972",
+    "lev_money_positions_short": "135098"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-28T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1929734",
+    "lev_money_positions_long": "145056",
+    "lev_money_positions_short": "593777"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-28T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "440335",
+    "lev_money_positions_long": "57843",
+    "lev_money_positions_short": "125781"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-28T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "321889",
+    "lev_money_positions_long": "42455",
+    "lev_money_positions_short": "92580"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-21T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "307569",
+    "lev_money_positions_long": "41771",
+    "lev_money_positions_short": "88186"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-21T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1882544",
+    "lev_money_positions_long": "126993",
+    "lev_money_positions_short": "567994"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-21T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "495118",
+    "lev_money_positions_long": "55759",
+    "lev_money_positions_short": "130377"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-14T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "305003",
+    "lev_money_positions_long": "43389",
+    "lev_money_positions_short": "95490"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-14T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1929048",
+    "lev_money_positions_long": "143527",
+    "lev_money_positions_short": "560075"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-14T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "491863",
+    "lev_money_positions_long": "60556",
+    "lev_money_positions_short": "135773"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-07T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1951558",
+    "lev_money_positions_long": "131863",
+    "lev_money_positions_short": "592036"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-07T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "305134",
+    "lev_money_positions_long": "36311",
+    "lev_money_positions_short": "91943"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-10-07T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "504886",
+    "lev_money_positions_long": "64138",
+    "lev_money_positions_short": "158864"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-30T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "483764",
+    "lev_money_positions_long": "59800",
+    "lev_money_positions_short": "141005"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-30T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "305711",
+    "lev_money_positions_long": "43974",
+    "lev_money_positions_short": "94506"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-30T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1942253",
+    "lev_money_positions_long": "117045",
+    "lev_money_positions_short": "554017"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-23T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "309893",
+    "lev_money_positions_long": "42138",
+    "lev_money_positions_short": "95108"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-23T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1950977",
+    "lev_money_positions_long": "113510",
+    "lev_money_positions_short": "564515"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-23T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "472633",
+    "lev_money_positions_long": "56324",
+    "lev_money_positions_short": "149218"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-16T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2435899",
+    "lev_money_positions_long": "120980",
+    "lev_money_positions_short": "595966"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-16T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "522273",
+    "lev_money_positions_long": "70068",
+    "lev_money_positions_short": "160698"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-16T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "299620",
+    "lev_money_positions_long": "39642",
+    "lev_money_positions_short": "90432"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-09T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "410799",
+    "lev_money_positions_long": "41473",
+    "lev_money_positions_short": "83135"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-09T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2035158",
+    "lev_money_positions_long": "123869",
+    "lev_money_positions_short": "540470"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-09T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "509393",
+    "lev_money_positions_long": "80461",
+    "lev_money_positions_short": "165670"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-02T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1997661",
+    "lev_money_positions_long": "133854",
+    "lev_money_positions_short": "516109"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-02T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "479739",
+    "lev_money_positions_long": "53844",
+    "lev_money_positions_short": "157916"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-09-02T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "414249",
+    "lev_money_positions_long": "37470",
+    "lev_money_positions_short": "93913"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-26T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "357366",
+    "lev_money_positions_long": "37627",
+    "lev_money_positions_short": "79015"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-26T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2018365",
+    "lev_money_positions_long": "129279",
+    "lev_money_positions_short": "549834"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-26T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "469056",
+    "lev_money_positions_long": "51916",
+    "lev_money_positions_short": "157748"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-19T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1974585",
+    "lev_money_positions_long": "141214",
+    "lev_money_positions_short": "506555"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-19T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "507099",
+    "lev_money_positions_long": "81385",
+    "lev_money_positions_short": "170437"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-19T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "348982",
+    "lev_money_positions_long": "33996",
+    "lev_money_positions_short": "77350"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-12T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1967857",
+    "lev_money_positions_long": "132581",
+    "lev_money_positions_short": "519333"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-12T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "492591",
+    "lev_money_positions_long": "79438",
+    "lev_money_positions_short": "160419"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-12T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "351163",
+    "lev_money_positions_long": "38075",
+    "lev_money_positions_short": "73481"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-05T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1909338",
+    "lev_money_positions_long": "145530",
+    "lev_money_positions_short": "470773"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-05T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "337378",
+    "lev_money_positions_long": "38441",
+    "lev_money_positions_short": "60091"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-08-05T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "451483",
+    "lev_money_positions_long": "67433",
+    "lev_money_positions_short": "147013"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-29T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "329115",
+    "lev_money_positions_long": "37000",
+    "lev_money_positions_short": "57878"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-29T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1941931",
+    "lev_money_positions_long": "157815",
+    "lev_money_positions_short": "523242"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-29T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "443023",
+    "lev_money_positions_long": "65732",
+    "lev_money_positions_short": "141035"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-22T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1917043",
+    "lev_money_positions_long": "145719",
+    "lev_money_positions_short": "487028"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-22T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "398470",
+    "lev_money_positions_long": "47609",
+    "lev_money_positions_short": "129735"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-22T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "313040",
+    "lev_money_positions_long": "36995",
+    "lev_money_positions_short": "43056"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-15T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "321350",
+    "lev_money_positions_long": "42392",
+    "lev_money_positions_short": "45751"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-15T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1935859",
+    "lev_money_positions_long": "162331",
+    "lev_money_positions_short": "507141"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-15T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "411678",
+    "lev_money_positions_long": "58090",
+    "lev_money_positions_short": "120732"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-08T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1899046",
+    "lev_money_positions_long": "146754",
+    "lev_money_positions_short": "494389"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-08T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "382750",
+    "lev_money_positions_long": "46109",
+    "lev_money_positions_short": "119286"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-08T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "308621",
+    "lev_money_positions_long": "42605",
+    "lev_money_positions_short": "32223"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-01T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1887354",
+    "lev_money_positions_long": "143023",
+    "lev_money_positions_short": "449310"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-01T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "314251",
+    "lev_money_positions_long": "43066",
+    "lev_money_positions_short": "26420"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-07-01T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "361207",
+    "lev_money_positions_long": "52152",
+    "lev_money_positions_short": "110629"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1886352",
+    "lev_money_positions_long": "137615",
+    "lev_money_positions_short": "411937"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "314767",
+    "lev_money_positions_long": "48739",
+    "lev_money_positions_short": "28981"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "314455",
+    "lev_money_positions_long": "43453",
+    "lev_money_positions_short": "84675"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2450146",
+    "lev_money_positions_long": "150208",
+    "lev_money_positions_short": "475094"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "317523",
+    "lev_money_positions_long": "45713",
+    "lev_money_positions_short": "27930"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "327474",
+    "lev_money_positions_long": "46151",
+    "lev_money_positions_short": "87582"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2223909",
+    "lev_money_positions_long": "150882",
+    "lev_money_positions_short": "465145"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "319008",
+    "lev_money_positions_long": "41443",
+    "lev_money_positions_short": "74591"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "388263",
+    "lev_money_positions_long": "44731",
+    "lev_money_positions_short": "24112"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "284670",
+    "lev_money_positions_long": "39555",
+    "lev_money_positions_short": "63858"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2123862",
+    "lev_money_positions_long": "161462",
+    "lev_money_positions_short": "447530"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-06-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "366008",
+    "lev_money_positions_long": "49497",
+    "lev_money_positions_short": "23347"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-27T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "259527",
+    "lev_money_positions_long": "38402",
+    "lev_money_positions_short": "53010"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-27T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2112166",
+    "lev_money_positions_long": "167130",
+    "lev_money_positions_short": "425681"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-27T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "377011",
+    "lev_money_positions_long": "49246",
+    "lev_money_positions_short": "25171"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-20T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2113668",
+    "lev_money_positions_long": "150431",
+    "lev_money_positions_short": "448993"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-20T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "299850",
+    "lev_money_positions_long": "52730",
+    "lev_money_positions_short": "59114"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-20T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "366865",
+    "lev_money_positions_long": "55915",
+    "lev_money_positions_short": "17418"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-13T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2125890",
+    "lev_money_positions_long": "159581",
+    "lev_money_positions_short": "448236"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-13T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "276572",
+    "lev_money_positions_long": "52184",
+    "lev_money_positions_short": "44415"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-13T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "359521",
+    "lev_money_positions_long": "55015",
+    "lev_money_positions_short": "19972"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-06T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "375546",
+    "lev_money_positions_long": "54358",
+    "lev_money_positions_short": "29708"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-06T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2133652",
+    "lev_money_positions_long": "157467",
+    "lev_money_positions_short": "414906"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-05-06T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "279106",
+    "lev_money_positions_long": "49651",
+    "lev_money_positions_short": "63456"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-29T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "279032",
+    "lev_money_positions_long": "50416",
+    "lev_money_positions_short": "59562"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-29T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2134084",
+    "lev_money_positions_long": "150010",
+    "lev_money_positions_short": "399887"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-29T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "366246",
+    "lev_money_positions_long": "50238",
+    "lev_money_positions_short": "30627"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-22T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "273099",
+    "lev_money_positions_long": "47729",
+    "lev_money_positions_short": "83528"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-22T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2209656",
+    "lev_money_positions_long": "168599",
+    "lev_money_positions_short": "420432"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-22T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "351226",
+    "lev_money_positions_long": "50802",
+    "lev_money_positions_short": "31359"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-15T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "332536",
+    "lev_money_positions_long": "66918",
+    "lev_money_positions_short": "93815"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-15T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2181908",
+    "lev_money_positions_long": "159652",
+    "lev_money_positions_short": "391121"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-15T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "338849",
+    "lev_money_positions_long": "51122",
+    "lev_money_positions_short": "33022"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-08T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "377062",
+    "lev_money_positions_long": "74059",
+    "lev_money_positions_short": "111597"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-08T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2332802",
+    "lev_money_positions_long": "216672",
+    "lev_money_positions_short": "483817"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-08T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "320758",
+    "lev_money_positions_long": "52436",
+    "lev_money_positions_short": "33203"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-01T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "323012",
+    "lev_money_positions_long": "53583",
+    "lev_money_positions_short": "82196"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-01T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2111750",
+    "lev_money_positions_long": "169590",
+    "lev_money_positions_short": "430751"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-04-01T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "311162",
+    "lev_money_positions_long": "48928",
+    "lev_money_positions_short": "37665"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-25T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "303778",
+    "lev_money_positions_long": "41782",
+    "lev_money_positions_short": "41473"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-25T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2074351",
+    "lev_money_positions_long": "168249",
+    "lev_money_positions_short": "402856"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-25T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "307181",
+    "lev_money_positions_long": "56256",
+    "lev_money_positions_short": "78296"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-18T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2560662",
+    "lev_money_positions_long": "239099",
+    "lev_money_positions_short": "427599"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-18T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "348583",
+    "lev_money_positions_long": "56479",
+    "lev_money_positions_short": "85101"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-18T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "296567",
+    "lev_money_positions_long": "40348",
+    "lev_money_positions_short": "46181"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-11T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "384995",
+    "lev_money_positions_long": "59610",
+    "lev_money_positions_short": "102964"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-11T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2282648",
+    "lev_money_positions_long": "268404",
+    "lev_money_positions_short": "461956"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-11T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "446178",
+    "lev_money_positions_long": "46055",
+    "lev_money_positions_short": "45638"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-04T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2180944",
+    "lev_money_positions_long": "241275",
+    "lev_money_positions_short": "529255"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-04T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "391037",
+    "lev_money_positions_long": "63872",
+    "lev_money_positions_short": "104162"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-03-04T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "354415",
+    "lev_money_positions_long": "47578",
+    "lev_money_positions_short": "45028"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-25T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2126872",
+    "lev_money_positions_long": "186291",
+    "lev_money_positions_short": "522309"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-25T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "329186",
+    "lev_money_positions_long": "47598",
+    "lev_money_positions_short": "59318"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-25T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "389557",
+    "lev_money_positions_long": "67482",
+    "lev_money_positions_short": "104957"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-18T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2120653",
+    "lev_money_positions_long": "193400",
+    "lev_money_positions_short": "548990"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-18T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "399283",
+    "lev_money_positions_long": "61394",
+    "lev_money_positions_short": "102277"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-18T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "281163",
+    "lev_money_positions_long": "43974",
+    "lev_money_positions_short": "67824"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-11T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "273314",
+    "lev_money_positions_long": "35523",
+    "lev_money_positions_short": "66542"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-11T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2096517",
+    "lev_money_positions_long": "190122",
+    "lev_money_positions_short": "548068"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-11T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "360209",
+    "lev_money_positions_long": "56087",
+    "lev_money_positions_short": "98103"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-04T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "325577",
+    "lev_money_positions_long": "46223",
+    "lev_money_positions_short": "82002"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-04T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2071863",
+    "lev_money_positions_long": "175502",
+    "lev_money_positions_short": "499856"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-02-04T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "231911",
+    "lev_money_positions_long": "33050",
+    "lev_money_positions_short": "62138"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-28T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "330806",
+    "lev_money_positions_long": "38999",
+    "lev_money_positions_short": "81019"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-28T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2033094",
+    "lev_money_positions_long": "123096",
+    "lev_money_positions_short": "519754"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-28T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "216788",
+    "lev_money_positions_long": "24923",
+    "lev_money_positions_short": "59098"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-21T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "364909",
+    "lev_money_positions_long": "45649",
+    "lev_money_positions_short": "80950"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-21T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2036469",
+    "lev_money_positions_long": "138324",
+    "lev_money_positions_short": "525999"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-21T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "211620",
+    "lev_money_positions_long": "27591",
+    "lev_money_positions_short": "67227"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-14T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "308321",
+    "lev_money_positions_long": "33915",
+    "lev_money_positions_short": "62412"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-14T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2044090",
+    "lev_money_positions_long": "151543",
+    "lev_money_positions_short": "448908"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-14T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "223952",
+    "lev_money_positions_long": "25130",
+    "lev_money_positions_short": "77511"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-07T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "292616",
+    "lev_money_positions_long": "38196",
+    "lev_money_positions_short": "60243"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-07T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2069259",
+    "lev_money_positions_long": "151126",
+    "lev_money_positions_short": "489620"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2025-01-07T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "212456",
+    "lev_money_positions_long": "24057",
+    "lev_money_positions_short": "77219"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-31T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "275406",
+    "lev_money_positions_long": "37006",
+    "lev_money_positions_short": "52064"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-31T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2058648",
+    "lev_money_positions_long": "151407",
+    "lev_money_positions_short": "476014"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-31T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "206971",
+    "lev_money_positions_long": "31671",
+    "lev_money_positions_short": "73989"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "264712",
+    "lev_money_positions_long": "47375",
+    "lev_money_positions_short": "42684"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2083230",
+    "lev_money_positions_long": "157001",
+    "lev_money_positions_short": "488704"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "200720",
+    "lev_money_positions_long": "31241",
+    "lev_money_positions_short": "68682"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "341202",
+    "lev_money_positions_long": "48047",
+    "lev_money_positions_short": "71341"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2596020",
+    "lev_money_positions_long": "210885",
+    "lev_money_positions_short": "467052"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "181673",
+    "lev_money_positions_long": "22969",
+    "lev_money_positions_short": "60105"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2324611",
+    "lev_money_positions_long": "186941",
+    "lev_money_positions_short": "483593"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "353746",
+    "lev_money_positions_long": "61541",
+    "lev_money_positions_short": "61397"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "274834",
+    "lev_money_positions_long": "30677",
+    "lev_money_positions_short": "54242"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "256849",
+    "lev_money_positions_long": "31142",
+    "lev_money_positions_short": "56327"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2279466",
+    "lev_money_positions_long": "156702",
+    "lev_money_positions_short": "516114"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-12-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "343822",
+    "lev_money_positions_long": "63008",
+    "lev_money_positions_short": "58007"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-26T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2272398",
+    "lev_money_positions_long": "163155",
+    "lev_money_positions_short": "468078"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-26T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "311326",
+    "lev_money_positions_long": "49950",
+    "lev_money_positions_short": "56255"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-26T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "253566",
+    "lev_money_positions_long": "30485",
+    "lev_money_positions_short": "53854"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-19T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "353760",
+    "lev_money_positions_long": "50826",
+    "lev_money_positions_short": "61304"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-19T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2259351",
+    "lev_money_positions_long": "229882",
+    "lev_money_positions_short": "481413"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-19T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "254087",
+    "lev_money_positions_long": "26487",
+    "lev_money_positions_short": "52854"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-12T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "352126",
+    "lev_money_positions_long": "59953",
+    "lev_money_positions_short": "65661"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-12T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2235256",
+    "lev_money_positions_long": "217011",
+    "lev_money_positions_short": "491324"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-12T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "257688",
+    "lev_money_positions_long": "24817",
+    "lev_money_positions_short": "54460"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-05T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "344314",
+    "lev_money_positions_long": "38248",
+    "lev_money_positions_short": "95995"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-05T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2140451",
+    "lev_money_positions_long": "235998",
+    "lev_money_positions_short": "425357"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-11-05T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "235762",
+    "lev_money_positions_long": "32546",
+    "lev_money_positions_short": "45268"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-29T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "324187",
+    "lev_money_positions_long": "51519",
+    "lev_money_positions_short": "92139"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-29T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2168363",
+    "lev_money_positions_long": "187456",
+    "lev_money_positions_short": "476709"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-29T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "225894",
+    "lev_money_positions_long": "44746",
+    "lev_money_positions_short": "48208"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-22T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "320094",
+    "lev_money_positions_long": "62430",
+    "lev_money_positions_short": "84195"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-22T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2186686",
+    "lev_money_positions_long": "199958",
+    "lev_money_positions_short": "496199"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-22T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "207338",
+    "lev_money_positions_long": "45083",
+    "lev_money_positions_short": "38257"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-15T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "331454",
+    "lev_money_positions_long": "66732",
+    "lev_money_positions_short": "88540"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-15T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2185413",
+    "lev_money_positions_long": "186075",
+    "lev_money_positions_short": "501843"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-15T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "197871",
+    "lev_money_positions_long": "37868",
+    "lev_money_positions_short": "28355"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-08T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "340586",
+    "lev_money_positions_long": "62300",
+    "lev_money_positions_short": "85306"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-08T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2132773",
+    "lev_money_positions_long": "173118",
+    "lev_money_positions_short": "499791"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-08T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "196685",
+    "lev_money_positions_long": "38912",
+    "lev_money_positions_short": "30971"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-01T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2081475",
+    "lev_money_positions_long": "175187",
+    "lev_money_positions_short": "475181"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-01T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "196200",
+    "lev_money_positions_long": "38018",
+    "lev_money_positions_short": "36643"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-10-01T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "319104",
+    "lev_money_positions_long": "70297",
+    "lev_money_positions_short": "77800"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "207702",
+    "lev_money_positions_long": "36841",
+    "lev_money_positions_short": "42289"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2046032",
+    "lev_money_positions_long": "167513",
+    "lev_money_positions_short": "486967"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "317480",
+    "lev_money_positions_long": "69545",
+    "lev_money_positions_short": "74734"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2579860",
+    "lev_money_positions_long": "194486",
+    "lev_money_positions_short": "545872"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "356068",
+    "lev_money_positions_long": "55590",
+    "lev_money_positions_short": "82809"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "199463",
+    "lev_money_positions_long": "30066",
+    "lev_money_positions_short": "45846"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "376514",
+    "lev_money_positions_long": "36657",
+    "lev_money_positions_short": "51229"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2156591",
+    "lev_money_positions_long": "233991",
+    "lev_money_positions_short": "485535"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "372978",
+    "lev_money_positions_long": "44671",
+    "lev_money_positions_short": "89116"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "380203",
+    "lev_money_positions_long": "54726",
+    "lev_money_positions_short": "98556"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2106791",
+    "lev_money_positions_long": "225996",
+    "lev_money_positions_short": "493248"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-09-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "326795",
+    "lev_money_positions_long": "34653",
+    "lev_money_positions_short": "51496"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-27T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "390505",
+    "lev_money_positions_long": "51539",
+    "lev_money_positions_short": "78438"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-27T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2098974",
+    "lev_money_positions_long": "209321",
+    "lev_money_positions_short": "548147"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-27T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "318259",
+    "lev_money_positions_long": "32111",
+    "lev_money_positions_short": "53602"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-20T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "411580",
+    "lev_money_positions_long": "63984",
+    "lev_money_positions_short": "88786"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-20T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2050976",
+    "lev_money_positions_long": "184653",
+    "lev_money_positions_short": "535744"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-20T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "316197",
+    "lev_money_positions_long": "37384",
+    "lev_money_positions_short": "47877"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-13T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "400969",
+    "lev_money_positions_long": "60528",
+    "lev_money_positions_short": "100271"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-13T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2033008",
+    "lev_money_positions_long": "175193",
+    "lev_money_positions_short": "451647"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-13T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "315338",
+    "lev_money_positions_long": "43859",
+    "lev_money_positions_short": "46274"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-06T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "453022",
+    "lev_money_positions_long": "66894",
+    "lev_money_positions_short": "137437"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-06T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2025834",
+    "lev_money_positions_long": "225589",
+    "lev_money_positions_short": "435348"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-08-06T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "298937",
+    "lev_money_positions_long": "27905",
+    "lev_money_positions_short": "52063"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-30T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "429259",
+    "lev_money_positions_long": "59214",
+    "lev_money_positions_short": "107732"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-30T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2046205",
+    "lev_money_positions_long": "203139",
+    "lev_money_positions_short": "447356"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-30T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "303151",
+    "lev_money_positions_long": "27725",
+    "lev_money_positions_short": "98058"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-23T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "430737",
+    "lev_money_positions_long": "58845",
+    "lev_money_positions_short": "94017"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-23T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2047183",
+    "lev_money_positions_long": "195258",
+    "lev_money_positions_short": "470113"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-23T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "307183",
+    "lev_money_positions_long": "37264",
+    "lev_money_positions_short": "95860"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-16T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "479858",
+    "lev_money_positions_long": "87380",
+    "lev_money_positions_short": "93024"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-16T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2090007",
+    "lev_money_positions_long": "177191",
+    "lev_money_positions_short": "529434"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-16T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "307205",
+    "lev_money_positions_long": "30754",
+    "lev_money_positions_short": "105799"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-09T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "348954",
+    "lev_money_positions_long": "33815",
+    "lev_money_positions_short": "144450"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-09T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2048220",
+    "lev_money_positions_long": "155049",
+    "lev_money_positions_short": "480232"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-09T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "467930",
+    "lev_money_positions_long": "94417",
+    "lev_money_positions_short": "90991"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-02T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "349817",
+    "lev_money_positions_long": "30607",
+    "lev_money_positions_short": "139789"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-02T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2037086",
+    "lev_money_positions_long": "173915",
+    "lev_money_positions_short": "450216"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-07-02T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "450316",
+    "lev_money_positions_long": "96396",
+    "lev_money_positions_short": "86169"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-25T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "1976080",
+    "lev_money_positions_long": "135213",
+    "lev_money_positions_short": "423985"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-25T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "414291",
+    "lev_money_positions_long": "79576",
+    "lev_money_positions_short": "85680"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-25T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "340237",
+    "lev_money_positions_long": "30032",
+    "lev_money_positions_short": "139676"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-18T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2595590",
+    "lev_money_positions_long": "168003",
+    "lev_money_positions_short": "539413"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-18T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "458222",
+    "lev_money_positions_long": "92721",
+    "lev_money_positions_short": "99732"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-18T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "297117",
+    "lev_money_positions_long": "25633",
+    "lev_money_positions_short": "116030"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-11T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2266096",
+    "lev_money_positions_long": "154329",
+    "lev_money_positions_short": "521859"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-11T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "430432",
+    "lev_money_positions_long": "93246",
+    "lev_money_positions_short": "92186"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-11T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "319274",
+    "lev_money_positions_long": "23310",
+    "lev_money_positions_short": "110501"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-04T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "420389",
+    "lev_money_positions_long": "94649",
+    "lev_money_positions_short": "88708"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-04T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2160026",
+    "lev_money_positions_long": "157597",
+    "lev_money_positions_short": "503013"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-06-04T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "303009",
+    "lev_money_positions_long": "36986",
+    "lev_money_positions_short": "106798"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-28T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "405069",
+    "lev_money_positions_long": "81405",
+    "lev_money_positions_short": "76703"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-28T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2179731",
+    "lev_money_positions_long": "174279",
+    "lev_money_positions_short": "513883"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-28T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "325231",
+    "lev_money_positions_long": "21005",
+    "lev_money_positions_short": "114950"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-21T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "535063",
+    "lev_money_positions_long": "104456",
+    "lev_money_positions_short": "95788"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-21T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2148201",
+    "lev_money_positions_long": "167055",
+    "lev_money_positions_short": "501133"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-21T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "301315",
+    "lev_money_positions_long": "24064",
+    "lev_money_positions_short": "107631"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-14T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "297606",
+    "lev_money_positions_long": "29593",
+    "lev_money_positions_short": "106099"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-14T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2081097",
+    "lev_money_positions_long": "159771",
+    "lev_money_positions_short": "452247"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-14T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "436067",
+    "lev_money_positions_long": "95321",
+    "lev_money_positions_short": "91922"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-07T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "403483",
+    "lev_money_positions_long": "81900",
+    "lev_money_positions_short": "89791"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-07T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "299859",
+    "lev_money_positions_long": "29570",
+    "lev_money_positions_short": "110703"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-05-07T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2030975",
+    "lev_money_positions_long": "161878",
+    "lev_money_positions_short": "422128"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-30T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "334848",
+    "lev_money_positions_long": "28570",
+    "lev_money_positions_short": "134379"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-30T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2006204",
+    "lev_money_positions_long": "157811",
+    "lev_money_positions_short": "353701"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-30T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "373201",
+    "lev_money_positions_long": "65280",
+    "lev_money_positions_short": "85510"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-23T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "364239",
+    "lev_money_positions_long": "64789",
+    "lev_money_positions_short": "80056"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-23T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2067890",
+    "lev_money_positions_long": "185147",
+    "lev_money_positions_short": "391469"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-23T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "336167",
+    "lev_money_positions_long": "34337",
+    "lev_money_positions_short": "140426"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-16T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "331110",
+    "lev_money_positions_long": "39056",
+    "lev_money_positions_short": "141436"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-16T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2100522",
+    "lev_money_positions_long": "211967",
+    "lev_money_positions_short": "412895"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-16T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "389392",
+    "lev_money_positions_long": "76351",
+    "lev_money_positions_short": "96226"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-09T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2091937",
+    "lev_money_positions_long": "152287",
+    "lev_money_positions_short": "493260"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-09T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "368247",
+    "lev_money_positions_long": "57303",
+    "lev_money_positions_short": "76801"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-09T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "324479",
+    "lev_money_positions_long": "40770",
+    "lev_money_positions_short": "133670"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-02T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "316809",
+    "lev_money_positions_long": "53581",
+    "lev_money_positions_short": "130790"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-02T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2089222",
+    "lev_money_positions_long": "150124",
+    "lev_money_positions_short": "518587"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-04-02T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "367340",
+    "lev_money_positions_long": "63415",
+    "lev_money_positions_short": "73639"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-26T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "370601",
+    "lev_money_positions_long": "75623",
+    "lev_money_positions_short": "77704"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-26T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2110848",
+    "lev_money_positions_long": "116925",
+    "lev_money_positions_short": "573436"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-26T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "305701",
+    "lev_money_positions_long": "50032",
+    "lev_money_positions_short": "122909"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-19T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "377364",
+    "lev_money_positions_long": "69890",
+    "lev_money_positions_short": "77814"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-19T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2094749",
+    "lev_money_positions_long": "113148",
+    "lev_money_positions_short": "546018"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-19T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "302500",
+    "lev_money_positions_long": "45130",
+    "lev_money_positions_short": "118136"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-12T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "375710",
+    "lev_money_positions_long": "64336",
+    "lev_money_positions_short": "83164"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-12T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2678339",
+    "lev_money_positions_long": "154540",
+    "lev_money_positions_short": "648540"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-12T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "325675",
+    "lev_money_positions_long": "30134",
+    "lev_money_positions_short": "102093"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-05T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "364498",
+    "lev_money_positions_long": "63691",
+    "lev_money_positions_short": "81909"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-05T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2377697",
+    "lev_money_positions_long": "182711",
+    "lev_money_positions_short": "589572"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-03-05T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "314586",
+    "lev_money_positions_long": "30933",
+    "lev_money_positions_short": "104941"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-27T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "361331",
+    "lev_money_positions_long": "59542",
+    "lev_money_positions_short": "80271"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-27T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2344340",
+    "lev_money_positions_long": "167174",
+    "lev_money_positions_short": "601419"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-27T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "309633",
+    "lev_money_positions_long": "30322",
+    "lev_money_positions_short": "109695"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-20T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "341280",
+    "lev_money_positions_long": "57283",
+    "lev_money_positions_short": "76081"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-20T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2322953",
+    "lev_money_positions_long": "150382",
+    "lev_money_positions_short": "567646"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-20T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "305438",
+    "lev_money_positions_long": "37801",
+    "lev_money_positions_short": "97272"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-13T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "362470",
+    "lev_money_positions_long": "66147",
+    "lev_money_positions_short": "87932"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-13T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2338964",
+    "lev_money_positions_long": "178596",
+    "lev_money_positions_short": "558063"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-13T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "304592",
+    "lev_money_positions_long": "42980",
+    "lev_money_positions_short": "101349"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-06T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "361732",
+    "lev_money_positions_long": "75922",
+    "lev_money_positions_short": "85791"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-06T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2297385",
+    "lev_money_positions_long": "164837",
+    "lev_money_positions_short": "575928"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-02-06T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "259542",
+    "lev_money_positions_long": "40268",
+    "lev_money_positions_short": "80658"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-30T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "347797",
+    "lev_money_positions_long": "61867",
+    "lev_money_positions_short": "80436"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-30T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2308955",
+    "lev_money_positions_long": "175813",
+    "lev_money_positions_short": "605349"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-30T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "242029",
+    "lev_money_positions_long": "35268",
+    "lev_money_positions_short": "74782"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-23T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "340313",
+    "lev_money_positions_long": "61396",
+    "lev_money_positions_short": "71155"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-23T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "243032",
+    "lev_money_positions_long": "46599",
+    "lev_money_positions_short": "75099"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-23T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2271312",
+    "lev_money_positions_long": "178471",
+    "lev_money_positions_short": "571094"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-16T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "359265",
+    "lev_money_positions_long": "64818",
+    "lev_money_positions_short": "79404"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-16T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "213309",
+    "lev_money_positions_long": "35551",
+    "lev_money_positions_short": "71734"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-16T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2217057",
+    "lev_money_positions_long": "152279",
+    "lev_money_positions_short": "450958"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-09T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "355172",
+    "lev_money_positions_long": "61143",
+    "lev_money_positions_short": "79025"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-09T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "200299",
+    "lev_money_positions_long": "32930",
+    "lev_money_positions_short": "78059"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-09T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2209328",
+    "lev_money_positions_long": "157671",
+    "lev_money_positions_short": "470186"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-02T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "335960",
+    "lev_money_positions_long": "65384",
+    "lev_money_positions_short": "75478"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-02T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "184042",
+    "lev_money_positions_long": "28836",
+    "lev_money_positions_short": "87631"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2024-01-02T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2221215",
+    "lev_money_positions_long": "148510",
+    "lev_money_positions_short": "538311"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-26T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "188540",
+    "lev_money_positions_long": "32553",
+    "lev_money_positions_short": "90741"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-26T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2155313",
+    "lev_money_positions_long": "146137",
+    "lev_money_positions_short": "501132"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-26T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "345802",
+    "lev_money_positions_long": "51844",
+    "lev_money_positions_short": "78736"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-19T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "424172",
+    "lev_money_positions_long": "88052",
+    "lev_money_positions_short": "92503"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-19T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2156203",
+    "lev_money_positions_long": "156388",
+    "lev_money_positions_short": "463920"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-19T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "185940",
+    "lev_money_positions_long": "28932",
+    "lev_money_positions_short": "86840"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-12T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "257581",
+    "lev_money_positions_long": "29395",
+    "lev_money_positions_short": "90842"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-12T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2670454",
+    "lev_money_positions_long": "186308",
+    "lev_money_positions_short": "552599"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-12T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "427229",
+    "lev_money_positions_long": "79591",
+    "lev_money_positions_short": "87503"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-05T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "267482",
+    "lev_money_positions_long": "39913",
+    "lev_money_positions_short": "104377"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-05T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2314400",
+    "lev_money_positions_long": "160354",
+    "lev_money_positions_short": "513778"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-12-05T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "406711",
+    "lev_money_positions_long": "71129",
+    "lev_money_positions_short": "90004"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-28T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "390752",
+    "lev_money_positions_long": "62301",
+    "lev_money_positions_short": "90601"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-28T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2279894",
+    "lev_money_positions_long": "174618",
+    "lev_money_positions_short": "493262"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-28T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "260781",
+    "lev_money_positions_long": "35448",
+    "lev_money_positions_short": "100758"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-21T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "391357",
+    "lev_money_positions_long": "61193",
+    "lev_money_positions_short": "94315"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-21T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "264903",
+    "lev_money_positions_long": "38753",
+    "lev_money_positions_short": "101658"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-21T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2240214",
+    "lev_money_positions_long": "164024",
+    "lev_money_positions_short": "475070"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-14T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2192899",
+    "lev_money_positions_long": "180185",
+    "lev_money_positions_short": "471217"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-14T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "415124",
+    "lev_money_positions_long": "78686",
+    "lev_money_positions_short": "85757"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-14T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "273763",
+    "lev_money_positions_long": "28422",
+    "lev_money_positions_short": "92851"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-07T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "374777",
+    "lev_money_positions_long": "69586",
+    "lev_money_positions_short": "83597"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-07T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2177947",
+    "lev_money_positions_long": "172654",
+    "lev_money_positions_short": "445499"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-11-07T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "259698",
+    "lev_money_positions_long": "34887",
+    "lev_money_positions_short": "82154"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-31T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "353533",
+    "lev_money_positions_long": "54503",
+    "lev_money_positions_short": "82174"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-31T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "277272",
+    "lev_money_positions_long": "51443",
+    "lev_money_positions_short": "92401"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-31T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2174689",
+    "lev_money_positions_long": "153257",
+    "lev_money_positions_short": "384410"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-24T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "260909",
+    "lev_money_positions_long": "38333",
+    "lev_money_positions_short": "85257"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-24T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2158452",
+    "lev_money_positions_long": "167078",
+    "lev_money_positions_short": "362922"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-24T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "344318",
+    "lev_money_positions_long": "53244",
+    "lev_money_positions_short": "84006"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-17T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "376083",
+    "lev_money_positions_long": "70720",
+    "lev_money_positions_short": "78962"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-17T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2112419",
+    "lev_money_positions_long": "119552",
+    "lev_money_positions_short": "380190"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-17T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "267521",
+    "lev_money_positions_long": "45803",
+    "lev_money_positions_short": "86136"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-10T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "360969",
+    "lev_money_positions_long": "63747",
+    "lev_money_positions_short": "79619"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-10T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2073930",
+    "lev_money_positions_long": "116734",
+    "lev_money_positions_short": "401557"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-10T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "259937",
+    "lev_money_positions_long": "47367",
+    "lev_money_positions_short": "88017"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "381162",
+    "lev_money_positions_long": "63018",
+    "lev_money_positions_short": "105593"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2138034",
+    "lev_money_positions_long": "136277",
+    "lev_money_positions_short": "399246"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-10-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "282682",
+    "lev_money_positions_long": "61438",
+    "lev_money_positions_short": "103308"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-26T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "285974",
+    "lev_money_positions_long": "55409",
+    "lev_money_positions_short": "90441"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-26T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2137648",
+    "lev_money_positions_long": "154815",
+    "lev_money_positions_short": "438427"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-26T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "384930",
+    "lev_money_positions_long": "55756",
+    "lev_money_positions_short": "101177"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-19T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2097946",
+    "lev_money_positions_long": "98445",
+    "lev_money_positions_short": "418743"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-19T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "440059",
+    "lev_money_positions_long": "81269",
+    "lev_money_positions_short": "109882"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-19T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "265860",
+    "lev_money_positions_long": "49757",
+    "lev_money_positions_short": "81156"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-12T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2520164",
+    "lev_money_positions_long": "176348",
+    "lev_money_positions_short": "426460"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-12T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "418072",
+    "lev_money_positions_long": "79688",
+    "lev_money_positions_short": "111804"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-12T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "270854",
+    "lev_money_positions_long": "35535",
+    "lev_money_positions_short": "70979"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-05T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "402061",
+    "lev_money_positions_long": "80127",
+    "lev_money_positions_short": "109347"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-05T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2259160",
+    "lev_money_positions_long": "126248",
+    "lev_money_positions_short": "461550"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-09-05T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "268344",
+    "lev_money_positions_long": "36609",
+    "lev_money_positions_short": "77972"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-29T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "384844",
+    "lev_money_positions_long": "71036",
+    "lev_money_positions_short": "108836"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-29T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2267572",
+    "lev_money_positions_long": "138068",
+    "lev_money_positions_short": "491791"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-29T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "245452",
+    "lev_money_positions_long": "29062",
+    "lev_money_positions_short": "66941"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-22T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "246923",
+    "lev_money_positions_long": "33762",
+    "lev_money_positions_short": "69863"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-22T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2232226",
+    "lev_money_positions_long": "120216",
+    "lev_money_positions_short": "452038"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-22T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "353676",
+    "lev_money_positions_long": "65966",
+    "lev_money_positions_short": "98985"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-15T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "247954",
+    "lev_money_positions_long": "34878",
+    "lev_money_positions_short": "68723"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-15T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2220084",
+    "lev_money_positions_long": "146415",
+    "lev_money_positions_short": "442447"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-15T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "395240",
+    "lev_money_positions_long": "75730",
+    "lev_money_positions_short": "100429"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-08T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "229849",
+    "lev_money_positions_long": "24813",
+    "lev_money_positions_short": "65142"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-08T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2221709",
+    "lev_money_positions_long": "171013",
+    "lev_money_positions_short": "498539"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-08T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "376604",
+    "lev_money_positions_long": "70741",
+    "lev_money_positions_short": "111691"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-01T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2241749",
+    "lev_money_positions_long": "147697",
+    "lev_money_positions_short": "530202"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-01T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "400082",
+    "lev_money_positions_long": "75270",
+    "lev_money_positions_short": "120239"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-08-01T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "229015",
+    "lev_money_positions_long": "27311",
+    "lev_money_positions_short": "67491"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-25T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "397695",
+    "lev_money_positions_long": "75609",
+    "lev_money_positions_short": "115037"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-25T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2243361",
+    "lev_money_positions_long": "157662",
+    "lev_money_positions_short": "560994"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-25T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "223760",
+    "lev_money_positions_long": "30457",
+    "lev_money_positions_short": "67088"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-18T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "438936",
+    "lev_money_positions_long": "88990",
+    "lev_money_positions_short": "125605"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-18T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2280677",
+    "lev_money_positions_long": "174266",
+    "lev_money_positions_short": "559419"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-18T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "230932",
+    "lev_money_positions_long": "27722",
+    "lev_money_positions_short": "82476"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-11T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "403072",
+    "lev_money_positions_long": "65524",
+    "lev_money_positions_short": "116043"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-11T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2209607",
+    "lev_money_positions_long": "173135",
+    "lev_money_positions_short": "480271"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-11T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "252349",
+    "lev_money_positions_long": "27126",
+    "lev_money_positions_short": "85376"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-03T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "406805",
+    "lev_money_positions_long": "76255",
+    "lev_money_positions_short": "112921"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-03T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2211004",
+    "lev_money_positions_long": "169420",
+    "lev_money_positions_short": "462060"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-07-03T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "265066",
+    "lev_money_positions_long": "40812",
+    "lev_money_positions_short": "89943"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-27T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "396124",
+    "lev_money_positions_long": "75060",
+    "lev_money_positions_short": "107906"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-27T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2187114",
+    "lev_money_positions_long": "136200",
+    "lev_money_positions_short": "451823"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-27T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "251524",
+    "lev_money_positions_long": "35107",
+    "lev_money_positions_short": "83128"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-20T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "455331",
+    "lev_money_positions_long": "86050",
+    "lev_money_positions_short": "118377"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-20T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2223815",
+    "lev_money_positions_long": "126222",
+    "lev_money_positions_short": "506645"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-20T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "238556",
+    "lev_money_positions_long": "28924",
+    "lev_money_positions_short": "77642"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-13T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "453169",
+    "lev_money_positions_long": "82895",
+    "lev_money_positions_short": "122468"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-13T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2907468",
+    "lev_money_positions_long": "173084",
+    "lev_money_positions_short": "711649"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-13T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "252566",
+    "lev_money_positions_long": "37530",
+    "lev_money_positions_short": "83179"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-06T00:00:00.000",
+    "cftc_contract_market_code": "1170E1",
+    "open_interest_all": "417626",
+    "lev_money_positions_long": "71959",
+    "lev_money_positions_short": "103910"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-06T00:00:00.000",
+    "cftc_contract_market_code": "097741",
+    "open_interest_all": "245332",
+    "lev_money_positions_long": "36006",
+    "lev_money_positions_short": "84398"
+  },
+  {
+    "report_date_as_yyyy_mm_dd": "2023-06-06T00:00:00.000",
+    "cftc_contract_market_code": "13874A",
+    "open_interest_all": "2500232",
+    "lev_money_positions_long": "181871",
+    "lev_money_positions_short": "758002"
+  }
+]

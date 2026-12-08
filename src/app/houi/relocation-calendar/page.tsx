@@ -194,6 +194,13 @@ export default async function RelocationCalendarPage({ searchParams }: Props) {
           <p>
             伝統的な暦の見方であり、出来事を予測・保証するものではありません。生活上の条件と合わせて判断してください。
           </p>
+          <p>
+            凶が多く見える理由（誰にでも同じ盤の凶と、生年月日との組み合わせ）の内訳と、期限・曜日から先に絞った候補日は
+            <Link href="/houi/bad-direction-breakdown">
+              凶の内訳と、無理のない候補日
+            </Link>
+            で見られます。
+          </p>
         </section>
         {origin?.kind === "error" && <p role="alert">{origin.message}</p>}
         {origin?.kind === "ambiguous" && (

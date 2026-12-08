@@ -204,6 +204,12 @@ export default function CalendarPage() {
               本命星と吉方位を調べる
             </Link>
             <Link
+              href="/houi/bad-direction-breakdown"
+              className="px-5 py-2.5 rounded-full border border-theme-border bg-theme-surface text-xs font-bold hover:border-accent"
+            >
+              凶の内訳と、都合から絞る候補日
+            </Link>
+            <Link
               href="/relocation/arbitrage"
               className="px-5 py-2.5 rounded-full bg-accent hover:brightness-110 text-on-accent text-xs font-bold"
             >
