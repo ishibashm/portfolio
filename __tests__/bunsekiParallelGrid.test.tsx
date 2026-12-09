@@ -6,6 +6,9 @@ import {
   ParallelGrid,
   axisEndLabels,
   GRID_LABEL_OVERRIDES,
+  OWNER_ADR_SAMPLE_LABEL,
+  OWNER_ADR_SOURCE,
+  OWNER_ADR_TITLE,
   positionSpanLabel,
   tileSeriesForTf,
   tileView,
@@ -418,5 +421,84 @@ describe("公開の割合は「上がった指標の割合」と呼ぶ（2026-12
     const html = render(build({})).replace(RISING_SHARE_NOTE, "");
     expect(html).not.toContain("騰落レシオ");
     expect(html).not.toContain("広がり");
+  });
+});
+
+describe("本人だけの騰落レシオ（25日）の札", () => {
+  const latest = { date: "2026-12-09", value: 112.34 };
+  const okData = (kind: "live" | "sample") => ({
+    ok: true as const,
+    data: {
+      kind,
+      latest,
+      series: [latest],
+      primeCodes: 1600,
+      tradingDays: 26,
+    },
+  });
+  function renderWith(
+    ownerAdr: Parameters<typeof ParallelGrid>[0]["ownerAdr"],
+  ) {
+    return renderToStaticMarkup(
+      <ParallelGrid
+        axis={axisOf("1y", "d")}
+        series={TIMELINE_SERIES}
+        seriesById={build({})}
+        ownerAdr={ownerAdr}
+      />,
+    );
+  }
+
+  it("is not rendered at all without owner data (匿名・別の利用者では page が null を渡す)", () => {
+    for (const html of [render(build({})), renderWith(null)]) {
+      expect(html).not.toContain('data-parallel-tile="owner-adr"');
+      expect(html).not.toContain(OWNER_ADR_TITLE);
+      expect(html).not.toContain("J-Quants");
+    }
+  });
+
+  it("shows the current value, date, source and only a neutral 100 line for the owner", () => {
+    const tile = tileHtml(renderWith(okData("live")), "owner-adr");
+    expect(tile).toContain(OWNER_ADR_TITLE);
+    expect(tile).toContain("112.3");
+    expect(tile).toContain("12/09");
+    expect(tile).toContain(OWNER_ADR_SOURCE);
+    expect(tile.match(/data-owner-adr-baseline="/g) ?? []).toEqual([
+      'data-owner-adr-baseline="',
+    ]);
+    expect(tile).toContain('data-owner-adr-baseline="100"');
+    expect(tile).not.toContain(OWNER_ADR_SAMPLE_LABEL);
+    expect(tile).not.toMatch(
+      /買われすぎ|売られすぎ|過熱|暴落|的中|当たる|儲かる|買い時|売り時|買い|売り|120|70/,
+    );
+  });
+
+  it("labels sample data so it cannot pass for real values", () => {
+    const tile = tileHtml(renderWith(okData("sample")), "owner-adr");
+    expect(tile).toContain(OWNER_ADR_SAMPLE_LABEL);
+    expect(tile).toContain('data-owner-adr-sample="true"');
+  });
+
+  it("says 取得できませんでした on failure and explains a null value", () => {
+    expect(
+      tileHtml(renderWith({ ok: false, reason: "x" }), "owner-adr"),
+    ).toContain("取得できませんでした");
+    const nullValue = {
+      ok: true as const,
+      data: {
+        ...okData("live").data,
+        latest: { date: "2026-12-09", value: null },
+      },
+    };
+    expect(tileHtml(renderWith(nullValue), "owner-adr")).toContain(
+      "値を出せません",
+    );
+  });
+
+  it("uses no green/red", () => {
+    const tile = tileHtml(renderWith(okData("live")), "owner-adr");
+    expect(tile).not.toMatch(
+      /emerald|rose-|red-\d|green-|theme-good|theme-bad|#15803d|#b91c1c/,
+    );
   });
 });
