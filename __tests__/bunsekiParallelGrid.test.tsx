@@ -5,6 +5,7 @@ import {
   PARALLEL_NOTE,
   ParallelGrid,
   axisEndLabels,
+  GRID_LABEL_OVERRIDES,
   tileSeriesForTf,
   tileView,
   type GridAxis,
@@ -363,5 +364,20 @@ describe("横軸の日付は両端の 2 つだけ（c）", () => {
     expect(axisEndLabels(axisOf("1y", "d"))).toEqual(["2025/11", "2026/12"]);
     // 月足は 5 年に広がる（ヒーローと同じ）
     expect(axisEndLabels(axisOf("3m", "m"))).toEqual(["2021/11", "2026/12"]);
+  });
+});
+
+describe("格子に株価指数の名前を出さない（e）", () => {
+  it("the CFTC equity-futures tile uses a neutral label, and S&P appears nowhere in the grid", () => {
+    const html = render(build({}));
+    const tile = tileHtml(html, "cot-es");
+    expect(tile).toContain("米株先物の投機筋の持ち高（CFTC）");
+    expect(html).not.toMatch(/S&amp;P|S&P|500/);
+  });
+
+  it("only the grid is renamed; the shared series definition keeps its original label", () => {
+    const def = TIMELINE_SERIES.find((d) => d.id === "cot-es");
+    expect(def?.label).toBe("E-mini S&P 500 COT");
+    expect(Object.keys(GRID_LABEL_OVERRIDES)).toEqual(["cot-es"]);
   });
 });
