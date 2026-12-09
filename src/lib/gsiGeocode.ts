@@ -37,6 +37,60 @@ export type GeoResult =
   | { kind: "not_found" }
   | { kind: "error" };
 
+type GsiFeature = {
+  geometry?: { coordinates?: unknown };
+  properties?: { title?: unknown };
+};
+
+/** 表記ゆれ（全角など）と空白を除いて比べる。「東京 駅」「 東京駅　」を同じと見る。 */
+function tidyName(s: string): string {
+  return s.normalize("NFKC").replace(/\s+/g, "");
+}
+
+/** `lookupGsi` が点として読める座標か。読めない一致候補は採らず、先頭へ戻す。 */
+function hasPoint(f: GsiFeature | undefined): boolean {
+  const c = f?.geometry?.coordinates;
+  if (!Array.isArray(c) || c.length < 2) return false;
+  const [lon, lat] = c;
+  return typeof lat === "number" && typeof lon === "number";
+}
+
+/**
+ * 候補の中から 1 件を選ぶ。
+ *
+ * **国土地理院の並びは「入力に近い順」ではない。**2026-12-09 の実測で
+ * `東京駅` は 53 件返り、先頭から 48 件は「北海道札幌市東区」
+ * 「北海道東神楽町東」のように、入力の一部（東）しか含まない地名だった。
+ * 駅そのもの（title が `東京駅`）は 49 件目から。先頭を採っていたので
+ * `/api/geocode?q=東京駅` は札幌市東区（43.076, 141.364）を返していた。
+ * `名古屋駅` は千葉県成田市名古屋、`大阪駅` は福島県二本松市大坂、
+ * `渋谷駅` は福島県猪苗代町渋谷、`京都駅` は京都市の代表点、
+ * `札幌駅` は札幌市の代表点になっていた。
+ *
+ * **駅名（`駅` で終わる入力）のときだけ、title が入力と完全に一致する候補を
+ * 先に採る。**駅名に限るのは、`駅` の付かない地名で同じことをすると
+ * かえって外れるため。`池袋` の先頭は正しい「東京都豊島区池袋」だが、
+ * title が `池袋` だけの候補は横浜市中区にある。`東京`・`渋谷`・`銀座` も同じ。
+ *
+ * 一致する候補が無ければ、これまでどおり先頭を採る（座標の無い先頭を
+ * 飛ばす点も変えない）。座標を読めない一致候補は、無いものとして先頭へ戻す。
+ */
+export function pickGsiFeature(
+  query: string,
+  features: GsiFeature[] | null | undefined,
+): GsiFeature | undefined {
+  if (!Array.isArray(features)) return undefined;
+  const q = tidyName(query);
+  if (q.length > 1 && q.endsWith("駅")) {
+    const exact = features.find((f) => {
+      const title = f?.properties?.title;
+      return hasPoint(f) && typeof title === "string" && tidyName(title) === q;
+    });
+    if (exact) return exact;
+  }
+  return features[0];
+}
+
 /**
  * 国土地理院に 1 回だけ問い合わせる。
  *
@@ -52,12 +106,11 @@ export async function lookupGsi(query: string): Promise<GeoResult> {
       redirect: "error",
     });
     if (!res.ok) return { kind: "error" };
-    const json = (await res.json()) as Array<{
-      geometry?: { coordinates?: [number, number] };
-    }>;
-    const top = json?.[0];
+    const json = (await res.json()) as GsiFeature[];
+    const top = pickGsiFeature(query, json);
     const coords = top?.geometry?.coordinates;
-    if (!coords || coords.length < 2) return { kind: "not_found" };
+    if (!Array.isArray(coords) || coords.length < 2)
+      return { kind: "not_found" };
     /* GeoJSON なので [経度, 緯度] の順。取り違えると海の上に出る */
     const [lon, lat] = coords;
     if (typeof lat !== "number" || typeof lon !== "number") {
