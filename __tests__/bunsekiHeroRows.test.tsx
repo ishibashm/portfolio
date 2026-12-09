@@ -348,14 +348,14 @@ describe("HeroTimeline component", () => {
       /(高い方|低い方|いつもの範囲)／(上向き|横ばい|下向き)・(荒れている|ふつう|静か)/,
     );
 
-    // Rates row: dual lines (us10y + jp10y), dual fans, 2 right-end summaries, and relation
+    // Rates row: dual daily candles (us10y + jp10y), dual fans, 2 right-end summaries, and relation
     const ratesHtml = blocks.get("rates")!;
     expect(ratesHtml).toContain("金利");
     expect(ratesHtml).toContain(
-      'data-hero-line="past" data-hero-series="us10y"',
+      'data-hero-candles="true" data-hero-series="us10y"',
     );
     expect(ratesHtml).toContain(
-      'data-hero-line="past" data-hero-series="jp10y"',
+      'data-hero-candles="true" data-hero-series="jp10y"',
     );
     expect(ratesHtml).toContain(
       'data-hero-band="fan-90" data-hero-series="us10y"',

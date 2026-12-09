@@ -437,9 +437,23 @@ describe("bunseki hero rows", () => {
     const resM = buildHeroRows({ ...baseInput, tf: "m" });
     const resY = buildHeroRows({ ...baseInput, tf: "y" });
 
-    // Daily: no candles, has eventOverlay, monthly rows use monthly-points
+    // Daily: daily-series candles (open = previous close), has eventOverlay, monthly rows use monthly-points
     const usdjpyD = resD.rows.find((r) => r.id === "usdjpy")!;
-    expect(usdjpyD.candles).toBeUndefined();
+    expect(usdjpyD.candles).toBeDefined();
+    expect(usdjpyD.candles!.map((c) => c.date)).toEqual(
+      (usdjpyD.points ?? []).map((p) => p.date),
+    );
+    for (let i = 1; i < usdjpyD.candles!.length; i++) {
+      expect(usdjpyD.candles![i].open).toBe(usdjpyD.candles![i - 1].close);
+    }
+    const ratesD = resD.rows.find((r) => r.id === "rates")!;
+    expect(ratesD.series?.length).toBe(2);
+    for (const sub of ratesD.series ?? []) {
+      expect(sub.candles, `daily rates ${sub.id}`).toBeDefined();
+      expect(sub.candles!.length).toBe(sub.points.length);
+    }
+    // Weekly CFTC yen stays points even on 日足
+    expect(resD.rows.find((r) => r.id === "cot-jpy")!.candles).toBeUndefined();
     expect(usdjpyD.eventOverlay).not.toBeNull();
     for (const mId of ["watcher", "cpi", "housing"] as const) {
       expect(resD.rows.find((r) => r.id === mId)!.drawAs).toBe(
