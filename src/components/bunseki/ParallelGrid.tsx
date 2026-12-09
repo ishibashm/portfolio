@@ -229,6 +229,27 @@ export function latestDateLabel(
   return `${m}/${d}`;
 }
 
+/**
+ * 格子だけで使う表示名。**ほかの欄（重ね描き・相関・タイル）の名前は変えない。**
+ *
+ * cot-es の元の表示名は「E-mini S&P 500 COT」（marketSources.ts の
+ * shortLabel。正式名は「E-mini S&P 500先物（CME）レバレッジ系ファンドの
+ * 純建玉比率」）。データは CFTC の建玉で、S&P 500 の値ではない。並べる
+ * 格子に指数名が出ると、指数そのものを並べているように読めるので、
+ * 格子では中立な名前にした（2026-12-09。最終判断は本人）。
+ */
+export const GRID_LABEL_OVERRIDES: Readonly<
+  Partial<Record<TimelineSeriesId, string>>
+> = {
+  "cot-es": "米株先物の投機筋の持ち高（CFTC）",
+};
+
+export function gridLabel(
+  def: Pick<TimelineSeriesDef, "id" | "label">,
+): string {
+  return GRID_LABEL_OVERRIDES[def.id] ?? def.label;
+}
+
 function formatValue(v: number): string {
   const a = Math.abs(v);
   if (a >= 1000) return v.toLocaleString("ja-JP", { maximumFractionDigits: 0 });
@@ -378,7 +399,9 @@ function SeriesTile({
       data-parallel-state={view.state}
     >
       <div className="flex items-baseline justify-between gap-1">
-        <h3 className="truncate text-xs font-bold">{def.label}</h3>
+        <h3 className="truncate text-xs font-bold" title={gridLabel(def)}>
+          {gridLabel(def)}
+        </h3>
         <span
           className="shrink-0 text-[10px] text-ink-muted"
           data-parallel-bar={tile.keptOriginal ? "original" : axis.tf}
@@ -404,7 +427,7 @@ function SeriesTile({
       ) : null}
       {view.state === "drawn" ? (
         <MiniChart
-          label={def.label}
+          label={gridLabel(def)}
           points={view.drawPoints}
           gapDays={tile.gapDays}
           axis={axis}
