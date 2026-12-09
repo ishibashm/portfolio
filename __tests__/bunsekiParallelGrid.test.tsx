@@ -6,6 +6,7 @@ import {
   ParallelGrid,
   axisEndLabels,
   GRID_LABEL_OVERRIDES,
+  positionSpanLabel,
   tileSeriesForTf,
   tileView,
   type GridAxis,
@@ -379,5 +380,27 @@ describe("格子に株価指数の名前を出さない（e）", () => {
     const def = TIMELINE_SERIES.find((d) => d.id === "cot-es");
     expect(def?.label).toBe("E-mini S&P 500 COT");
     expect(Object.keys(GRID_LABEL_OVERRIDES)).toEqual(["cot-es"]);
+  });
+});
+
+describe("位置を測った長さを正しく書く（b の続き）", () => {
+  const today = "2026-12-09";
+  const axis3m: GridAxis = buildAxis({ todayJst: today, range: "3m", tf: "d" });
+
+  it("a series with only the displayed period does not claim 5 years", () => {
+    // 気温は表示期間ぶんしか取得していない
+    const temps = dailyPoints(axis3m.from, 92);
+    const html = render(build({ temp: { points: temps } }), axis3m);
+    const tile = tileHtml(html, "temp");
+    expect(tile).not.toContain("5年の中の位置");
+    expect(tile).toMatch(/2026\/9\/8以降の中の位置 \d+\/100（92点）/);
+  });
+
+  it("a series reaching back 5 years says 5年", () => {
+    expect(positionSpanLabel({ from: "2022-01-01" }, today)).toBe("5年");
+    expect(positionSpanLabel({ from: "2021-12-08" }, today)).toBe("5年");
+    expect(positionSpanLabel({ from: "2024-03-01" }, today)).toBe(
+      "2024/3/1以降",
+    );
   });
 });

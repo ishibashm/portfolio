@@ -217,6 +217,25 @@ export function tileView(
   };
 }
 
+/**
+ * 位置を測った長さの書き方。5 年ぶんあれば「5年」、手元の系列が短ければ
+ * 実際に使った始まりを書く。
+ *
+ * 気温・降水量は表示期間ぶんしか取得していない（気象庁の頁を月ごとに読む
+ * ので、5 年を毎回は取りに行かない）。3 か月表示では 92 点しか無いのに
+ * 「5年の中の位置」と書いていた（2026-12-09 にブラウザで見て気付いた）。
+ * 始まりが 5 年前より 45 日以上あとなら、その日を書く。
+ */
+export function positionSpanLabel(
+  position: Pick<LongRunPosition, "from">,
+  today: string,
+): string {
+  const fiveYearsAgo = addDays(today, -POSITION_LOOKBACK_DAYS);
+  if (position.from <= addDays(fiveYearsAgo, 45)) return "5年";
+  const [y, m, d] = position.from.split("-");
+  return `${y}/${Number(m)}/${Number(d)}以降`;
+}
+
 /** 月次・年足の値は「何月分」、それ以外は日付で書く */
 export function latestDateLabel(
   date: string,
@@ -444,7 +463,7 @@ function SeriesTile({
       {view.state !== "failed" ? (
         <p className="text-xs leading-snug text-ink-muted">
           {view.position
-            ? `5年の中の位置 ${Math.round(view.position.percentile)}/100（${view.position.n}点）`
+            ? `${positionSpanLabel(view.position, axis.today)}の中の位置 ${Math.round(view.position.percentile)}/100（${view.position.n}点）`
             : "5年の点が少なく位置は出しません"}
         </p>
       ) : null}
