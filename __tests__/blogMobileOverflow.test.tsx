@@ -55,6 +55,21 @@ describe("記事本文がスマホで横にはみ出さない", () => {
     expect(heading.className).not.toContain("min-w-32");
   });
 
+  it("3字の見出しは縦に割れない min-w-[5em] を取る", () => {
+    const { container } = render(
+      <BlogArticleBody
+        body={[
+          "| 呼び名 | 読み |",
+          "| --- | --- |",
+          "| 本命殺 | ほんめいさつ |",
+        ].join("\n")}
+      />,
+    );
+    const heading = container.querySelector("th")!;
+    expect(heading.textContent).toBe("呼び名");
+    expect(heading.className).toContain("min-w-[5em]");
+  });
+
   it("コードの塊は折り返さず、塊の中で横スクロールする", () => {
     const { container } = render(<BlogArticleBody body={body} />);
     const pre = container.querySelector("pre")!;
