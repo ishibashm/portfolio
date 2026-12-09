@@ -250,7 +250,13 @@ export function SummaryCard({
         </div>
       </div>
 
-      {/* 次に決める時期（最大5行、折り返さない） */}
+      {/*
+        次に決める時期（最大5項目）。sm 以上は 1 行に収めて折り返さない。
+        スマホ（390px。右に案内役の余白 52px があり、札の幅は約 318px）では
+        1 行に収まらず、文の終わりの「あと6日」が「…」で切れていた
+        （2026-12-09 に実測。4 行中 4 行が右端を越えていた）。いちばん
+        要る数字が末尾にあるので、スマホだけ 2 行まで折り返す。
+      */}
       <div className="space-y-0.5 border-t border-theme-border/60 pt-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-bold text-accent">次に決める時期</h2>
@@ -275,7 +281,7 @@ export function SummaryCard({
                   </span>
                   <span
                     title={shortText}
-                    className="truncate whitespace-nowrap text-xs leading-snug sm:text-[13px]"
+                    className="line-clamp-2 text-xs leading-snug sm:line-clamp-none sm:truncate sm:whitespace-nowrap sm:text-[13px]"
                   >
                     {shortText}
                   </span>
