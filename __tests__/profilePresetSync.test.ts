@@ -21,7 +21,12 @@ const localPreset: ProfilePreset = {
 
 /* 保存は端末の控え（2 つの鍵）も読むようになった。前のテストの控えが
    残っていると別のプリセットが混ざるので、毎回消す */
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  /* クラウドを読むテストはログイン済みの cookie がある前提。
+     無いと loadProfilePresets は取りに行かない。 */
+  document.cookie = "sb-test-auth-token=1";
+});
 
 describe("profile preset cloud sync", () => {
   it("migrates local presets when the signed-in cloud account is empty", async () => {

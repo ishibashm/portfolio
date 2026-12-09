@@ -11,6 +11,7 @@ import {
   Info,
   RefreshCw,
 } from "lucide-react";
+import { hasAuthCookie } from "@/lib/authCookie";
 import { readLocalSettings } from "@/lib/userSettings";
 import { gatePersonalData } from "@/lib/personalDataPolicy";
 import { todayInJapan } from "@/utils/japanDate";
@@ -248,47 +249,50 @@ export const MetaphysicalConfigBar: React.FC<MetaphysicalConfigBarProps> = ({
       }
 
       // 2. Try API user-config (overwrite/merge)
-      try {
-        const res = await fetch("/api/user-config");
-        if (res.ok) {
-          const apiData = await res.json();
-          if (apiData.use_classical_board !== undefined)
-            loadedConfig.useClassicalBoard = apiData.use_classical_board;
-          /*
-            クラウドにも保存するようになった（metaphysical_config、#407）。
-            列が無かった頃はここが常に undefined で、端末にしか残らなかった。
-          */
-          if (apiData.zodiac_time_basis !== undefined)
-            loadedConfig.zodiacTimeBasis = normalizeZodiacTimeBasis(
-              apiData.zodiac_time_basis,
-            );
-          if (apiData.physical_month_mode !== undefined)
-            loadedConfig.physicalMonthMode = apiData.physical_month_mode;
-          if (apiData.direction_filter_mode !== undefined)
-            loadedConfig.directionFilterMode = normalizeDirectionFilterMode(
-              apiData.direction_filter_mode,
-            );
-          if (apiData.action_intent !== undefined)
-            loadedConfig.actionIntent = normalizeActionIntent(
-              apiData.action_intent,
-            );
-          if (apiData.target_date)
-            loadedConfig.targetDate = apiData.target_date;
-          if (apiData.birth_date) loadedConfig.birthDate = apiData.birth_date;
-          if (apiData.birth_lat !== undefined)
-            loadedConfig.birthLat = apiData.birth_lat;
-          if (apiData.birth_lon !== undefined)
-            loadedConfig.birthLon = apiData.birth_lon;
-          if (apiData.base_lat !== undefined)
-            loadedConfig.baseLat = apiData.base_lat;
-          if (apiData.base_lon !== undefined)
-            loadedConfig.baseLon = apiData.base_lon;
+      // 未ログインは 401 と同じ。端末の値のまま setConfig へ進む。
+      if (hasAuthCookie()) {
+        try {
+          const res = await fetch("/api/user-config");
+          if (res.ok) {
+            const apiData = await res.json();
+            if (apiData.use_classical_board !== undefined)
+              loadedConfig.useClassicalBoard = apiData.use_classical_board;
+            /*
+              クラウドにも保存するようになった（metaphysical_config、#407）。
+              列が無かった頃はここが常に undefined で、端末にしか残らなかった。
+            */
+            if (apiData.zodiac_time_basis !== undefined)
+              loadedConfig.zodiacTimeBasis = normalizeZodiacTimeBasis(
+                apiData.zodiac_time_basis,
+              );
+            if (apiData.physical_month_mode !== undefined)
+              loadedConfig.physicalMonthMode = apiData.physical_month_mode;
+            if (apiData.direction_filter_mode !== undefined)
+              loadedConfig.directionFilterMode = normalizeDirectionFilterMode(
+                apiData.direction_filter_mode,
+              );
+            if (apiData.action_intent !== undefined)
+              loadedConfig.actionIntent = normalizeActionIntent(
+                apiData.action_intent,
+              );
+            if (apiData.target_date)
+              loadedConfig.targetDate = apiData.target_date;
+            if (apiData.birth_date) loadedConfig.birthDate = apiData.birth_date;
+            if (apiData.birth_lat !== undefined)
+              loadedConfig.birthLat = apiData.birth_lat;
+            if (apiData.birth_lon !== undefined)
+              loadedConfig.birthLon = apiData.birth_lon;
+            if (apiData.base_lat !== undefined)
+              loadedConfig.baseLat = apiData.base_lat;
+            if (apiData.base_lon !== undefined)
+              loadedConfig.baseLon = apiData.base_lon;
+          }
+        } catch (e) {
+          console.warn(
+            "Failed to load user config from API, relying on localStorage:",
+            e,
+          );
         }
-      } catch (e) {
-        console.warn(
-          "Failed to load user config from API, relying on localStorage:",
-          e,
-        );
       }
 
       setConfig(loadedConfig);

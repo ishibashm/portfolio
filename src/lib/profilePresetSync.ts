@@ -1,3 +1,4 @@
+import { hasAuthCookie } from "@/lib/authCookie";
 import { gatePersonalData } from "@/lib/personalDataPolicy";
 import { SETTINGS_KEY } from "@/lib/userSettings";
 
@@ -318,6 +319,17 @@ export async function loadProfilePresets(
   const localPresets = readLocalPresets(storage);
 
   try {
+    /*
+      認証 cookie が無ければ未ログイン。401 のときと同じく端末の控えを
+      返し、開いただけでは取りに行かない。
+    */
+    if (!hasAuthCookie()) {
+      return {
+        presets: localPresets,
+        cloudSynced: false,
+        reason: "unauthenticated",
+      };
+    }
     const response = await fetcher("/api/profile-presets");
     if (!response.ok) {
       return {

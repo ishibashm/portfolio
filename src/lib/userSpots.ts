@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { hasAuthCookie } from "@/lib/authCookie";
 import {
   MAX_USER_SPOTS as SHARED_MAX,
   normalizeSpotName,
@@ -389,11 +390,16 @@ function replaceLocalId(localId: string, saved: UserSpot): void {
 /**
  * サーバーから読み、端末にしか無い地点を送る。**1 回だけ走る。**
  *
- * ログインしていなければ 401 が返り、以後はサーバーへ行かない。
+ * 認証 cookie が無ければサーバーへ行かず、以後も行かない（401 と同じ）。
+ * cookie があるのに 401 なら、セッションが切れている。同じく以後は行かない。
  */
 export function syncUserSpots(): Promise<void> {
   if (pulled) return pulled;
   pulled = (async () => {
+    if (!hasAuthCookie()) {
+      remote = "off";
+      return;
+    }
     try {
       const res = await fetch("/api/spots", {
         headers: { accept: "application/json" },

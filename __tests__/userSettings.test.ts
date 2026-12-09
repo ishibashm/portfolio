@@ -12,6 +12,9 @@ describe("userSettings", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+    /* クラウドを読むテストはログイン済みの cookie がある前提。
+       無いと loadSettings は取りに行かない。 */
+    document.cookie = "sb-test-auth-token=1";
   });
 
   it("merges instead of replacing so another screen's values survive", () => {
