@@ -32,7 +32,12 @@
 import type { DailyBarRow, MasterRow } from "./ratio/primeAdvanceDecline";
 
 export const JQUANTS_BASE_URL = "https://api.jquants.com/v2";
-export const JQUANTS_API_KEY_ENV = "JQUANTS_API_KEY";
+/**
+ * 鍵を読む環境変数の名前。定数名に KEY を入れないのは、accountData の
+ * 検査（端末に残る localStorage の鍵の数え上げ）が `const …KEY… = "…"` の
+ * 字面を鍵として拾うため。これは端末の鍵ではなく環境変数の名前。
+ */
+export const JQUANTS_ENV_VAR = "JQUANTS_API_KEY";
 
 /** 1 回の要求の待ち時間の上限 */
 const FETCH_TIMEOUT_MS = 20_000;
@@ -214,7 +219,7 @@ export function selectJQuantsClient(
   env: Readonly<Record<string, string | undefined>> = process.env,
   deps: Omit<LiveClientDeps, "apiKey"> = {},
 ): JQuantsClient | null {
-  const key = env[JQUANTS_API_KEY_ENV]?.trim();
+  const key = env[JQUANTS_ENV_VAR]?.trim();
   if (key) return createLiveClient({ ...deps, apiKey: key });
   if (env.NODE_ENV === "production") return null;
   return createSampleClient();
