@@ -11,6 +11,7 @@
  * サンプルの値が本物として返らないようにする。DB は使わない。
  */
 
+import type { OwnerAccess } from "@/lib/adminApi";
 import { addDays } from "./anomalyRules";
 import type { JQuantsClient } from "./jquantsClient";
 import { cached } from "./marketSources";
@@ -39,8 +40,6 @@ export interface OwnerAdvanceDecline {
   readonly primeCodes: number;
   readonly tradingDays: number;
 }
-
-export type OwnerAccess = "anonymous" | "forbidden" | "owner";
 
 async function collectTradingDays(
   client: JQuantsClient,
