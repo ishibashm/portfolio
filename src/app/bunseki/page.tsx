@@ -24,6 +24,7 @@ import { TimelineControls } from "@/components/bunseki/TimelineControls";
 import { TodayStrip } from "@/components/bunseki/TodayStrip";
 import { WeatherSection } from "@/components/bunseki/WeatherSection";
 import { shortWeather } from "@/components/home/NationalWeather";
+import { getOwnerAccess } from "@/lib/adminApi";
 import { memoizedStl } from "@/lib/bunseki/advanced";
 import { addDays } from "@/lib/bunseki/anomalyRules";
 import {
@@ -86,6 +87,8 @@ import {
   withRegionLabels,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
+import { selectJQuantsClient } from "@/lib/bunseki/jquantsClient";
+import { loadOwnerAdvanceDecline } from "@/lib/bunseki/ownerAdvanceDecline";
 import { buildTodayCalendarSummary } from "@/lib/bunseki/todayCalendar";
 import { buildTodaySpotlight } from "@/lib/bunseki/todaySpotlight";
 import {
@@ -452,6 +455,18 @@ export default async function BunsekiDashboardPage({
   const seriesById = toSeriesData(true);
   const fullSeriesById = toSeriesData(false);
 
+  // 本人（サイトの持ち主）だけに出す騰落レシオ（25日・東証プライム）。
+  // J-Quants（個人利用）の規約が分析結果の継続的な公開を禁じているため。
+  // 持ち主でなければ取得そのものを走らせない（数値が HTML・RSC に入らない）。
+  // この頁は cookies を読む動的描画（revalidate = 0）なので、持ち主向けの
+  // 描画が共有キャッシュに載って他の人へ配られることはない。
+  const ownerAccess = await getOwnerAccess().catch(() => "anonymous" as const);
+  const ownerAdr = await loadOwnerAdvanceDecline({
+    access: ownerAccess,
+    todayJst: today,
+    selectClient: () => selectJQuantsClient(),
+  }).catch(() => null);
+
   const failedIds = new Set<TimelineSeriesId>(
     regionalSeries.filter((def) => !seriesById[def.id].ok).map((def) => def.id),
   );
@@ -669,6 +684,7 @@ export default async function BunsekiDashboardPage({
           axis={heroAxis}
           series={regionalSeries}
           seriesById={fullSeriesById}
+          ownerAdr={ownerAdr}
         />
 
         {/* 詳細1：今日の天気（気象庁）— 既定でたたむ */}

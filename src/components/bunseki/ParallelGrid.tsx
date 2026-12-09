@@ -8,6 +8,8 @@ import {
 } from "@/lib/bunseki/chart/timeframe";
 import type { DatePoint } from "@/lib/bunseki/correlation";
 import { rangeAutoExpandNote, type HeroAxis } from "@/lib/bunseki/hero/axis";
+import type { FetchResult } from "@/lib/bunseki/marketTypes";
+import type { OwnerAdvanceDecline } from "@/lib/bunseki/ownerAdvanceDecline";
 import { advanceShare, breadthFromSeries } from "@/lib/bunseki/ratio/breadth";
 import { addDays } from "@/lib/bunseki/anomalyRules";
 import {
@@ -88,6 +90,100 @@ interface ParallelGridProps {
   series: readonly TimelineSeriesDef[];
   /** 全期間の系列（表示期間で切っていないもの）。足への集計に要る */
   seriesById: Record<TimelineSeriesId, TimelineSeriesData>;
+  /**
+   * 本人（サイトの持ち主）だけに出す騰落レシオ（25日）。**本人でなければ
+   * page が null を渡し、札そのものを描かない。**ここは受け取ったものを
+   * 描くだけで、本人かどうかは判定しない（判定は page と lib/adminApi）
+   */
+  ownerAdr?: FetchResult<OwnerAdvanceDecline> | null;
+}
+
+export const OWNER_ADR_TITLE = "騰落レシオ（25日・本人だけに表示）";
+export const OWNER_ADR_SOURCE = "J-Quants API（JPX）、個人利用";
+export const OWNER_ADR_NOTE =
+  "東証プライムの銘柄について、直近25営業日の値上がり銘柄数の合計を値下がり銘柄数の合計で割り、100を掛けた値です。調整後終値を前営業日と比べ、変わらずと取引の無い銘柄は数えません。100は値上がりと値下がりが同じ数です。";
+export const OWNER_ADR_SAMPLE_LABEL =
+  "サンプルデータ（本物の値ではありません）";
+
+/** 目盛りの右端。100 を真ん中に置く（境目の線は引かない。100 だけ） */
+const OWNER_ADR_SCALE_MAX = 200;
+
+/**
+ * 本人だけの札。
+ *
+ * 出すのは「いまの値」と日付、100 の中立の線だけ。「買われすぎ」などの
+ * 境目の線や、売買・行動の言葉は出さない。サンプルのときは値の上に
+ * 「サンプルデータ（本物の値ではありません）」と必ず出す（本番では鍵が
+ * 無いと札自体が出ないので、この表示は開発のときだけ見える）。
+ */
+function OwnerAdrTile({ data }: { data: FetchResult<OwnerAdvanceDecline> }) {
+  const latest = data.ok ? data.data.latest : null;
+  const value = latest?.value ?? null;
+  const pos =
+    value === null
+      ? null
+      : (Math.max(0, Math.min(OWNER_ADR_SCALE_MAX, value)) /
+          OWNER_ADR_SCALE_MAX) *
+        100;
+  return (
+    <li
+      className="min-w-0 rounded-lg border border-theme-border p-2 sm:p-2.5"
+      data-parallel-tile="owner-adr"
+    >
+      <div className="flex items-baseline justify-between gap-1">
+        <h3 className="text-xs font-bold">{OWNER_ADR_TITLE}</h3>
+      </div>
+      {data.ok && data.data.kind === "sample" ? (
+        <p
+          className="mt-0.5 text-xs font-semibold text-theme-gold"
+          data-owner-adr-sample="true"
+        >
+          {OWNER_ADR_SAMPLE_LABEL}
+        </p>
+      ) : null}
+      {!data.ok ? (
+        <p className="mt-2 text-xs text-ink-muted">取得できませんでした</p>
+      ) : value === null || latest === null ? (
+        <p className="mt-2 text-xs text-ink-muted">
+          25営業日に満たないか、値下がりが無いため値を出せません
+        </p>
+      ) : (
+        <>
+          <p className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
+            {value.toFixed(1)}
+            <span className="ml-1 text-[10px] font-normal text-ink-muted">
+              {latest.date.slice(5).replace("-", "/")}
+            </span>
+          </p>
+          <div
+            className="relative mt-1 h-2 rounded-full bg-theme-gold-soft"
+            role="img"
+            aria-label={`${value.toFixed(1)}（100 が中立）`}
+          >
+            <span
+              className="absolute inset-y-[-3px] left-1/2 w-px bg-ink-muted"
+              data-owner-adr-baseline="100"
+            />
+            {pos !== null ? (
+              <span
+                className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent"
+                style={{ left: `${pos}%` }}
+              />
+            ) : null}
+          </div>
+          <div className="flex justify-between text-[10px] tabular-nums text-ink-muted">
+            <span>0</span>
+            <span>100</span>
+            <span>{OWNER_ADR_SCALE_MAX}</span>
+          </div>
+        </>
+      )}
+      <p className="mt-1 text-xs leading-snug text-ink-muted">
+        {OWNER_ADR_NOTE}
+      </p>
+      <p className="mt-0.5 text-xs text-ink-muted">出典：{OWNER_ADR_SOURCE}</p>
+    </li>
+  );
 }
 
 /** 足で平均をとる日次系列（ローソク足にしない。ヒーローの気温と同じ扱い） */
@@ -557,7 +653,12 @@ function RisingShareTile({
   );
 }
 
-export function ParallelGrid({ axis, series, seriesById }: ParallelGridProps) {
+export function ParallelGrid({
+  axis,
+  series,
+  seriesById,
+  ownerAdr = null,
+}: ParallelGridProps) {
   const expandNote = rangeAutoExpandNote(axis.selectedRange, axis.tf);
   return (
     <section
@@ -577,6 +678,7 @@ export function ParallelGrid({ axis, series, seriesById }: ParallelGridProps) {
       </div>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6">
         <RisingShareTile series={series} seriesById={seriesById} axis={axis} />
+        {ownerAdr ? <OwnerAdrTile data={ownerAdr} /> : null}
         {series.map((def) => (
           <SeriesTile key={def.id} data={seriesById[def.id]} axis={axis} />
         ))}
