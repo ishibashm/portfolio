@@ -9,6 +9,7 @@ import { DecisionDetailsSections } from "@/components/bunseki/DecisionDetailsSec
 import { EventComparisonTables } from "@/components/bunseki/EventComparisonTables";
 import { LicenseVerdictsSection } from "@/components/bunseki/LicenseVerdictsSection";
 import { MarketTile } from "@/components/bunseki/MarketTile";
+import { ParallelGrid } from "@/components/bunseki/ParallelGrid";
 import {
   StlSection,
   type StlSectionItem,
@@ -703,6 +704,15 @@ export default async function BunsekiDashboardPage({
           hourlyJikiban={hourlyJikiban}
           today={todaySpotlight}
           decision={decision}
+        />
+
+        {/* 全指標を同じ期間・同じ横軸で格子に並べる（small multiples）。開いたまま */}
+        <ParallelGrid
+          range={range}
+          from={window.from}
+          to={window.to}
+          series={regionalSeries}
+          seriesById={seriesById}
         />
 
         {/* 詳細1：今日の天気（気象庁）— 既定でたたむ */}
