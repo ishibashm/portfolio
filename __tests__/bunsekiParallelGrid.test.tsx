@@ -5,6 +5,7 @@ import {
   PARALLEL_NOTE,
   ParallelGrid,
   tileSeriesForTf,
+  tileView,
   type GridAxis,
 } from "@/components/bunseki/ParallelGrid";
 import type { TimelineSeriesData } from "@/components/bunseki/TimelineChart";
@@ -240,5 +241,100 @@ describe("足と期間はヒーローの軸に従う（a）", () => {
       'data-parallel-bar="original"',
     );
     expect(tileHtml(html, "watcher-tokai")).toContain("月次のまま");
+  });
+});
+
+describe("月次の系列を 3 か月表示で取得失敗と取り違えない（b）", () => {
+  // 2026-12-09 に実測した形。月次は月初の日付で、公表は遅れる
+  const today = "2026-12-09";
+  const axis3m: GridAxis = buildAxis({ todayJst: today, range: "3m", tf: "d" });
+  const monthsUpTo = (lastYm: string, n: number): DatePoint[] => {
+    const [y, m] = lastYm.split("-").map(Number);
+    const out: DatePoint[] = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const idx = y * 12 + (m - 1) - i;
+      const yy = Math.floor(idx / 12);
+      const mm = String((idx % 12) + 1).padStart(2, "0");
+      out.push({ date: `${yy}-${mm}-01`, value: 100 + (idx % 7) });
+    }
+    return out;
+  };
+  const housing = monthsUpTo("2026-04", 229); // 国交省は 4 月分まで公表
+  const cpi = monthsUpTo("2026-10", 82);
+  const watcher = monthsUpTo("2026-11", 299);
+
+  function html3m() {
+    return render(
+      build({
+        "mansion-aichi": { points: housing },
+        "cpi-car": { points: cpi },
+        "watcher-tokai": { points: watcher },
+      }),
+      axis3m,
+    );
+  }
+
+  it("a series with no value in the period shows its latest value, not 取得できませんでした", () => {
+    const tile = tileHtml(html3m(), "mansion-aichi");
+    expect(tile).toContain('data-parallel-state="no-value-in-period"');
+    expect(tile).not.toContain("取得できませんでした");
+    expect(tile).toContain("2026年4月分");
+    expect(tile).toContain("この期間に公表された値はまだありません");
+  });
+
+  it("a monthly series with one point in the period is drawn, joined from the left edge", () => {
+    const tile = tileSeriesForTf(
+      { id: "cpi-car", frequency: "monthly" },
+      cpi,
+      "d",
+    );
+    const view = tileView(true, tile, axis3m);
+    expect(view.state).toBe("drawn");
+    expect(view.inPeriod).toBe(1); // 2026-10-01 だけが 2026-09-09 以降
+    expect(view.drawPoints.map((p) => p.date)).toEqual([
+      "2026-09-01",
+      "2026-10-01",
+    ]);
+    const htmlTile = tileHtml(html3m(), "cpi-car");
+    expect(htmlTile).toContain("<polyline");
+    expect(htmlTile).toContain("2026年10月分");
+  });
+
+  it("position is measured over the past 5 years, not the few points in view", () => {
+    const tile = tileSeriesForTf(
+      { id: "watcher-tokai", frequency: "monthly" },
+      watcher,
+      "d",
+    );
+    const view = tileView(true, tile, axis3m);
+    expect(view.inPeriod).toBe(2); // 10-01 と 11-01（窓は 2026-09-08 から）
+    expect(view.position?.n).toBe(59); // 2021-12-08 以降の月初 = 2022-01〜2026-11
+    expect(tileHtml(html3m(), "watcher-tokai")).toMatch(
+      /5年の中の位置 \d+\/100（59点）/,
+    );
+  });
+
+  it("only a failed fetch says 取得できませんでした", () => {
+    const html = render(
+      build({ "cpi-car": { ok: false, points: [] } }),
+      axis3m,
+    );
+    expect(tileHtml(html, "cpi-car")).toContain("取得できませんでした");
+    expect(tileHtml(html, "cpi-car")).toContain('data-parallel-state="failed"');
+  });
+
+  it("points after today are not drawn or used as latest", () => {
+    const tile = tileSeriesForTf(
+      { id: "usdjpy", frequency: "daily" },
+      [
+        { date: "2026-12-01", value: 1 },
+        { date: "2026-12-08", value: 2 },
+        { date: "2026-12-31", value: 99 },
+      ],
+      "d",
+    );
+    const view = tileView(true, tile, axis3m);
+    expect(view.latest?.value).toBe(2);
+    expect(view.drawPoints.map((p) => p.value)).toEqual([1, 2]);
   });
 });

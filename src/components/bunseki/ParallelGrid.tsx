@@ -9,9 +9,12 @@ import {
 import type { DatePoint } from "@/lib/bunseki/correlation";
 import { rangeAutoExpandNote, type HeroAxis } from "@/lib/bunseki/hero/axis";
 import { advanceShare, breadthFromSeries } from "@/lib/bunseki/ratio/breadth";
-import { longRunPercentile } from "@/lib/bunseki/ratio/normalize";
+import { addDays } from "@/lib/bunseki/anomalyRules";
 import {
-  clipToWindow,
+  longRunPercentile,
+  type LongRunPosition,
+} from "@/lib/bunseki/ratio/normalize";
+import {
   RANGES,
   type TimelineSeriesDef,
   type TimelineSeriesId,
@@ -144,6 +147,89 @@ export function tileSeriesForTf(
   };
 }
 
+/** 位置を測る長さ。ヒーローの positionWord と同じ 5 年（rangeWindow("5y")） */
+export const POSITION_LOOKBACK_DAYS = RANGES["5y"].days;
+
+export type TileState = "failed" | "no-value-in-period" | "drawn";
+
+export interface TileView {
+  readonly state: TileState;
+  /** 描く点。表示期間の点の前に、期間の直前の 1 点（左端につなぐ用）を含む */
+  readonly drawPoints: readonly DatePoint[];
+  /** 表示期間に入っている点の数（左端につなぐ点は数えない） */
+  readonly inPeriod: number;
+  /** 今日までで最後の点（表示期間の外でもよい） */
+  readonly latest: DatePoint | null;
+  /** 過去 5 年の中での最後の点の位置。点が 10 未満なら null */
+  readonly position: LongRunPosition | null;
+}
+
+/**
+ * カードに出すものを決める。
+ *
+ * - **取得の失敗と「この期間に値が無い」を分ける。**以前は表示期間に
+ *   2 点無いと一律「取得できませんでした」と出していた。月次の系列は
+ *   月初（YYYY-MM-01）の日付で、公表も 1〜3 か月遅れるので、3 か月表示
+ *   では 0〜2 点しか入らない（東京都のマンション価格指数は 0 点、
+ *   CPI 自動車は 1 点、景気ウォッチャーは 2 点だった。2026-12-09 実測）
+ * - 表示期間の直前の 1 点を左端につなぐ（ヒーローの月次行と同じ。
+ *   dateToX が左端に寄せる）。1 点だけでも線の向きが見える
+ * - 位置は表示期間ではなく過去 5 年で測る（ヒーローの positionWord と
+ *   同じ長さ）。3 か月の月次 2 点の中の位置には意味が無い
+ */
+export function tileView(
+  ok: boolean,
+  tile: TileSeries,
+  axis: GridAxis,
+): TileView {
+  const upToToday = tile.points.filter((p) => p.date <= axis.today);
+  if (!ok || upToToday.length === 0) {
+    return {
+      state: "failed",
+      drawPoints: [],
+      inPeriod: 0,
+      latest: null,
+      position: null,
+    };
+  }
+  const latest = upToToday[upToToday.length - 1];
+  const lookbackFrom = addDays(axis.today, -POSITION_LOOKBACK_DAYS);
+  const position = longRunPercentile(
+    upToToday.filter((p) => p.date >= lookbackFrom),
+  );
+  const visible = upToToday.filter((p) => p.date >= axis.from);
+  if (visible.length === 0) {
+    return {
+      state: "no-value-in-period",
+      drawPoints: [],
+      inPeriod: 0,
+      latest,
+      position,
+    };
+  }
+  const before = upToToday.filter((p) => p.date < axis.from);
+  const connector = before.length > 0 ? [before[before.length - 1]] : [];
+  return {
+    state: "drawn",
+    drawPoints: [...connector, ...visible],
+    inPeriod: visible.length,
+    latest,
+    position,
+  };
+}
+
+/** 月次・年足の値は「何月分」、それ以外は日付で書く */
+export function latestDateLabel(
+  date: string,
+  monthly: boolean,
+  today: string,
+): string {
+  const [y, m, d] = date.split("-");
+  if (monthly) return `${y}年${Number(m)}月分`;
+  if (y !== today.slice(0, 4)) return `${y}/${m}/${d}`;
+  return `${m}/${d}`;
+}
+
 function formatValue(v: number): string {
   const a = Math.abs(v);
   if (a >= 1000) return v.toLocaleString("ja-JP", { maximumFractionDigits: 0 });
@@ -263,15 +349,15 @@ function SeriesTile({
 }) {
   const { def } = data;
   const tile = tileSeriesForTf(def, data.points, axis.tf);
-  const visible = clipToWindow(tile.points, axis.from, axis.today);
-  const usable = data.ok && visible.length >= 2;
-  const latest = usable ? visible[visible.length - 1] : null;
-  const position = usable ? longRunPercentile(visible) : null;
+  const view = tileView(data.ok, tile, axis);
+  const monthlyLabel =
+    def.frequency === "monthly" || axis.tf === "m" || axis.tf === "y";
 
   return (
     <li
       className="min-w-0 rounded-lg border border-theme-border p-2 sm:p-2.5"
       data-parallel-tile={def.id}
+      data-parallel-state={view.state}
     >
       <div className="flex items-baseline justify-between gap-1">
         <h3 className="truncate text-xs font-bold">{def.label}</h3>
@@ -287,32 +373,40 @@ function SeriesTile({
           {tile.barLabel}
         </span>
       </div>
-      {usable && latest ? (
-        <>
-          <p className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
-            {formatValue(latest.value)}
-            <span className="ml-0.5 text-[10px] font-normal text-ink-muted">
-              {def.unit}
-            </span>
-            <span className="ml-1 text-[10px] font-normal text-ink-muted">
-              {latest.date.slice(5).replace("-", "/")}
-            </span>
-          </p>
-          <MiniChart
-            label={def.label}
-            points={visible}
-            gapDays={tile.gapDays}
-            axis={axis}
-          />
-          <p className="text-xs leading-snug text-ink-muted">
-            {position
-              ? `期間内の位置 ${Math.round(position.percentile)}/100（${position.n}点）`
-              : "期間内の点が少なく位置は出しません"}
-          </p>
-        </>
-      ) : (
+      {view.latest ? (
+        <p className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
+          {formatValue(view.latest.value)}
+          <span className="ml-0.5 text-[10px] font-normal text-ink-muted">
+            {def.unit}
+          </span>
+          <span className="ml-1 text-[10px] font-normal text-ink-muted">
+            {latestDateLabel(view.latest.date, monthlyLabel, axis.today)}
+          </span>
+        </p>
+      ) : null}
+      {view.state === "drawn" ? (
+        <MiniChart
+          label={def.label}
+          points={view.drawPoints}
+          gapDays={tile.gapDays}
+          axis={axis}
+        />
+      ) : null}
+      {view.state === "failed" ? (
         <p className="mt-2 text-xs text-ink-muted">取得できませんでした</p>
-      )}
+      ) : null}
+      {view.state === "no-value-in-period" ? (
+        <p className="mt-1 text-xs leading-snug text-ink-muted">
+          この期間に公表された値はまだありません（上の値が最新）。期間を広げると線が出ます
+        </p>
+      ) : null}
+      {view.state !== "failed" ? (
+        <p className="text-xs leading-snug text-ink-muted">
+          {view.position
+            ? `5年の中の位置 ${Math.round(view.position.percentile)}/100（${view.position.n}点）`
+            : "5年の点が少なく位置は出しません"}
+        </p>
+      ) : null}
       <p className="mt-0.5 truncate text-xs text-ink-muted">
         出典：
         <a
