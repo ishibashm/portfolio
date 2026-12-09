@@ -11,6 +11,7 @@ import {
   vectorsForLayerMode,
   type LayerMode,
 } from "@/utils/directionStatus";
+import { HIWA_EXPLANATION } from "@/utils/compatibleStars";
 
 // Because Leaflet needs the window object, we must dynamically import it with ssr: false
 const MagneticMapInner = dynamic(() => import("./MagneticMapInner"), {
@@ -420,6 +421,7 @@ export function TacticalMagneticMapComponent({
             <p className="text-ink-muted text-justify mt-1">
               <strong className="text-emerald-700 font-bold">緑の実線</strong>
               は、年・月・日のどの盤でも凶が無く、あなたの本命星と相生・比和になる「大吉方位」です。九星気学で最も良いとされる組み合わせで、条件が厳しいため表示されない日も多くあります。
+              {HIWA_EXPLANATION}
             </p>
           </div>
         </div>

@@ -22,6 +22,7 @@ import { ActiveProfileBadge } from "@/components/profile/ActiveProfileBadge";
 import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
+import { HIWA_EXPLANATION } from "@/utils/compatibleStars";
 
 // FAQPage と頁に表示する質問・回答を同じ配列から組み立てる。
 const SHARED_BAD_LABELS = ["五黄殺", "暗剣殺", "歳破"];
@@ -232,6 +233,9 @@ export default function Page() {
           <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-ink">
             生まれ年から<b>本命星</b>を調べ、<b>年盤</b>と引越し月の<b>月盤</b>
             で相性のよい方位を探します。五黄殺・暗剣殺・歳破や本命殺などの方位は候補から外します。
+          </p>
+          <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-ink">
+            {HIWA_EXPLANATION}
           </p>
           <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink">
             吉凶は<b>占い上の目安であり、科学的な効果を保証するものではない</b>

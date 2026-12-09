@@ -275,9 +275,10 @@ describe("MCP サーバー", () => {
       expect(east.tier, `star ${i + 1}`).toBe(page.byDirection.E.tier);
       seen.add(east.tier);
     }
-    /* 七赤は B、二黒・五黄は A。報告の 2 つの答えはどちらも実在する */
+    /* 比和を吉に数えたあと、七赤の東は A、五黄の東は S。B はこの日の東には残らない。 */
     expect(seen.has("A")).toBe(true);
-    expect(seen.has("B")).toBe(true);
+    expect(seen.has("S")).toBe(true);
+    expect(seen.has("B")).toBe(false);
   });
 
   it("時刻つきで時差の指定が無い日付は、日本時間の日として読む", async () => {

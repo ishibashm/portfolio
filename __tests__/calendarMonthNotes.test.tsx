@@ -38,25 +38,31 @@ function countChars(text: string): number {
  * 六曜の旧暦を日本時間の朔で数えるように直し（utils/lunar）、向く日の
  * カードの数が変わったため。ほかの 13 か月は測り直しても同じ値だった。
  */
+/**
+ * 説明を足す前と同じ分け方で測った月固有文字数。
+ *
+ * 2026-12-09 に比和を吉へ数えたあと、方位表の文字が増えたので測り直した。
+ * 説明そのものの文字数は下の等式で別に引く。
+ */
 const SPECIFIC_BEFORE: Record<string, number> = {
-  "2026-11": 894,
-  "2026-12": 818,
-  "2027-01": 876,
-  "2027-02": 813,
-  "2027-03": 836,
-  "2027-04": 920,
-  "2027-05": 927,
-  "2027-06": 817,
-  "2027-07": 891,
-  "2027-08": 876,
-  "2027-09": 812,
-  "2027-10": 874,
-  "2027-11": 902,
-  "2027-12": 786,
-  "2028-01": 945,
-  "2028-02": 864,
-  "2028-03": 827,
-  "2028-04": 905,
+  "2026-11": 896,
+  "2026-12": 829,
+  "2027-01": 886,
+  "2027-02": 826,
+  "2027-03": 847,
+  "2027-04": 935,
+  "2027-05": 929,
+  "2027-06": 835,
+  "2027-07": 906,
+  "2027-08": 878,
+  "2027-09": 824,
+  "2027-10": 887,
+  "2027-11": 915,
+  "2027-12": 795,
+  "2028-01": 960,
+  "2028-02": 869,
+  "2028-03": 843,
+  "2028-04": 920,
 };
 
 /**
@@ -393,7 +399,7 @@ function checkMonth(
       expect(cal.recommended.some((day) => day.day === 16)).toBe(false);
       expect(goods(prev, 8)).toEqual(["東", "北西"]);
       expect(goods(cal, 8)).toEqual([]);
-      expect(goods(cal, 4)).toEqual([]);
+      expect(goods(cal, 4)).toEqual(["北"]);
       expect(cal.doyou).toBeNull();
       const taisetsu = solar(cal, "大雪");
       expect(hourOf(taisetsu.atJst)).toBeLessThan(12);
@@ -454,7 +460,8 @@ function checkMonth(
       const counts = cal.starDirections.map((row) => row.good.length);
       expect(Math.max(...counts)).toBe(4);
       expect(goods(cal, 1)).toHaveLength(4);
-      expect(counts.filter((n) => n === 4)).toHaveLength(1);
+      expect(goods(cal, 5)).toHaveLength(4);
+      expect(counts.filter((n) => n === 4)).toHaveLength(2);
       break;
     }
     case "2027-03": {
@@ -520,9 +527,9 @@ function checkMonth(
       expect(cal.termEnd.startsWith("2027-07")).toBe(true);
       expect(cal.doyou).toBeNull();
       expect(cal.starDirections.every((row) => row.good.length > 0)).toBe(true);
-      expect(goods(cal, 2)).toEqual(["南西"]);
-      expect(goods(cal, 3)).toEqual(["南東"]);
-      expect(goods(cal, 4)).toEqual(["南東"]);
+      expect(goods(cal, 2)).toEqual(["東", "南西"]);
+      expect(goods(cal, 3)).toEqual(["北東", "南東"]);
+      expect(goods(cal, 4)).toEqual(["南東", "西"]);
       expect(goods(prev, 9)).toEqual([]);
       expect(goods(cal, 9)).toEqual(["北東", "東", "西"]);
       expect(hasLabel(cal, "月破")).toBe(false);
@@ -554,8 +561,8 @@ function checkMonth(
       expect(universal(november)).toContain("南東/月破");
       expect(hasLabel(cal, "月破")).toBe(false);
       expect(goods(november, 6)).toEqual([]);
-      expect(goods(cal, 6)).toEqual([]);
-      expect(goods(prev, 6)).toEqual(["南東", "西", "北西"]);
+      expect(goods(cal, 6)).toEqual(["南東"]);
+      expect(goods(prev, 6)).toEqual(["東", "南東", "西", "北西"]);
       expect(dayAt(cal, 6).rokuyo).toBe("大安");
       expect(dayAt(cal, 6).inDoyou && !dayAt(cal, 6).isMabi).toBe(true);
       expect(dayAt(cal, 7).rokuyo).toBe("赤口");
@@ -579,10 +586,10 @@ function checkMonth(
       expect(nines).toEqual(["2027-03", "2027-06", "2027-09", "2027-11"]);
       const december = buildMonthlyCalendar(2026, 12);
       expect(december.centerStar).toBe(cal.centerStar);
-      expect(goods(december, 4)).toEqual([]);
+      expect(goods(december, 4)).toEqual(["北"]);
       expect(goods(december, 8)).toEqual([]);
-      expect(goods(cal, 4)).toEqual([]);
-      expect(goods(cal, 8)).toEqual([]);
+      expect(goods(cal, 4)).toEqual(["北"]);
+      expect(goods(cal, 8)).toEqual(["南"]);
       expect(hasLabel(december, "月破")).toBe(true);
       expect(hasLabel(cal, "月破")).toBe(false);
       expect(goods(cal, 9)).toEqual(["北", "南", "南西", "北西"]);
@@ -652,8 +659,8 @@ function checkMonth(
       expect(dayAt(cal, 11).luckyLabels).toEqual(["一粒万倍日", "天赦日"]);
       expect(dayAt(cal, 11).rokuyo).toBe("赤口");
       expect(cal.doyou).toBeNull();
-      expect(goods(prev, 7)).toEqual(["北", "北東", "南西"]);
-      expect(goods(cal, 7)).toEqual(["東"]);
+      expect(goods(prev, 7)).toEqual(["北", "北東", "南西", "北西"]);
+      expect(goods(cal, 7)).toEqual(["東", "西"]);
       expect(goods(cal, 1)).toEqual(["西"]);
       expect(text).toContain("午後");
       break;
@@ -677,7 +684,7 @@ function checkMonth(
           .some((day) => day.rokuyo === "大安"),
       ).toBe(false);
       expect(january2027.recommended).toHaveLength(3);
-      expect(goods(cal, 3)).toEqual([]);
+      expect(goods(cal, 3)).toEqual(["北西"]);
       expect(goods(cal, 4)).toEqual([]);
       expect(hourOf(solar(cal, "小寒").atJst)).toBeLessThan(12);
       break;
@@ -730,7 +737,7 @@ function checkMonth(
     }
     case "2028-04": {
       expect(goods(cal, 3)).toEqual([]);
-      expect(goods(cal, 4)).toEqual([]);
+      expect(goods(cal, 4)).toEqual(["北東"]);
       const seimei = solar(cal, "清明");
       const last = solar(buildMonthlyCalendar(2027, 4), "清明");
       expect(seimei.atJst.startsWith("2028-04-04")).toBe(true);

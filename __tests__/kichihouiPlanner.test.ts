@@ -457,7 +457,7 @@ describe("名古屋・西・長期12か月（0日になっていた不具合）"
     }
   }, 120_000);
 
-  it("六白金星・長期12か月: 西は months: 12 で吉の日が出るが months: 6 では 0 日", () => {
+  it("六白金星・長期: 西は 12 か月でも 6 か月でも吉の日が出る（比和）", () => {
     const plan12 = buildKichihouiPlan({
       star: 6,
       purpose: "long_stay",
@@ -480,7 +480,7 @@ describe("名古屋・西・長期12か月（0日になっていた不具合）"
       spots: [],
     });
     const west6 = plan6.directions.find((d) => d.direction === "W")!;
-    expect(west6.totalAvailable).toBe(0);
+    expect(west6.totalAvailable).toBe(30);
   }, 120_000);
 
   it("findPurposeDaysAllDirections の既定 scope は引き続き tier S のみ返す", () => {

@@ -80,14 +80,11 @@ describe(`記事 ${SLUG} の数字`, () => {
     expect(cells[2]).toBe(`${yb} 年`);
   });
 
-  it("3 月はどの星にも両方吉が無く、4 月は 6 つの星に開く", () => {
+  it("3 月に両方吉が開くのは五黄と八白、4 月は 6 つの星", () => {
     const march = STARS.filter((s) => bothGood(2027, 3, 2027, s) !== "なし");
     const april = STARS.filter((s) => bothGood(2027, 4, 2027, s) !== "なし");
-    expect(march).toEqual([]);
-    expect(april.length).toBe(6);
-    expect(april).not.toContain(1);
-    expect(april).not.toContain(3);
-    expect(april).not.toContain(4);
+    expect(march).toEqual([5, 8]);
+    expect(april).toEqual([2, 5, 6, 7, 8, 9]);
   });
 
   it.each(STARS)("本命星 %i: 立春をまたぐ年盤の吉", (star) => {

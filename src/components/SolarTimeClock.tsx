@@ -50,6 +50,7 @@ import {
   getPhysicalMonthStar,
   checkIsDoyouHazard,
 } from "../utils/ephemerisEngine";
+import { HIWA_EXPLANATION, getCompatibleStars } from "@/utils/compatibleStars";
 import {
   createPersonalizedOptimizer,
   OptimizationResult,
@@ -311,30 +312,6 @@ const filterLayerData = (
 
   const directions = EIGHT_DIRECTIONS;
 
-  const getCompatibleStars = (star: StarFrequency): StarFrequency[] => {
-    switch (star) {
-      case 1:
-        return [6, 7, 3, 4];
-      case 2:
-        return [9, 6, 7];
-      case 3:
-        return [1, 9];
-      case 4:
-        return [1, 9];
-      case 5:
-        return [9, 6, 7];
-      case 6:
-        return [2, 5, 8, 1];
-      case 7:
-        return [2, 5, 8, 1];
-      case 8:
-        return [9, 6, 7];
-      case 9:
-        return [3, 4, 2, 5, 8];
-      default:
-        return [];
-    }
-  };
   const compatiblesHonmei = getCompatibleStars(personalStar);
   const compatiblesGetsumei = getsuMeiStar
     ? getCompatibleStars(getsuMeiStar)
@@ -4011,6 +3988,7 @@ export const SolarTimeClock = () => {
                   </strong>
                   <p className="text-xs sm:text-xs">
                     凶の無い方位（青）の中から、さらにその方位の星とあなたの本命星が陰陽五行（木火土金水）で「相生」または「比和」の関係にある方位（緑）を探し、目的地を決めます。
+                    {HIWA_EXPLANATION}
                   </p>
                 </div>
                 <div className="flex flex-col gap-2">

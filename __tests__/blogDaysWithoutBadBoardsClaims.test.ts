@@ -194,7 +194,7 @@ describe("記事: 1 年の段階ごとの日数の表", () => {
 
   it("三盤吉で最多は北西 38 日、凶の無い日で最多は南東 112 日", () => {
     expect(md).toContain(
-      "三盤吉なら北西（38 日）、凶の無い日なら南東（112 日）",
+      "三盤吉なら北西（60 日）、凶の無い日なら南東（112 日）",
     );
     const byTriple = [...summaries].sort(
       (a, b) => b.tripleAuspiciousDays - a.tripleAuspiciousDays,
@@ -204,7 +204,7 @@ describe("記事: 1 年の段階ごとの日数の表", () => {
     )[0];
     expect([byTriple.directionLabel, byTriple.tripleAuspiciousDays]).toEqual([
       "北西",
-      38,
+      60,
     ]);
     expect([byNoBad.directionLabel, byNoBad.noBadDays]).toEqual(["南東", 112]);
   });
@@ -225,19 +225,17 @@ describe("記事: 1 年の段階ごとの日数の表", () => {
 });
 
 describe("記事: 三盤吉 0 日なのに凶の無い日がある方位", () => {
-  const ZERO = ["東", "西", "南西"];
+  const ZERO = ["西"];
 
-  it("三盤吉 0 日で凶の無い日がある方位は、東・西・南西のちょうど 3 つ", () => {
-    expect(md).toContain("東・西・南西の 3 つです");
-    expect(md).toContain("（東 30 日・西 34 日・南西 35 日）");
+  it("三盤吉 0 日で凶の無い日がある方位は、西だけ", () => {
+    expect(md).toContain("西だけです");
+    expect(md).toContain("（34 日）");
     const found = summaries
       .filter((s) => s.tripleAuspiciousDays === 0 && (s.noBadDays ?? 0) > 0)
       .map((s) => s.directionLabel)
       .sort();
     expect(found).toEqual([...ZERO].sort());
-    expect(summaryOf("東").noBadDays).toBe(30);
     expect(summaryOf("西").noBadDays).toBe(34);
-    expect(summaryOf("南西").noBadDays).toBe(35);
   });
 
   it.each(ZERO)("%s の期間・年盤・内訳がエンジンと一致する", (label) => {
@@ -268,13 +266,15 @@ describe("記事: 三盤吉 0 日なのに凶の無い日がある方位", () =>
     expect(row![2], "内訳").toBe(parts);
   });
 
-  it("東は年盤が吉の間、月盤が一度も吉にならない", () => {
-    expect(md).toContain("この期間、東の月盤は一度も吉になりませんでした");
+  it("東の A は年盤と月盤、年盤と日盤の両方がある", () => {
+    expect(md).toContain(
+      "年盤と月盤が吉なのは 6 日、年盤と日盤が吉なのは 8 日",
+    );
     const eastYearGood = grid.filter((g) => isAuspicious(g.byDir.E.yearLayer));
     expect(eastYearGood.length).toBeGreaterThan(100);
-    for (const g of eastYearGood) {
-      expect(isAuspicious(g.byDir.E.monthLayer), g.date).toBe(false);
-    }
+    expect(eastYearGood.some((g) => isAuspicious(g.byDir.E.monthLayer))).toBe(
+      true,
+    );
   });
 
   it("立春で東は本命殺・西は本命的殺に入り、2 月 2 日が最後（2 月 3 日は X）", () => {
@@ -305,9 +305,12 @@ describe("記事: 三盤吉 0 日なのに凶の無い日がある方位", () =>
     );
   });
 
-  it("南西の 35 日のうち 28 日が C", () => {
-    expect(md).toContain("南西の 35 日のうち 28 日は C（3 枚とも平）です");
-    expect(tierCount("南西", "C")).toBe(28);
+  it("南西の 35 日に C は無い", () => {
+    expect(md).toContain(
+      "南西の 35 日は三盤吉 3 日・A 16 日・B 16 日で、C（3 枚とも平）はありません",
+    );
+    expect(tierCount("南西", "C")).toBe(0);
+    expect(tierCount("南西", "S")).toBe(3);
   });
 
   it("年盤の期限は 2027 年 2 月 3 日", () => {
@@ -337,19 +340,20 @@ describe("記事: 同じ段階でも、吉になっている盤が違う", () =>
     return out;
   };
 
-  it("東の A 12 日は年盤と日盤、西の A 11 日は月盤と日盤", () => {
+  it("東の A 14 日は年月と年日、西の A 17 日は月盤と日盤", () => {
     expect(md).toContain(
-      "東の A 12 日は年盤と日盤が吉、西の A 11 日は月盤と日盤が吉",
+      "東の A 14 日は、年盤と月盤が吉の 6 日と、年盤と日盤が吉の 8 日",
     );
-    expect(breakdown("東", "A")).toEqual({ 年日: 12 });
-    expect(breakdown("西", "A")).toEqual({ 月日: 11 });
+    expect(md).toContain("西の A 17 日は月盤と日盤が吉");
+    expect(breakdown("東", "A")).toEqual({ 年月: 6, 年日: 8 });
+    expect(breakdown("西", "A")).toEqual({ 月日: 17 });
   });
 
-  it("南東の B 32 日は、年盤だけ 22 日・日盤だけ 10 日", () => {
+  it("南東の B 19 日は、年盤だけ 10 日・月盤だけ 6 日・日盤だけ 3 日", () => {
     expect(md).toContain(
-      "南東の B 32 日のうち、年盤だけが吉の日が 22 日、日盤だけが吉の日が 10 日",
+      "南東の B 19 日のうち、年盤だけが吉の日が 10 日、月盤だけが 6 日、日盤だけが 3 日",
     );
-    expect(breakdown("南東", "B")).toEqual({ 年: 22, 日: 10 });
+    expect(breakdown("南東", "B")).toEqual({ 年: 10, 月: 6, 日: 3 });
   });
 });
 

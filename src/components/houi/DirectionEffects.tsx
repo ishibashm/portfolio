@@ -4,6 +4,7 @@ import {
   STAR_MEANINGS,
 } from "@/lib/kigakuMeanings";
 import type { DirectionVerdict } from "@/lib/kigakuContent";
+import { HIWA_EXPLANATION } from "@/utils/compatibleStars";
 
 /**
  * その盤で「どの方位に何が期待できるか」を書く。
@@ -41,6 +42,9 @@ export function DirectionEffects({
         <b>その方位に回座している星</b>
         が働きの中身を決めると考えます。同じ「東」でも、回座する星が変われば起きることが変わります。
         {periodLabel}の並びは次のとおりです。
+      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+        {HIWA_EXPLANATION}
       </p>
 
       {good.length > 0 && (

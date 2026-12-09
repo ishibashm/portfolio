@@ -25,6 +25,11 @@ import type {
   getCurrentZodiac,
   getHonmeiStar,
 } from "../../utils/ephemerisEngine";
+import {
+  HIWA_EXPLANATION,
+  getCompatibleStars,
+  isHiwaPartner,
+} from "@/utils/compatibleStars";
 
 /**
  * 数式（KaTeX）。このタブの計算式の内訳でしか使わないので、開くまで
@@ -122,31 +127,6 @@ const getVectorBreakdown = (
     亥: ["NW"],
   };
 
-  const getCompatibleStars = (star: StarFrequency): StarFrequency[] => {
-    switch (star) {
-      case 1:
-        return [6, 7, 3, 4];
-      case 2:
-        return [9, 6, 7];
-      case 3:
-        return [1, 9];
-      case 4:
-        return [1, 9];
-      case 5:
-        return [9, 6, 7];
-      case 6:
-        return [2, 5, 8, 1];
-      case 7:
-        return [2, 5, 8, 1];
-      case 8:
-        return [9, 6, 7];
-      case 9:
-        return [3, 4, 2, 5, 8];
-      default:
-        return [];
-    }
-  };
-
   const envFactors: string[] = [];
 
   if (board) {
@@ -202,8 +182,10 @@ const getVectorBreakdown = (
   }
 
   if (board && persFactors.length === 0) {
-    const compatibles = getCompatibleStars(personalStar);
-    if (compatibles.includes(board[dir])) {
+    const occupying = board[dir];
+    if (isHiwaPartner(personalStar, occupying)) {
+      persFactors.push("比和");
+    } else if (getCompatibleStars(personalStar).includes(occupying)) {
       persFactors.push("吉方位");
     }
   }
@@ -822,6 +804,8 @@ export function ConsultPanel({
                 は本命星と相生・比和になる吉方位、
                 <span className="text-blue-700 font-bold">青</span>{" "}
                 はどの凶方位にも当たっていないマスです。
+                <br />
+                {HIWA_EXPLANATION}
                 <br />
                 <em>
                   ※統合（FINAL）の盤では、年・月・日のどれかの盤で赤・黄があれば、その色を優先して出します。

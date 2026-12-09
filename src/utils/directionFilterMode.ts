@@ -27,7 +27,7 @@ export type ActionIntent = "DEFAULT" | "REST" | "BUSINESS" | "MIGRATION";
  *
  * 中身は独立した 3 つの層で、id はその**組み合わせの名前**でしかない。
  *
- * - `kigaku` … 本命星（本命殺・本命的殺・本命星との相生）
+ * - `kigaku` … 本命星（本命殺・本命的殺・本命星との相生・比和）
  * - `env`    … 環境方位（五黄殺・暗剣殺・破）
  * - `bazi`   … 天中殺（空亡。方位の禁忌と期間の禁忌の両方）
  *
@@ -53,7 +53,7 @@ export type DirectionFilterMode =
 
 /** どの層を見るか。3 つとも true は composite と同じ意味。 */
 export interface DirectionFilterLayers {
-  /** 本命星（本命殺・本命的殺・相生） */
+  /** 本命星（本命殺・本命的殺・相生・比和） */
   honmei: boolean;
   /** 環境方位（五黄殺・暗剣殺・破） */
   environmental: boolean;

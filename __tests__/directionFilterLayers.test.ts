@@ -12,6 +12,7 @@ import {
   filterLayersOf,
   type DirectionFilterMode,
 } from "@/utils/directionFilterMode";
+import { getCompatibleStars } from "@/utils/compatibleStars";
 
 /**
  * 絞り込みを「排他のモード」から「層の組み合わせ」に変えた件。
@@ -52,30 +53,11 @@ function legacyFilter(
 
   const directions = EIGHT_DIRECTIONS;
 
-  const getCompatibleStars = (star: StarFrequency): StarFrequency[] => {
-    switch (star) {
-      case 1:
-        return [6, 7, 3, 4];
-      case 2:
-        return [9, 6, 7];
-      case 3:
-        return [1, 9];
-      case 4:
-        return [1, 9];
-      case 5:
-        return [9, 6, 7];
-      case 6:
-        return [2, 5, 8, 1];
-      case 7:
-        return [2, 5, 8, 1];
-      case 8:
-        return [9, 6, 7];
-      case 9:
-        return [3, 4, 2, 5, 8];
-      default:
-        return [];
-    }
-  };
+  /*
+    吉に数える星は compatibleStars に集約した。比和を足したとき、
+    ここに古い相生だけの表を残すと、層の束ね方の差と吉の差が混ざる。
+    比和そのものは __tests__/hiwaDirection.test.ts が見る。
+  */
   const compatiblesHonmei = getCompatibleStars(personalStar);
   const compatiblesGetsumei = getsuMeiStar
     ? getCompatibleStars(getsuMeiStar)

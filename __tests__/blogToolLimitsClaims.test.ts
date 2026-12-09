@@ -295,18 +295,19 @@ describe("記事: この道具で決められること、決められないこ�
     );
     const names = ORDER.map((d) => directionLabelName(board[d].yearLayer));
 
-    // 年盤には大吉が 1 つだけあり、それは南西。
-    expect(names.filter((n) => n === "大吉")).toHaveLength(1);
+    // 比和を足して、年盤の大吉は東と南西の 2 つ。
+    expect(names.filter((n) => n === "大吉")).toHaveLength(2);
+    expect(directionLabelName(board.E.yearLayer)).toBe("大吉");
     expect(directionLabelName(board.SW.yearLayer)).toBe("大吉");
     expect(names).not.toContain("吉");
     // **月交点は年盤にも月盤・日盤にも出ない。**戻ると記事の表も主張も崩れる。
     expect(names).not.toContain("羅睺・計都軸");
 
-    // 年盤が「平穏」の 3 方位は、どれも 1 年のうちに吉の日が出ている。
+    // 年盤が「平穏」の北東と西は、1 年のうちに吉の日が出ている。
     const calm = ORDER.filter(
       (d) => directionLabelName(board[d].yearLayer) === "平穏",
     );
-    expect(calm).toEqual(["NE", "E", "W"]);
+    expect(calm).toEqual(["NE", "W"]);
     const t = TALLIES.get("1990-01-02")!;
     for (const d of calm) {
       expect(

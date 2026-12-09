@@ -195,19 +195,14 @@ describe("記事: 方位が先、日取りが後（この記事の主張）", ()
     }
   });
 
-  it("年盤が平の方位には三盤吉が 1 日も出ない（上限は A）", () => {
-    // 三盤吉は年・月・日の 3 つとも吉。年盤が平だと満たしようがない。
-    // 記事の芯のひとつで、東が 31 日あるのに S は 0 日という形で出る。
+  it("この例の年盤に平は残らない。平なら三盤吉は出ない、は原理として書く", () => {
+    // 比和を吉に数える前は東が平で、三盤吉 0 日の実例になっていた。
+    // 東は七赤金星との比和で吉になり、この本命星の 2027 年に平は残らない。
     const flat = yearBoard.verdicts.filter((v) => v.status === "SAFE");
-    expect(flat.length).toBeGreaterThan(0);
-    for (const v of flat) {
-      expect(scanned.triple[v.direction], `${v.jp} の三盤吉`).toBe(0);
-      expect(scanned.open[v.direction], `${v.jp} の吉を含む日`).toBeGreaterThan(
-        0,
-      );
-    }
+    expect(flat).toHaveLength(0);
     expect(md).toContain("年盤が平だと、三盤吉は原理的に出ません");
-    expect(md).toContain("年盤は下限だけでなく、届く上限も決めています");
+    expect(md).toContain("平の方位はありません");
+    expect(md).not.toContain("東は 31 日");
   });
 
   it("「日数が多い方位」は数え方で入れ替わる", () => {
@@ -253,7 +248,7 @@ describe("記事: 少なくてもその日に動いてよいか", () => {
       free: Number(m[3]),
       months: Number(m[4]),
     }));
-    expect(spread).toHaveLength(3);
+    expect(spread).toHaveLength(4);
     for (const row of spread) {
       const dir = ALL_DIRECTIONS.find((d) => DIRECTION_LABELS[d] === row.jp);
       expect(dir, `${row.jp} が八方位に無い`).toBeTruthy();
