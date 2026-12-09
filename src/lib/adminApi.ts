@@ -3,6 +3,25 @@ import { getAuthUser } from "@/lib/userConfig";
 import { isAdminEmail } from "@/utils/supabase/routeAccess";
 
 /**
+ * いまの要求が、サイトの持ち主（ADMIN_EMAIL のアカウント）かどうか。
+ *
+ * - "anonymous" … 未ログイン
+ * - "forbidden" … ログインしているが持ち主ではない
+ * - "owner"     … 持ち主
+ *
+ * denyUnlessAdmin（API）も、/bunseki の本人だけのカード（頁）もこれを
+ * 見る。規則は isAdminEmail の 1 つだけ（本番で ADMIN_EMAIL が未設定なら
+ * 誰も持ち主にならない）。
+ */
+export type OwnerAccess = "anonymous" | "forbidden" | "owner";
+
+export async function getOwnerAccess(): Promise<OwnerAccess> {
+  const user = await getAuthUser();
+  if (!user) return "anonymous";
+  return isAdminEmail(user.email) ? "owner" : "forbidden";
+}
+
+/**
  * 管理者専用 API の入口。
  *
  * middleware（src/utils/supabase/middleware.ts）はページのパスしか見ない。
@@ -31,16 +50,16 @@ import { isAdminEmail } from "@/utils/supabase/routeAccess";
  *   if (denied) return denied;
  */
 export async function denyUnlessAdmin(): Promise<NextResponse | null> {
-  const user = await getAuthUser();
+  const access = await getOwnerAccess();
 
-  if (!user) {
+  if (access === "anonymous") {
     return NextResponse.json(
       { success: false, error: "Authentication required" },
       { status: 401 },
     );
   }
 
-  if (!isAdminEmail(user.email)) {
+  if (access === "forbidden") {
     return NextResponse.json(
       { success: false, error: "Forbidden" },
       { status: 403 },
