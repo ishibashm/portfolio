@@ -279,6 +279,60 @@ export const CORE_ROUTES: CoreRoute[] = [
 ];
 
 /**
+ * **ナビにだけ載せる**道具。索引には載せない（各頁が NOINDEX_ROBOTS を持つ）。
+ *
+ * 中核（CORE_ROUTES）に入れると、サイトマップ・robots・広告・llms.txt まで
+ * 一緒に開く。/bunseki は索引しない頁と決めてある（page.tsx の metadata）
+ * ので、中核には入れずに、辿る入口だけ与える。
+ *
+ * /bunseki はナビにもどこの頁本文にも入口が無く、URL を知っている人しか
+ * 開けなかった（利用者の指摘、2026-12-09）。/houi/fengshui・/houi/area で
+ * 踏んだのと同じ形（上の CORE_ROUTES のコメント）。
+ *
+ * 群は「たしかめる」。暦の出来事の日と、天気・金利・為替・景況感などの
+ * 公的データを同じ時間軸で突き合わせる頁で、群の説明「占いや言い伝えを
+ * 公的データで確かめる」に当たる。/kensho（統計で検証する計画）の隣に置く。
+ */
+export interface NavOnlyRoute {
+  href: string;
+  label: string;
+  group: RouteGroup;
+  /** 群の中で、この中核ルートの直後に置く。無い・見つからなければ群の末尾 */
+  after?: string;
+}
+
+export const NAV_ONLY_ROUTES: NavOnlyRoute[] = [
+  {
+    href: "/bunseki",
+    label: "暦と公的データを並べて見る",
+    group: "verify",
+    after: "/kensho",
+  },
+];
+
+/**
+ * サイドバーの 1 つの群に並べる行き先（中核 + ナビにだけ載せるもの）。
+ * exclude はサイドバーの上段に出した行き先（/annai など）で、群の側では
+ * 重ねて出さない。
+ */
+export function navRoutesForGroup(
+  group: RouteGroup,
+  exclude: readonly string[] = [],
+): { href: string; label: string }[] {
+  const out: { href: string; label: string }[] = CORE_ROUTES.filter(
+    (r) => r.group === group && isListedInNav(r) && !exclude.includes(r.href),
+  ).map((r) => ({ href: r.href, label: r.label }));
+  for (const extra of NAV_ONLY_ROUTES) {
+    if (extra.group !== group || exclude.includes(extra.href)) continue;
+    const at = extra.after ? out.findIndex((r) => r.href === extra.after) : -1;
+    const item = { href: extra.href, label: extra.label };
+    if (at === -1) out.push(item);
+    else out.splice(at + 1, 0, item);
+  }
+  return out;
+}
+
+/**
  * 非中核。ナビから外し、検索エンジンとAIクローラから閉じ、ログイン必須にする。
  * 残っているのは /relocation/history だけ（他は削除済み）。
  *
