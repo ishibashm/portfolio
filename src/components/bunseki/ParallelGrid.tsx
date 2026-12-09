@@ -1,9 +1,18 @@
 import type { TimelineSeriesData } from "@/components/bunseki/TimelineChart";
+import {
+  aggregateClose,
+  aggregateMean,
+  drawModeForFrequency,
+  TF_LABEL,
+  type Tf,
+} from "@/lib/bunseki/chart/timeframe";
+import type { DatePoint } from "@/lib/bunseki/correlation";
+import { rangeAutoExpandNote, type HeroAxis } from "@/lib/bunseki/hero/axis";
 import { advanceShare, breadthFromSeries } from "@/lib/bunseki/ratio/breadth";
 import { longRunPercentile } from "@/lib/bunseki/ratio/normalize";
 import {
+  clipToWindow,
   RANGES,
-  type RangeKey,
   type TimelineSeriesDef,
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
@@ -24,6 +33,17 @@ import {
  * **同じ期間・同じ横軸**で格子に並べる。縦軸は系列ごとに自分の幅
  * （単位が違うので、縦の高さどうしは比べない）。横の位置は全タイルで
  * 同じ日付を指すので、山や谷の時期を目で突き合わせられる。
+ *
+ * **期間と足は上の「いまの要点」（HeroTimeline）と同じ軸に従う**
+ * （page の heroAxis をそのまま受ける）。月足・年足では期間が 5 年に
+ * 広がるのも同じ（hero/axis の effectiveRangeForTf）。
+ *
+ * 足への集計はヒーローと同じ規則（chart/timeframe）:
+ * - 日次の系列は選んだ足にまとめる。為替・金利・原油は足の終値、
+ *   気温・降水量は足の平均（ローソク足にしない日次系列はヒーローも平均）
+ * - 週次・月次の系列は、選んだ足より粗ければ**元の頻度のまま**描く
+ *   （drawModeForFrequency。月次を日次に埋めない＝設計書 §3.1・§4.2 の
+ *   「頻度を混ぜない」）。カードに「月次のまま」と書く
  *
  * スマホでは 2 列（タイルを小さく）、sm で 3 列、lg で 4 列、2xl で 6 列。
  * 横スクロールにしなかったのは、13 本を一度に見渡すことがこの欄の目的で、
@@ -49,12 +69,79 @@ export const PARALLEL_NOTE =
 export const BREADTH_NOTE =
   "並べた系列を月末の値に畳み、前の月より上がった本数の割合を出したものです（騰落の数え方を系列に当てたもの）。上がった・下がったに良し悪しの向きは付けていません。";
 
+/** 格子が読む軸。ヒーローの HeroAxis の一部（同じ値を渡す） */
+export type GridAxis = Pick<
+  HeroAxis,
+  "tf" | "range" | "selectedRange" | "from" | "today"
+>;
+
 interface ParallelGridProps {
-  range: RangeKey;
-  from: string;
-  to: string;
+  axis: GridAxis;
   series: readonly TimelineSeriesDef[];
+  /** 全期間の系列（表示期間で切っていないもの）。足への集計に要る */
   seriesById: Record<TimelineSeriesId, TimelineSeriesData>;
+}
+
+/** 足で平均をとる日次系列（ローソク足にしない。ヒーローの気温と同じ扱い） */
+const MEAN_SERIES: ReadonlySet<TimelineSeriesId> = new Set(["temp", "precip"]);
+
+const TF_MEAN_LABEL: Readonly<Record<Tf, string>> = {
+  d: "日次",
+  w: "週平均",
+  m: "月平均",
+  y: "年平均",
+};
+
+const TF_GAP_DAYS: Readonly<Record<Tf, number>> = {
+  d: 7,
+  w: 16,
+  m: 45,
+  y: 400,
+};
+
+export interface TileSeries {
+  /** 選んだ足にまとめた（または元の頻度のままの）全期間の点 */
+  readonly points: readonly DatePoint[];
+  /** カードの頻度表示（「週足」「月平均」「月次のまま」など） */
+  readonly barLabel: string;
+  /** 系列の頻度が選んだ足より粗く、元の頻度のまま描いているか */
+  readonly keptOriginal: boolean;
+  /** 線を切る間隔（日）。これより離れた点どうしは結ばない */
+  readonly gapDays: number;
+}
+
+/**
+ * 1 系列を選んだ足に合わせる。ヒーローと同じ規則（上のコメント）。
+ */
+export function tileSeriesForTf(
+  def: Pick<TimelineSeriesDef, "id" | "frequency">,
+  points: readonly DatePoint[],
+  tf: Tf,
+): TileSeries {
+  const mode = drawModeForFrequency(def.frequency, tf);
+  if (mode === "weekly-points" || mode === "monthly-points") {
+    return {
+      points: aggregateClose(points, "d"),
+      barLabel: `${frequencyLabel(def.frequency)}のまま`,
+      keptOriginal: true,
+      gapDays: maxGapDaysForFrequency(def.frequency),
+    };
+  }
+  if (tf === "d") {
+    return {
+      points: aggregateClose(points, "d"),
+      barLabel: frequencyLabel(def.frequency),
+      keptOriginal: false,
+      gapDays: maxGapDaysForFrequency(def.frequency),
+    };
+  }
+  const mean = MEAN_SERIES.has(def.id);
+  return {
+    points: mean ? aggregateMean(points, tf) : aggregateClose(points, tf),
+    barLabel: mean ? TF_MEAN_LABEL[tf] : TF_LABEL[tf],
+    keptOriginal: false,
+    gapDays: TF_GAP_DAYS[tf],
+  };
 }
 
 function formatValue(v: number): string {
@@ -70,43 +157,43 @@ function pointsAttr(pts: readonly PolylinePoint[]): string {
 }
 
 function MiniChart({
-  data,
-  range,
-  from,
-  to,
+  label,
+  points,
+  gapDays,
+  axis,
 }: {
-  data: TimelineSeriesData;
-  range: RangeKey;
-  from: string;
-  to: string;
+  label: string;
+  points: readonly DatePoint[];
+  gapDays: number;
+  axis: GridAxis;
 }) {
-  const pts = data.points;
+  const { from, today: to } = axis;
   let min = Infinity;
   let max = -Infinity;
-  for (const p of pts) {
+  for (const p of points) {
     if (p.value < min) min = p.value;
     if (p.value > max) max = p.value;
   }
-  const poly: PolylinePoint[] = pts.map((p) => ({
+  const poly: PolylinePoint[] = points.map((p) => ({
     date: p.date,
     value: p.value,
     x: dateToX(p.date, from, to, PAD_L, PLOT_W),
     y: valueToY(p.value, min, max, PLOT_TOP, PLOT_H),
   }));
-  const segments = splitByGap(poly, maxGapDaysForFrequency(data.def.frequency));
-  const ticks = buildXTicks(range, from, to, PAD_L, PLOT_W);
+  const segments = splitByGap(poly, gapDays);
+  const ticks = buildXTicks(axis.range, from, to, PAD_L, PLOT_W);
   const last = poly[poly.length - 1];
-  const label = `${data.def.label}の推移（${from}〜${to}）`;
+  const aria = `${label}の推移（${from}〜${to}）`;
 
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={label}
+      aria-label={aria}
       className="h-auto w-full"
       data-parallel-chart="true"
     >
-      <title>{label}</title>
+      <title>{aria}</title>
       {ticks.map((t) => (
         <g key={t.date}>
           <line
@@ -169,19 +256,17 @@ function MiniChart({
 
 function SeriesTile({
   data,
-  range,
-  from,
-  to,
+  axis,
 }: {
   data: TimelineSeriesData;
-  range: RangeKey;
-  from: string;
-  to: string;
+  axis: GridAxis;
 }) {
   const { def } = data;
-  const usable = data.ok && data.points.length >= 2;
-  const latest = usable ? data.points[data.points.length - 1] : null;
-  const position = usable ? longRunPercentile(data.points) : null;
+  const tile = tileSeriesForTf(def, data.points, axis.tf);
+  const visible = clipToWindow(tile.points, axis.from, axis.today);
+  const usable = data.ok && visible.length >= 2;
+  const latest = usable ? visible[visible.length - 1] : null;
+  const position = usable ? longRunPercentile(visible) : null;
 
   return (
     <li
@@ -190,8 +275,16 @@ function SeriesTile({
     >
       <div className="flex items-baseline justify-between gap-1">
         <h3 className="truncate text-xs font-bold">{def.label}</h3>
-        <span className="shrink-0 text-[10px] text-ink-muted">
-          {frequencyLabel(def.frequency)}
+        <span
+          className="shrink-0 text-[10px] text-ink-muted"
+          data-parallel-bar={tile.keptOriginal ? "original" : axis.tf}
+          title={
+            tile.keptOriginal
+              ? `${frequencyLabel(def.frequency)}の系列なので、${TF_LABEL[axis.tf]}より細かくせず元の頻度で描いています`
+              : undefined
+          }
+        >
+          {tile.barLabel}
         </span>
       </div>
       {usable && latest ? (
@@ -205,7 +298,12 @@ function SeriesTile({
               {latest.date.slice(5).replace("-", "/")}
             </span>
           </p>
-          <MiniChart data={data} range={range} from={from} to={to} />
+          <MiniChart
+            label={def.label}
+            points={visible}
+            gapDays={tile.gapDays}
+            axis={axis}
+          />
           <p className="text-xs leading-snug text-ink-muted">
             {position
               ? `期間内の位置 ${Math.round(position.percentile)}/100（${position.n}点）`
@@ -232,14 +330,22 @@ function SeriesTile({
 function BreadthTile({
   series,
   seriesById,
+  axis,
 }: {
   series: readonly TimelineSeriesDef[];
   seriesById: Record<TimelineSeriesId, TimelineSeriesData>;
+  axis: GridAxis;
 }) {
   const usable = series
     .map((def) => seriesById[def.id])
     .filter((d) => d.ok && d.points.length >= 2);
-  const counts = breadthFromSeries(usable.map((d) => d.points));
+  // 月ごとに数える（頻度の違う系列を 1 本 1 票にそろえる最も粗い共通の期）。
+  // 全期間で数えてから、表示期間に入る月だけを出す。
+  const fromMonth = axis.from.slice(0, 7);
+  const toMonth = axis.today.slice(0, 7);
+  const counts = breadthFromSeries(usable.map((d) => d.points)).filter(
+    (c) => c.date >= fromMonth && c.date <= toMonth,
+  );
   const shares = advanceShare(counts).filter(
     (s): s is { date: string; value: number } => s.value !== null,
   );
@@ -289,13 +395,8 @@ function BreadthTile({
   );
 }
 
-export function ParallelGrid({
-  range,
-  from,
-  to,
-  series,
-  seriesById,
-}: ParallelGridProps) {
+export function ParallelGrid({ axis, series, seriesById }: ParallelGridProps) {
+  const expandNote = rangeAutoExpandNote(axis.selectedRange, axis.tf);
   return (
     <section
       id="parallel"
@@ -306,20 +407,16 @@ export function ParallelGrid({
         <h2 id="parallel-heading" className="text-sm font-bold sm:text-base">
           並べて見る（全{series.length}指標・同じ期間）
         </h2>
-        <p className="text-xs text-ink-muted">
-          対象期間：{RANGES[range].label}（{from}〜{to}）
+        <p className="text-xs text-ink-muted" data-parallel-period="true">
+          対象期間：{RANGES[axis.range].label}・{TF_LABEL[axis.tf]}（{axis.from}
+          〜{axis.today}）{expandNote ? `。${expandNote}` : ""}
+          。上の「いまの要点」と同じ期間・足です
         </p>
       </div>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6">
-        <BreadthTile series={series} seriesById={seriesById} />
+        <BreadthTile series={series} seriesById={seriesById} axis={axis} />
         {series.map((def) => (
-          <SeriesTile
-            key={def.id}
-            data={seriesById[def.id]}
-            range={range}
-            from={from}
-            to={to}
-          />
+          <SeriesTile key={def.id} data={seriesById[def.id]} axis={axis} />
         ))}
       </ul>
       <p className="text-xs leading-relaxed text-ink-muted">{PARALLEL_NOTE}</p>

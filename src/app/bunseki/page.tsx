@@ -374,125 +374,83 @@ export default async function BunsekiDashboardPage({
     weatherSource: weatherSrc,
   });
 
-  const pointsById: Record<
+  // 系列は全期間のまま 1 度だけ組み、表示期間で切ったもの（重ね描き・相関・
+  // イベント比較）と、切らないもの（並べて見る格子。足と 5 年の位置に全期間が
+  // 要る）を同じ定義から作る。2 つ書くと片方だけ直して食い違う。
+  const FAILED_SERIES = { ok: false, points: [] as DatePoint[] };
+  const fullPointsById: Record<
     TimelineSeriesId,
-    { ok: boolean; points: DatePoint[] }
+    { ok: boolean; points: readonly DatePoint[] }
   > = {
     usdjpy: usdJpyHistRes.ok
-      ? {
-          ok: true,
-          points: clipToWindow(usdJpyHistRes.data, window.from, window.to),
-        }
-      : { ok: false, points: [] },
+      ? { ok: true, points: usdJpyHistRes.data }
+      : FAILED_SERIES,
     us10y: us10yHistRes.ok
-      ? {
-          ok: true,
-          points: clipToWindow(us10yHistRes.data, window.from, window.to),
-        }
-      : { ok: false, points: [] },
+      ? { ok: true, points: us10yHistRes.data }
+      : FAILED_SERIES,
     jp10y: jp10yHistRes.ok
-      ? {
-          ok: true,
-          points: clipToWindow(jp10yHistRes.data, window.from, window.to),
-        }
-      : { ok: false, points: [] },
-    wti: wtiHistRes.ok
-      ? {
-          ok: true,
-          points: clipToWindow(wtiHistRes.data, window.from, window.to),
-        }
-      : { ok: false, points: [] },
+      ? { ok: true, points: jp10yHistRes.data }
+      : FAILED_SERIES,
+    wti: wtiHistRes.ok ? { ok: true, points: wtiHistRes.data } : FAILED_SERIES,
     "cot-vix":
       cotOk && cotData
-        ? {
-            ok: true,
-            points: clipToWindow(
-              cotRowsToPctPoints(cotData["1170E1"]),
-              window.from,
-              window.to,
-            ),
-          }
-        : { ok: false, points: [] },
+        ? { ok: true, points: cotRowsToPctPoints(cotData["1170E1"]) }
+        : FAILED_SERIES,
     "cot-es":
       cotOk && cotData
-        ? {
-            ok: true,
-            points: clipToWindow(
-              cotRowsToPctPoints(cotData["13874A"]),
-              window.from,
-              window.to,
-            ),
-          }
-        : { ok: false, points: [] },
+        ? { ok: true, points: cotRowsToPctPoints(cotData["13874A"]) }
+        : FAILED_SERIES,
     "cot-jpy":
-      cotOk && cotData
-        ? {
-            ok: true,
-            points: clipToWindow(cotJpyFullPoints, window.from, window.to),
-          }
-        : { ok: false, points: [] },
+      cotOk && cotData ? { ok: true, points: cotJpyFullPoints } : FAILED_SERIES,
     cpanxw:
-      cotOk && cotData
-        ? {
-            ok: true,
-            points: clipToWindow(cpanxwFullPoints, window.from, window.to),
-          }
-        : { ok: false, points: [] },
+      cotOk && cotData ? { ok: true, points: cpanxwFullPoints } : FAILED_SERIES,
     temp: weatherHistRes.ok
       ? {
           ok: true,
-          points: weatherDays
+          points: weatherHistRes.data.days
             .filter((d) => d.tempMean !== null)
             .map((d) => ({ date: d.date, value: d.tempMean as number })),
         }
-      : { ok: false, points: [] },
+      : FAILED_SERIES,
     precip: weatherHistRes.ok
       ? {
           ok: true,
-          points: weatherDays
+          points: weatherHistRes.data.days
             .filter((d) => d.precip !== null)
             .map((d) => ({ date: d.date, value: d.precip as number })),
         }
-      : { ok: false, points: [] },
+      : FAILED_SERIES,
     "mansion-aichi": housingPair
-      ? {
-          ok: true,
-          points: clipToWindow(
-            housingPair.condo.points,
-            window.from,
-            window.to,
-          ),
-        }
-      : { ok: false, points: [] },
+      ? { ok: true, points: housingPair.condo.points }
+      : FAILED_SERIES,
     "watcher-tokai": watcherPair
-      ? {
-          ok: true,
-          points: clipToWindow(
-            watcherPair.current.points,
-            window.from,
-            window.to,
-          ),
-        }
-      : { ok: false, points: [] },
+      ? { ok: true, points: watcherPair.current.points }
+      : FAILED_SERIES,
     "cpi-car":
       cpiItemsRes.ok && cpiCarAllPoints.length > 0
-        ? {
-            ok: true,
-            points: clipToWindow(cpiCarAllPoints, window.from, window.to),
-          }
-        : { ok: false, points: [] },
+        ? { ok: true, points: cpiCarAllPoints }
+        : FAILED_SERIES,
   };
 
-  const seriesById = Object.fromEntries(
-    regionalSeries.map((def) => [
-      def.id,
-      {
-        def,
-        ok: pointsById[def.id].ok,
-        points: pointsById[def.id].points,
-      } satisfies TimelineSeriesData,
-    ]),
-  ) as unknown as Record<TimelineSeriesId, TimelineSeriesData>;
+  const toSeriesData = (clip: boolean) =>
+    Object.fromEntries(
+      regionalSeries.map((def) => {
+        const s = fullPointsById[def.id];
+        return [
+          def.id,
+          {
+            def,
+            ok: s.ok,
+            points: clip
+              ? clipToWindow(s.points, window.from, window.to)
+              : s.points,
+          } satisfies TimelineSeriesData,
+        ];
+      }),
+    ) as unknown as Record<TimelineSeriesId, TimelineSeriesData>;
+
+  const seriesById = toSeriesData(true);
+  const fullSeriesById = toSeriesData(false);
 
   const failedIds = new Set<TimelineSeriesId>(
     regionalSeries.filter((def) => !seriesById[def.id].ok).map((def) => def.id),
@@ -708,11 +666,9 @@ export default async function BunsekiDashboardPage({
 
         {/* 全指標を同じ期間・同じ横軸で格子に並べる（small multiples）。開いたまま */}
         <ParallelGrid
-          range={range}
-          from={window.from}
-          to={window.to}
+          axis={heroAxis}
           series={regionalSeries}
-          seriesById={seriesById}
+          seriesById={fullSeriesById}
         />
 
         {/* 詳細1：今日の天気（気象庁）— 既定でたたむ */}
