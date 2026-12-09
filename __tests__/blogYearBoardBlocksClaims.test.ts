@@ -165,7 +165,7 @@ describe("記事: 年盤が塞いでいる期間", () => {
     const want: [number, string][] = [
       [2026, "大吉"],
       [2027, "本命殺"],
-      [2028, "平"],
+      [2028, "大吉"],
       [2029, "五黄殺"],
       [2030, "平"],
     ];
@@ -202,7 +202,7 @@ describe("記事: 立春をまたぐ 3 日と、その後の窓", () => {
   });
 
   it("2028年3月は 15 日、うち吉が 2 盤は 5 日", () => {
-    expect(md).toContain("15 日（うち吉が2盤の日が 5 日）");
+    expect(md).toContain("16 日（うち吉が2盤の日が 7 日）");
     let usable = 0;
     let a = 0;
     for (
@@ -215,14 +215,14 @@ describe("記事: 立春をまたぐ 3 日と、その後の窓", () => {
       usable++;
       if (gradeVerdict(v) === "A") a++;
     }
-    expect(usable).toBe(15);
-    expect(a).toBe(5);
+    expect(usable).toBe(16);
+    expect(a).toBe(7);
   });
 });
 
 describe("記事: 三盤吉がどれだけ稀か", () => {
-  it("2026〜2031 の 6 年で 6 日、すべて 2026 年 6〜7 月", () => {
-    expect(md).toContain("**6 日**");
+  it("2026〜2031 の 6 年で 53 日。6〜7 月だけではない", () => {
+    expect(md).toContain("**53 日**");
     const hits: string[] = [];
     for (
       let t = Date.parse("2026-01-01T12:00:00+09:00");
@@ -232,8 +232,8 @@ describe("記事: 三盤吉がどれだけ稀か", () => {
       const v = eastOn(7, new Date(t).toISOString().slice(0, 10));
       if (!v.blockedByTenchusatsu && gradeVerdict(v) === "S") hits.push(v.date);
     }
-    expect(hits).toHaveLength(6);
-    for (const d of hits) expect(d.slice(0, 7), d).toMatch(/^2026-0[67]$/);
+    expect(hits).toHaveLength(53);
+    expect(hits.some((d) => !d.slice(0, 7).match(/^2026-0[67]$/))).toBe(true);
   });
 });
 
@@ -253,11 +253,11 @@ describe("記事: 家族で動くときの重なり", () => {
   }
 
   it("七赤金星と二黒土星の共通日（本文の 3 つの数）", () => {
-    expect(common(7, 2, "2027-01-01", "2027-01-31")).toBe(6);
+    expect(common(7, 2, "2027-01-01", "2027-01-31")).toBe(11);
     expect(common(7, 2, "2026-11-01", "2026-11-30")).toBe(11);
-    expect(common(7, 2, "2028-03-01", "2028-03-31")).toBe(12);
-    expect(md).toContain("両方に開いている日は 6 日");
+    expect(common(7, 2, "2028-03-01", "2028-03-31")).toBe(13);
+    expect(md).toContain("両方に開いている日は 11 日");
     expect(md).toContain("共通が 11 日");
-    expect(md).toContain("共通が 12 日");
+    expect(md).toContain("共通が 13 日");
   });
 });

@@ -81,11 +81,11 @@ describe("例の表と判定", () => {
     // 全員: 誰にも凶が付かないのは南西だけ。吉は父と子の 2 人、母は平
     const noBad = DIRS.filter((d) => [0, 1, 2].every((i) => !isBad(i, d)));
     expect(noBad).toEqual(["南西"]);
-    expect([0, 1, 2].filter((i) => isGood(i, "南西"))).toEqual([0, 2]);
-    expect(of(1, "南西").kind).toBe("neutral");
+    expect([0, 1, 2].filter((i) => isGood(i, "南西"))).toEqual([0, 1, 2]);
+    expect(of(1, "南西").kind).toBe("good");
 
-    // 母を優先: 南東・北西。どちらも父と子の両方に個人の凶が当たる
-    expect(DIRS.filter((d) => isGood(1, d))).toEqual(["南東", "北西"]);
+    // 母を優先: 南東・南西・北西。南東と北西は父と子に個人の凶が当たる
+    expect(DIRS.filter((d) => isGood(1, d))).toEqual(["南東", "南西", "北西"]);
     for (const d of ["南東", "北西"]) {
       expect(isBad(0, d), `父 ${d}`).toBe(true);
       expect(isBad(2, d), `子 ${d}`).toBe(true);
@@ -104,12 +104,14 @@ describe("本文が「このサイトの判定」について言うこと", () =
           : [];
     });
 
-  it("八白土星の西は「平」。2027 年は同じ土の二黒土星が西に入る（比和は吉に数えない）", () => {
+  it("八白土星の西は「吉」。2027 年は同じ土の二黒土星が西に入る（比和）", () => {
     const west = getYearDirections(2027, 8).verdicts.find((v) => v.jp === "西");
     expect(west?.star).toBe(2);
-    expect(west?.kind).toBe("neutral");
-    expect(md).toContain("八白土星の西は「平」");
+    expect(west?.kind).toBe("good");
+    expect(west?.note).toContain("比和");
+    expect(md).toContain("八白土星の西は凶に当たらず吉");
     expect(md).toContain("比和");
+    expect(md).not.toContain("比和は吉に数えない");
   });
 
   it("例の表（年盤）には月命殺・月命的殺が出ない", () => {

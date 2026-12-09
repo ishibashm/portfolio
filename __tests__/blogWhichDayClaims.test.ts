@@ -196,7 +196,7 @@ describe("記事: 月ごとの日数", () => {
   it("八白土星の月は 11 月 8 日〜12 月 6 日の 29 日間。X でない日は 16 日（A 7・B 9）", () => {
     expect(md).toContain("11 月 8 日〜12 月 6 日の 29 日間");
     expect(md).toContain(
-      "東が X でない日が **16 日**あります（A が 7 日、B が 9 日）",
+      "東が X でない日が **16 日**あります（S が 10 日、A が 6 日）",
     );
     expect(monthStarOn("2026-12-07")).not.toBe(8);
     const span = days("2026-11-08", "2026-12-06");
@@ -206,8 +206,9 @@ describe("記事: 月ごとの日数", () => {
       return gradeVerdict(eastOn(iso));
     });
     expect(tiers.filter((t) => t !== "X")).toHaveLength(16);
-    expect(tiers.filter((t) => t === "A")).toHaveLength(7);
-    expect(tiers.filter((t) => t === "B")).toHaveLength(9);
+    expect(tiers.filter((t) => t === "S")).toHaveLength(10);
+    expect(tiers.filter((t) => t === "A")).toHaveLength(6);
+    expect(tiers.filter((t) => t === "B")).toHaveLength(0);
   });
 
   it("契約日と初めて泊まる日は 10 日離れている", () => {

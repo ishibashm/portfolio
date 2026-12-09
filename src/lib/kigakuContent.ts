@@ -5,6 +5,7 @@
  * ここで独自に定数表を持つと、ツール側の判定と食い違う記事ができてしまう。
  */
 import { jstNoonOf } from "@/utils/boardInstant";
+import { HIWA_VERDICT_NOTE, isHiwaPartner } from "@/utils/compatibleStars";
 import { DIRECTION_LABELS } from "@/utils/directionGeo";
 import {
   generateBoard,
@@ -173,6 +174,26 @@ export function statusInfo(status: string) {
   );
 }
 
+/**
+ * 吉の理由。比和で吉になった方位だけ、相生と文を分ける。
+ * 凶が先に付いている方位には使わない（凶の注釈を比和で上書きしない）。
+ */
+export function directionNote(
+  status: string,
+  personalStar: number,
+  occupyingStar: number | null,
+): string {
+  const info = statusInfo(status);
+  if (
+    (status === "OPTIMAL" || status === "OPTIMAL_REGULAR") &&
+    occupyingStar !== null &&
+    isHiwaPartner(personalStar, occupyingStar)
+  ) {
+    return HIWA_VERDICT_NOTE;
+  }
+  return info.note;
+}
+
 export interface DirectionVerdict {
   direction: CompassDirection;
   jp: string;
@@ -220,14 +241,15 @@ export function getYearDirections(
   const verdicts = DIRECTIONS.map((direction) => {
     const status = collision.yearLayer[direction] ?? "SAFE";
     const info = statusInfo(status);
+    const occupying = (yearBoard as Record<string, number>)[direction] ?? null;
     return {
       direction,
       jp: DIRECTION_LABELS[direction],
       status,
       label: info.label,
       kind: info.kind,
-      note: info.note,
-      star: (yearBoard as Record<string, number>)[direction] ?? null,
+      note: directionNote(status, star, occupying),
+      star: occupying,
     };
   });
 
@@ -372,6 +394,7 @@ export function getMonthDirections(
     // NOISE_HA は年の層では歳破、月の層では月破を指す。同じコードなので
     // 月のページでそのまま「歳破」と出すと誤った説明になる。
     const isHa = status === "NOISE_HA";
+    const occupying = (monthBoard as Record<string, number>)[direction] ?? null;
     return {
       direction,
       jp: DIRECTION_LABELS[direction],
@@ -380,8 +403,8 @@ export function getMonthDirections(
       kind: info.kind,
       note: isHa
         ? "その月の十二支の正反対にあたる方位。歳破の月版にあたります。"
-        : info.note,
-      star: (monthBoard as Record<string, number>)[direction] ?? null,
+        : directionNote(status, star, occupying),
+      star: occupying,
     };
   });
 

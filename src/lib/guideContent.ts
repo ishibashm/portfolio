@@ -12,6 +12,7 @@
 import prefecturesWithData from "@/data/prefecturesWithData.json";
 import { SCRAPE_TARGETS } from "@/lib/scrapeTargets";
 import { coreRouteLabel } from "@/lib/siteStructure";
+import { HIWA_EXPLANATION } from "@/utils/compatibleStars";
 
 /** 道具の名前は CORE_ROUTES が正（2026-09-20 に改名）。文中もここから引く。 */
 const TOWNS_LABEL = coreRouteLabel("/relocation/arbitrage") ?? "";
@@ -249,7 +250,7 @@ export const GUIDE_PAGES: GuidePage[] = [
         k: "table",
         head: ["表示", "意味"],
         rows: [
-          ["吉方位", "相性の良い星が来ていて、避けるべき方位にも当たっていない。積極的に選んでよい方位"],
+          ["吉方位", "相生または比和の星が来ていて、避けるべき方位にも当たっていない。積極的に選んでよい方位"],
           ["平", "悪くはないが、積極的に選ぶ理由もない方位"],
           ["五黄殺", "最も避けるべきとされる方位"],
           ["暗剣殺", "五黄殺の正反対。五黄殺と必ず対で出ます"],
@@ -257,6 +258,11 @@ export const GUIDE_PAGES: GuidePage[] = [
           ["本命殺", "自分の星そのものが来ている方位"],
           ["本命的殺", "本命殺の正反対。本命殺と必ず対で出ます"],
         ],
+      },
+      {
+        k: "note",
+        t: "比和も吉に数えます",
+        body: HIWA_EXPLANATION,
       },
       {
         k: "note",
@@ -728,7 +734,8 @@ export const GUIDE_PAGES: GuidePage[] = [
         head: ["言葉", "読み", "意味"],
         rows: [
           ["方位", "ほうい", "北・北東・東…といった向き。基本の8方位で見ます"],
-          ["吉方位", "きちほうい", "その人にとって良いとされる向き"],
+          ["吉方位", "きちほうい", "相生または比和の星が来ていて、避けるべき方位に当たっていない向き"],
+          ["比和", "ひわ", "同じ五行どうしの組み合わせ。木と木、土と土、金と金のように気が重なるとされる。凶方位に当たらなければ吉方位として扱います。一白水星と九紫火星には相手がありません"],
           ["五黄殺", "ごおうさつ", "最も避けるべきとされる方位"],
           ["暗剣殺", "あんけんさつ", "五黄殺の正反対の方位。五黄殺と必ず対で出ます"],
           ["歳破", "さいは", "その年に避けるべき方位。月で見る場合は「月破」と呼びます"],

@@ -121,7 +121,7 @@ describe(`記事 ${SLUG} の数字`, () => {
     }
   });
 
-  it("2027 年 4 月に両方吉になるのは南西（二黒・五黄・八白）と南東（六白・七赤・九紫）", () => {
+  it("2027 年 4 月に両方吉になるのは南西（二黒・五黄・八白）と南東（五黄・六白・七赤・九紫）", () => {
     const both = (s: number) => {
       const y = getYearDirections(2027, s)
         .verdicts.filter((v) => v.kind === "good")
@@ -133,7 +133,7 @@ describe(`記事 ${SLUG} の数字`, () => {
     const sw = STARS.filter((s) => both(s).includes("南西"));
     const se = STARS.filter((s) => both(s).includes("南東"));
     expect(sw).toEqual([2, 5, 8]);
-    expect(se).toEqual([6, 7, 9]);
+    expect(se).toEqual([5, 6, 7, 9]);
     const other = STARS.flatMap(both).filter(
       (d) => d !== "南西" && d !== "南東",
     );

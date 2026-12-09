@@ -127,9 +127,9 @@ describe("記事: 本命的殺へ引っ越してしまった", () => {
     }
     expect(total).toBe(9 * 730 * 8);
     const pct = (triple / total) * 100;
-    expect(pct.toFixed(1)).toBe("1.5");
+    expect(pct.toFixed(1)).toBe("3.0");
     expect(md).toContain(
-      "三盤とも吉（段階 S）になったのは全体の約 1.5% でした",
+      "三盤とも吉（段階 S）になったのは全体の約 3.0% でした",
     );
     expect(md).not.toContain("0.2%");
   }, 60_000);

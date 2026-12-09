@@ -23,7 +23,7 @@
       "from": "2026-12-07",
       "to": "2027-01-05",
       "directions": {
-        "北東": "B",
+        "北東": "S",
         "南東": "B",
         "北西": "C",
         "南西": "D"
@@ -46,8 +46,8 @@
       "from": "2027-02-04",
       "to": "2027-03-05",
       "directions": {
-        "北西": "B",
-        "南東": "C"
+        "南東": "B",
+        "北西": "B"
       },
       "allDirectionsBad": false,
       "tenchusatsuScopes": [
@@ -158,7 +158,7 @@
       "to": "2027-06-05",
       "directions": {
         "東": "B",
-        "西": "C"
+        "西": "B"
       },
       "allDirectionsBad": false,
       "tenchusatsuScopes": [
@@ -223,7 +223,7 @@
       "from": "2027-10-09",
       "to": "2027-11-07",
       "directions": {
-        "東": "C",
+        "東": "B",
         "西": "C"
       },
       "allDirectionsBad": false,
@@ -258,7 +258,7 @@
       "from": "2028-01-06",
       "to": "2028-02-04",
       "directions": {
-        "北西": "B",
+        "北西": "S",
         "南東": "C"
       },
       "allDirectionsBad": false,
@@ -270,8 +270,8 @@
       "from": "2028-02-05",
       "to": "2028-03-04",
       "directions": {
-        "東": "B",
-        "西": "B"
+        "西": "S",
+        "東": "B"
       },
       "allDirectionsBad": false,
       "tenchusatsuScopes": []
@@ -398,6 +398,6 @@
       ]
     }
   ],
-  "tripleDaysTotal": 15,
+  "tripleDaysTotal": 45,
   "allDirectionsBadDays": 29
 }

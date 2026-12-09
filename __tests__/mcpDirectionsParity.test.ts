@@ -81,10 +81,10 @@ describe("日判定の共通化前に公開MCPの全出力を固定", () => {
             );
             expect(r.structuredContent).toEqual(payload);
             /*
-              2026-11-02 に purpose・tenchusatsu・auspiciousDirections・almanac
-              などの欄を足した（purpose 省略時）。従来からある欄だけを
-              元の順で取り出して同じ hash になることで、既存の出力が
-              1 バイトも変わっていないことを確かめる。
+              従来からある欄だけを元の順で取り出して hash する。
+              2026-11-02 に欄を足したときは、この hash は動かなかった。
+              2026-12-09 に比和を吉へ数えたので、directions と tiers が
+              変わり、hash も動いた。比和を外すとこの値は戻る。
             */
             const legacy = Object.fromEntries(
               LEGACY_KEYS.map((k) => [k, payload[k]]),
@@ -95,7 +95,7 @@ describe("日判定の共通化前に公開MCPの全出力を固定", () => {
         }
     expect(count).toBe(576);
     expect(hash.digest("hex")).toMatchInlineSnapshot(
-      `"9637385582475a012fb09f1e862c8fdaa0c06f760cbbe9835c02390476d943f9"`,
+      `"11fcf13a9a14d9449de8dae717648b46d3cd3f118c9edb51b20e7698203f2f4f"`,
     );
   }, 60000);
 });

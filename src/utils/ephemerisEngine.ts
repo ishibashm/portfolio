@@ -126,6 +126,7 @@ import { Solar } from "lunar-javascript";
 import { calculateSolarTime, getZonedDateTimeFields } from "./solarTime";
 import { jstDayEndOf, jstNoonOf } from "./boardInstant";
 import { worstNoise } from "./noiseSeverity";
+import { getCompatibleStars, withHiwaPartners } from "./compatibleStars";
 
 /**
  * Astronomical Engine: Validated Physical Orbital Coordinates
@@ -727,31 +728,6 @@ export function getCurrentEnvironmentalFrequencies(
   };
 }
 
-const getCompatibleStars = (star: StarFrequency): StarFrequency[] => {
-  switch (star) {
-    case 1:
-      return [6, 7, 3, 4];
-    case 2:
-      return [9, 6, 7];
-    case 3:
-      return [1, 9];
-    case 4:
-      return [1, 9];
-    case 5:
-      return [9, 6, 7];
-    case 6:
-      return [2, 5, 8, 1];
-    case 7:
-      return [2, 5, 8, 1];
-    case 8:
-      return [9, 6, 7];
-    case 9:
-      return [3, 4, 2, 5, 8];
-    default:
-      return [];
-  }
-};
-
 /**
  * アクション目的に応じた最適化フラグ
  */
@@ -931,6 +907,11 @@ export function calculateVectorCollision(
     if (personalStar === 1) compatiblesHonmei = [3, 4];
     else if (personalStar === 3 || personalStar === 4) compatiblesHonmei = [9];
   }
+  /*
+    休養・事業は相生の相手を目的に合わせて差し替える。比和は相生の
+    絞り込みに巻き込まず、凶でなければ吉、のまま足し直す。
+  */
+  compatiblesHonmei = withHiwaPartners(personalStar, compatiblesHonmei);
 
   const compatiblesGetsumei = getsuMeiStar
     ? getCompatibleStars(getsuMeiStar)
@@ -1664,30 +1645,6 @@ export function filterCollisionByMode(
 
   const directions = EIGHT_DIRECTIONS;
 
-  const getCompatibleStars = (star: StarFrequency): StarFrequency[] => {
-    switch (star) {
-      case 1:
-        return [6, 7, 3, 4];
-      case 2:
-        return [9, 6, 7];
-      case 3:
-        return [1, 9];
-      case 4:
-        return [1, 9];
-      case 5:
-        return [9, 6, 7];
-      case 6:
-        return [2, 5, 8, 1];
-      case 7:
-        return [2, 5, 8, 1];
-      case 8:
-        return [9, 6, 7];
-      case 9:
-        return [3, 4, 2, 5, 8];
-      default:
-        return [];
-    }
-  };
   const compatiblesHonmei = getCompatibleStars(personalStar);
   const compatiblesGetsumei = getsuMeiStar
     ? getCompatibleStars(getsuMeiStar)

@@ -38,12 +38,12 @@ it("見出し、9星のリンク、回座、吉方位と近場の目安を表示
   expect(html).toContain(">交わり・はじまり</span>");
   expect(html).toContain("吉方位ありの目安：会合や約束の外出先に</p>");
   expect(html.match(/会合や約束の外出先に/g)).toHaveLength(1);
+  // 2026-11-21 は比和を足したあと 9 星すべてに吉方位がある。
   expect(
     html.match(/<svg aria-hidden="true" viewBox="-18 -18 36 36"/g),
   ).toHaveLength(9);
-  expect(html.match(/近場が目安/g)).toHaveLength(4);
-  expect(html.match(/bg-theme-bad-soft/g)).toHaveLength(1);
-  expect(html).toContain("その方位への外出は控え");
+  expect(html.match(/近場が目安/g)).toBeNull();
+  expect(html).not.toContain("その方位への外出は控え");
   expect(html).toContain("<img");
   expect(html).toContain('alt=""');
   expect(html).toContain('width="1280"');
@@ -63,7 +63,7 @@ it("翌日も日盤に応じた方位と近場の目安を表示する", () => {
   const html = renderToStaticMarkup(
     <TodayLoveOutlook items={items} date={date} center={center} />,
   );
-  expect(html).toContain("近場が目安");
+  expect(html).not.toContain("近場が目安");
   expect(html).toContain('aria-label="吉方位"');
 });
 
@@ -85,7 +85,7 @@ it("吉方位がある星の目安が揃わないときは各行に表示する"
 
   expect(html).not.toContain("吉方位ありの目安：");
   expect(html).toContain(`>${differentAction}</p>`);
-  expect(html.match(/会合や約束の外出先に/g)).toHaveLength(4);
+  expect(html.match(/会合や約束の外出先に/g)).toHaveLength(8);
 });
 
 it("吉方位が最多の星に印を表示し、全星が同数なら表示しない", () => {
