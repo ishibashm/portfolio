@@ -1472,7 +1472,9 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryInvalid).toContain('data-hero-candles="true"');
     expect(summaryInvalid.split("終値から作成").length - 1).toBe(1);
     expect(summaryInvalid).toContain('data-hero-line="event-avg"');
-  });
+    // 月足・年足・不正な tf の 3 回、頁を全部描く。手元だけでも 18 秒近くかかり、
+    // CI の並列実行では既定の 30 秒を超えて落ちた（2026-12-09、#1985）。
+  }, 60_000);
 
   it("overlays STL trend lines on monthly rows when ?stl=1 and preserves range/pref/tf/s/stl mutually", async () => {
     vi.stubGlobal("fetch", makeFixtureFetch());
