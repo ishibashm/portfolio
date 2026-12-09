@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
-  BREADTH_NOTE,
+  RISING_SHARE_NOTE,
   PARALLEL_NOTE,
   ParallelGrid,
   axisEndLabels,
@@ -89,14 +89,14 @@ function tileHtml(html: string, id: string): string {
 }
 
 describe("ParallelGrid", () => {
-  it("renders one tile per series plus the breadth tile, on a 2-column mobile grid", () => {
+  it("renders one tile per series plus the rising-share tile, on a 2-column mobile grid", () => {
     const html = render(build({}));
     expect(html).toContain('id="parallel"');
     expect(html).toMatch(/grid-cols-2[^"]*sm:grid-cols-3[^"]*lg:grid-cols-4/);
     for (const def of TIMELINE_SERIES) {
       expect(html).toContain(`data-parallel-tile="${def.id}"`);
     }
-    expect(html).toContain('data-parallel-tile="breadth"');
+    expect(html).toContain('data-parallel-tile="rising-share"');
     expect(html.match(/data-parallel-chart="true"/g) ?? []).toHaveLength(
       TIMELINE_SERIES.length,
     );
@@ -128,14 +128,14 @@ describe("ParallelGrid", () => {
     }
   });
 
-  it("counts the share of rising series per month in the breadth tile", () => {
+  it("counts the share of rising series per month in the rising-share tile", () => {
     // 全系列が毎月上がる → 各月 100%
-    const tile = tileHtml(render(build({})), "breadth");
+    const tile = tileHtml(render(build({})), "rising-share");
     expect(tile).toContain("100%");
     expect(tile).toContain("13/13本が上がった");
     // 表示期間（2025-12-01〜2026-12-01）に入る 11 か月（2026-01〜2026-11）
     expect(tile.match(/title="/g) ?? []).toHaveLength(11);
-    expect(tile).toContain(BREADTH_NOTE);
+    expect(tile).toContain(RISING_SHARE_NOTE);
   });
 
   it("carries the reading note and avoids green/red and forbidden words", () => {
@@ -402,5 +402,21 @@ describe("位置を測った長さを正しく書く（b の続き）", () => {
     expect(positionSpanLabel({ from: "2024-03-01" }, today)).toBe(
       "2024/3/1以降",
     );
+  });
+});
+
+describe("公開の割合は「上がった指標の割合」と呼ぶ（2026-12-09 の本人の決定）", () => {
+  it("titles the tile 上がった指標の割合 and says it is not the real advance-decline ratio", () => {
+    const tile = tileHtml(render(build({})), "rising-share");
+    expect(tile).toContain("上がった指標の割合（月ごと）");
+    expect(RISING_SHARE_NOTE).toContain("騰落レシオの考え方を応用");
+    expect(RISING_SHARE_NOTE).toContain("本物の騰落レシオではありません");
+    expect(tile).toContain(RISING_SHARE_NOTE);
+  });
+
+  it("does not call the public share 騰落レシオ or 広がり anywhere else on the grid", () => {
+    const html = render(build({})).replace(RISING_SHARE_NOTE, "");
+    expect(html).not.toContain("騰落レシオ");
+    expect(html).not.toContain("広がり");
   });
 });

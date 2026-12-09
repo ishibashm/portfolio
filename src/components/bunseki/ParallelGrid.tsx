@@ -68,8 +68,14 @@ const PLOT_H = 62;
 export const PARALLEL_NOTE =
   "縦軸は系列ごとに自分の最小〜最大で、単位も幅も違います。横軸はすべて同じ期間です。山や谷の時期は見比べられますが、高さどうしは比べられません。相関は因果を示しません。";
 
-export const BREADTH_NOTE =
-  "並べた系列を月末の値に畳み、前の月より上がった本数の割合を出したものです（騰落の数え方を系列に当てたもの）。上がった・下がったに良し悪しの向きは付けていません。";
+/**
+ * 公開の「上がった指標の割合」の説明。**「騰落レシオ」とは呼ばない**
+ * （2026-12-09 の本人の決定。以前は「広がり」とも書いていたが分かりにくい
+ * と言われた）。本物の騰落レシオ（東証プライムの銘柄から数える）は本人
+ * だけに出すカードで、別のもの。
+ */
+export const RISING_SHARE_NOTE =
+  "並べた指標を月末の値にそろえ、前の月より上がった本数の割合を出したものです。騰落レシオの考え方を応用していますが、東証の銘柄から数える本物の騰落レシオではありません。上がった・下がったに良し悪しの向きは付けていません。";
 
 /** 格子が読む軸。ヒーローの HeroAxis の一部（同じ値を渡す） */
 export type GridAxis = Pick<
@@ -481,7 +487,7 @@ function SeriesTile({
   );
 }
 
-function BreadthTile({
+function RisingShareTile({
   series,
   seriesById,
   axis,
@@ -507,14 +513,14 @@ function BreadthTile({
   return (
     <li
       className="col-span-2 min-w-0 rounded-lg border border-theme-border p-2 sm:col-span-3 sm:p-2.5 lg:col-span-4 2xl:col-span-6"
-      data-parallel-tile="breadth"
+      data-parallel-tile="rising-share"
     >
       <h3 className="text-xs font-bold sm:text-sm">
-        上がった系列の割合（月ごと）
+        上がった指標の割合（月ごと）
       </h3>
       {shares.length === 0 ? (
         <p className="mt-1 text-xs text-ink-muted">
-          月をまたぐ系列が足りないため出しません。
+          月をまたぐ指標が足りないため出しません。
         </p>
       ) : (
         <ol className="mt-1.5 flex items-end gap-1 overflow-x-auto pb-1">
@@ -544,7 +550,9 @@ function BreadthTile({
           })}
         </ol>
       )}
-      <p className="mt-1 text-xs leading-snug text-ink-muted">{BREADTH_NOTE}</p>
+      <p className="mt-1 text-xs leading-snug text-ink-muted">
+        {RISING_SHARE_NOTE}
+      </p>
     </li>
   );
 }
@@ -568,7 +576,7 @@ export function ParallelGrid({ axis, series, seriesById }: ParallelGridProps) {
         </p>
       </div>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6">
-        <BreadthTile series={series} seriesById={seriesById} axis={axis} />
+        <RisingShareTile series={series} seriesById={seriesById} axis={axis} />
         {series.map((def) => (
           <SeriesTile key={def.id} data={seriesById[def.id]} axis={axis} />
         ))}
