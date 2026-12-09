@@ -73,6 +73,9 @@ beforeEach(() => {
     "tactical_config_v1",
     JSON.stringify({ personal_cloud_opt_in: true }),
   );
+  /* 使用中の切り替えは loadProfilePresets でクラウドの一覧を読む。
+     認証 cookie が無いと取りに行かない。この検査はログイン済み。 */
+  document.cookie = "sb-test-auth-token=1";
 });
 afterEach(() => {
   vi.unstubAllGlobals();

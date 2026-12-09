@@ -17,6 +17,7 @@ import {
   HelpCircle,
   ArrowRight,
 } from "lucide-react";
+import { hasAuthCookie } from "@/lib/authCookie";
 import { directionLabelDetailed } from "@/lib/directionLabels";
 import { toUserMessage } from "@/lib/errorMessage";
 import {
@@ -192,6 +193,8 @@ export default function RelocationHistoryPage() {
   }, []);
 
   const fetchUserConfig = async () => {
+    // 未ログインは 401 と同じ（ok でないので真北の設定は上書きしない）。
+    if (!hasAuthCookie()) return;
     try {
       const res = await fetch("/api/user-config");
       if (res.ok) {

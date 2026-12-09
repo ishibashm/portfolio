@@ -1,5 +1,6 @@
 "use client";
 
+import { hasAuthCookie } from "@/lib/authCookie";
 import { gatePersonalData } from "@/lib/personalDataPolicy";
 
 import type { DirectionFilterMode } from "@/utils/directionFilterMode";
@@ -452,6 +453,8 @@ export default function RelocationSimulatorPage() {
   }, [startLat, startLon]);
 
   const fetchUserConfig = async () => {
+    // 未ログインは 401 と同じ（応答が ok でないので何も上書きしない）。
+    if (!hasAuthCookie()) return;
     try {
       const res = await fetch("/api/user-config");
       if (res.ok) {
@@ -478,6 +481,12 @@ export default function RelocationSimulatorPage() {
   const fetchSavedPlans = async () => {
     setIsLoadingPlans(true);
     try {
+      // 未ログインは 401 と同じ。一覧は空、保存はログインが要る。
+      if (!hasAuthCookie()) {
+        setPlans([]);
+        setPlansRequireLogin(true);
+        return;
+      }
       const res = await fetch("/api/relocation/simulation");
       if (res.status === 401) {
         setPlans([]);

@@ -42,6 +42,9 @@ beforeEach(() => {
   resetUserSpotsSyncForTest();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
+  /* サーバーと突き合わせるテストはログイン済みの cookie がある前提。
+     無いと syncUserSpots は取りに行かない。 */
+  document.cookie = "sb-test-auth-token=1";
 });
 
 afterEach(() => {

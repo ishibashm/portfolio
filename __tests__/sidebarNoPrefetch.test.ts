@@ -16,6 +16,10 @@ const sidebar = readFileSync(
   join(__dirname, "../src/components/GlobalSidebar.tsx"),
   "utf8",
 );
+const authCookie = readFileSync(
+  join(__dirname, "../src/lib/authCookie.ts"),
+  "utf8",
+);
 
 describe("サイドバーの Link は prefetch しない", () => {
   it("<Link の数と prefetch={false} の数が一致する", () => {
@@ -27,6 +31,8 @@ describe("サイドバーの Link は prefetch しない", () => {
 
   it("ログインの手がかりが無い端末では supabase を読まない", () => {
     expect(sidebar).toMatch(/if \(!hasAuthCookie\(\)\) return;/);
-    expect(sidebar).toMatch(/sb-\[\^=;\]\*-auth-token/);
+    expect(sidebar).toContain('from "@/lib/authCookie"');
+    /* 正規表現の本体は lib/authCookie.ts に移した。サイドバーはそれを呼ぶ。 */
+    expect(authCookie).toMatch(/sb-\[\^=;\]\*-auth-token/);
   });
 });

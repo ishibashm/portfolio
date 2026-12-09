@@ -1,3 +1,4 @@
+import { hasAuthCookie } from "@/lib/authCookie";
 import { gatePersonalData, PERSONAL_FIELDS } from "@/lib/personalDataPolicy";
 /**
  * 利用者設定（生年月日・出発地・基準値）の読み書きを 1 か所にまとめる。
@@ -246,6 +247,14 @@ export async function loadSettings(): Promise<LoadResult> {
   const local = readLocalSettings();
 
   try {
+    /*
+      認証 cookie が無ければ未ログイン。401 のときと同じく端末の値を
+      返し、開いただけでは取りに行かない。cookie があるとき（開発時の
+      疑似ログインを含む）はこれまでどおり読む。
+    */
+    if (!hasAuthCookie()) {
+      return { settings: withoutTombstones(local), synced: false };
+    }
     const res = await fetch("/api/user-config");
     if (!res.ok) return { settings: withoutTombstones(local), synced: false }; // 401 = 未ログイン
     const remote = await res.json();

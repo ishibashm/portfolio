@@ -13,11 +13,6 @@ import { usePathname, useRouter } from "next/navigation";
 const loadSupabase = () =>
   import("@/utils/supabase/client").then((m) => m.createClient());
 
-/** ログイン済みの手がかり。開発時は疑似ログイン（client.ts）があるので常に真。 */
-const hasAuthCookie = () =>
-  process.env.NODE_ENV === "development" ||
-  /(?:^|;\s*)sb-[^=;]*-auth-token(?:\.\d+)?=/.test(document.cookie);
-
 /*
   cookie の変化を知らせる仕組みは無い。ログイン/ログアウトはどちらも
   /login への遷移を伴い layout ごと描き直るので、購読は要らない。
@@ -51,6 +46,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { hasAuthCookie } from "@/lib/authCookie";
 import {
   activeNavHref,
   navRoutesForGroup,
