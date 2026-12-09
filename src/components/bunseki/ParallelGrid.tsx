@@ -1,0 +1,328 @@
+import type { TimelineSeriesData } from "@/components/bunseki/TimelineChart";
+import { advanceShare, breadthFromSeries } from "@/lib/bunseki/ratio/breadth";
+import { longRunPercentile } from "@/lib/bunseki/ratio/normalize";
+import {
+  RANGES,
+  type RangeKey,
+  type TimelineSeriesDef,
+  type TimelineSeriesId,
+} from "@/lib/bunseki/timeline";
+import {
+  buildXTicks,
+  dateToX,
+  frequencyLabel,
+  maxGapDaysForFrequency,
+  splitByGap,
+  valueToY,
+  type PolylinePoint,
+} from "@/lib/bunseki/timelineLayout";
+
+/**
+ * /bunseki の全指標を「並べて」見る（small multiples）。
+ *
+ * 1 枚の大きな重ね描きや縦に積んだ詳細と違い、同じ大きさの小さな図を
+ * **同じ期間・同じ横軸**で格子に並べる。縦軸は系列ごとに自分の幅
+ * （単位が違うので、縦の高さどうしは比べない）。横の位置は全タイルで
+ * 同じ日付を指すので、山や谷の時期を目で突き合わせられる。
+ *
+ * スマホでは 2 列（タイルを小さく）、sm で 3 列、lg で 4 列、2xl で 6 列。
+ * 横スクロールにしなかったのは、13 本を一度に見渡すことがこの欄の目的で、
+ * 横に送ると「並べて比べる」ができなくなるため。
+ *
+ * 色は紺（線）と金（最後の点）だけ。緑・赤は判定にしか使わない決まりなので
+ * ここでは使わない。数字は位置（表示期間の中で何番目くらいか）だけを出し、
+ * 高い・低いを良し悪しや先行きの合図として書かない。
+ */
+
+const W = 240;
+const H = 84;
+const PAD_L = 4;
+const PAD_R = 4;
+const PLOT_W = W - PAD_L - PAD_R;
+const PLOT_TOP = 4;
+const PLOT_H = 62;
+const AXIS_Y = PLOT_TOP + PLOT_H + 12;
+
+export const PARALLEL_NOTE =
+  "縦軸は系列ごとに自分の最小〜最大で、単位も幅も違います。横軸はすべて同じ期間です。山や谷の時期は見比べられますが、高さどうしは比べられません。相関は因果を示しません。";
+
+export const BREADTH_NOTE =
+  "並べた系列を月末の値に畳み、前の月より上がった本数の割合を出したものです（騰落の数え方を系列に当てたもの）。上がった・下がったに良し悪しの向きは付けていません。";
+
+interface ParallelGridProps {
+  range: RangeKey;
+  from: string;
+  to: string;
+  series: readonly TimelineSeriesDef[];
+  seriesById: Record<TimelineSeriesId, TimelineSeriesData>;
+}
+
+function formatValue(v: number): string {
+  const a = Math.abs(v);
+  if (a >= 1000) return v.toLocaleString("ja-JP", { maximumFractionDigits: 0 });
+  if (a >= 100) return v.toFixed(1);
+  if (a >= 10) return v.toFixed(2);
+  return v.toFixed(3);
+}
+
+function pointsAttr(pts: readonly PolylinePoint[]): string {
+  return pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+}
+
+function MiniChart({
+  data,
+  range,
+  from,
+  to,
+}: {
+  data: TimelineSeriesData;
+  range: RangeKey;
+  from: string;
+  to: string;
+}) {
+  const pts = data.points;
+  let min = Infinity;
+  let max = -Infinity;
+  for (const p of pts) {
+    if (p.value < min) min = p.value;
+    if (p.value > max) max = p.value;
+  }
+  const poly: PolylinePoint[] = pts.map((p) => ({
+    date: p.date,
+    value: p.value,
+    x: dateToX(p.date, from, to, PAD_L, PLOT_W),
+    y: valueToY(p.value, min, max, PLOT_TOP, PLOT_H),
+  }));
+  const segments = splitByGap(poly, maxGapDaysForFrequency(data.def.frequency));
+  const ticks = buildXTicks(range, from, to, PAD_L, PLOT_W);
+  const last = poly[poly.length - 1];
+  const label = `${data.def.label}の推移（${from}〜${to}）`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={label}
+      className="h-auto w-full"
+      data-parallel-chart="true"
+    >
+      <title>{label}</title>
+      {ticks.map((t) => (
+        <g key={t.date}>
+          <line
+            x1={t.x}
+            x2={t.x}
+            y1={PLOT_TOP}
+            y2={PLOT_TOP + PLOT_H}
+            stroke="currentColor"
+            strokeOpacity={0.15}
+            strokeWidth={1}
+            className="text-ink-muted"
+          />
+          <text
+            x={t.x}
+            y={AXIS_Y}
+            textAnchor="middle"
+            fontSize={8}
+            fill="currentColor"
+            className="text-ink-muted"
+          >
+            {t.label}
+          </text>
+        </g>
+      ))}
+      {segments.map((seg) =>
+        seg.length === 1 ? (
+          <circle
+            key={seg[0].date}
+            cx={seg[0].x}
+            cy={seg[0].y}
+            r={1.8}
+            fill="currentColor"
+            className="text-accent"
+          />
+        ) : (
+          <polyline
+            key={seg[0].date}
+            points={pointsAttr(seg)}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            className="text-accent"
+          />
+        ),
+      )}
+      {last ? (
+        <circle
+          cx={last.x}
+          cy={last.y}
+          r={3}
+          fill="currentColor"
+          className="text-theme-gold"
+        />
+      ) : null}
+    </svg>
+  );
+}
+
+function SeriesTile({
+  data,
+  range,
+  from,
+  to,
+}: {
+  data: TimelineSeriesData;
+  range: RangeKey;
+  from: string;
+  to: string;
+}) {
+  const { def } = data;
+  const usable = data.ok && data.points.length >= 2;
+  const latest = usable ? data.points[data.points.length - 1] : null;
+  const position = usable ? longRunPercentile(data.points) : null;
+
+  return (
+    <li
+      className="min-w-0 rounded-lg border border-theme-border p-2 sm:p-2.5"
+      data-parallel-tile={def.id}
+    >
+      <div className="flex items-baseline justify-between gap-1">
+        <h3 className="truncate text-xs font-bold">{def.label}</h3>
+        <span className="shrink-0 text-[10px] text-ink-muted">
+          {frequencyLabel(def.frequency)}
+        </span>
+      </div>
+      {usable && latest ? (
+        <>
+          <p className="mt-0.5 text-sm font-semibold tabular-nums sm:text-base">
+            {formatValue(latest.value)}
+            <span className="ml-0.5 text-[10px] font-normal text-ink-muted">
+              {def.unit}
+            </span>
+            <span className="ml-1 text-[10px] font-normal text-ink-muted">
+              {latest.date.slice(5).replace("-", "/")}
+            </span>
+          </p>
+          <MiniChart data={data} range={range} from={from} to={to} />
+          <p className="text-xs leading-snug text-ink-muted">
+            {position
+              ? `期間内の位置 ${Math.round(position.percentile)}/100（${position.n}点）`
+              : "期間内の点が少なく位置は出しません"}
+          </p>
+        </>
+      ) : (
+        <p className="mt-2 text-xs text-ink-muted">取得できませんでした</p>
+      )}
+      <p className="mt-0.5 truncate text-xs text-ink-muted">
+        出典：
+        <a
+          href={def.sourceUrl}
+          rel="noopener"
+          className="text-accent hover:underline"
+        >
+          {def.sourceName}
+        </a>
+      </p>
+    </li>
+  );
+}
+
+function BreadthTile({
+  series,
+  seriesById,
+}: {
+  series: readonly TimelineSeriesDef[];
+  seriesById: Record<TimelineSeriesId, TimelineSeriesData>;
+}) {
+  const usable = series
+    .map((def) => seriesById[def.id])
+    .filter((d) => d.ok && d.points.length >= 2);
+  const counts = breadthFromSeries(usable.map((d) => d.points));
+  const shares = advanceShare(counts).filter(
+    (s): s is { date: string; value: number } => s.value !== null,
+  );
+
+  return (
+    <li
+      className="col-span-2 min-w-0 rounded-lg border border-theme-border p-2 sm:col-span-3 sm:p-2.5 lg:col-span-4 2xl:col-span-6"
+      data-parallel-tile="breadth"
+    >
+      <h3 className="text-xs font-bold sm:text-sm">
+        上がった系列の割合（月ごと）
+      </h3>
+      {shares.length === 0 ? (
+        <p className="mt-1 text-xs text-ink-muted">
+          月をまたぐ系列が足りないため出しません。
+        </p>
+      ) : (
+        <ol className="mt-1.5 flex items-end gap-1 overflow-x-auto pb-1">
+          {shares.map((s) => {
+            const c = counts.find((x) => x.date === s.date);
+            const total = c ? c.advances + c.declines + c.unchanged : 0;
+            return (
+              <li
+                key={s.date}
+                className="flex w-9 shrink-0 flex-col items-center gap-0.5"
+                title={`${s.date}：${c?.advances ?? 0}/${total}本が上がった`}
+              >
+                <span className="text-[10px] tabular-nums text-ink-muted">
+                  {Math.round(s.value)}%
+                </span>
+                <span className="relative block h-12 w-4 rounded-sm bg-theme-gold-soft">
+                  <span
+                    className="absolute inset-x-0 bottom-0 rounded-sm bg-theme-gold"
+                    style={{ height: `${s.value}%` }}
+                  />
+                </span>
+                <span className="text-[10px] tabular-nums text-ink-muted">
+                  {s.date.slice(2).replace("-", "/")}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <p className="mt-1 text-xs leading-snug text-ink-muted">{BREADTH_NOTE}</p>
+    </li>
+  );
+}
+
+export function ParallelGrid({
+  range,
+  from,
+  to,
+  series,
+  seriesById,
+}: ParallelGridProps) {
+  return (
+    <section
+      id="parallel"
+      aria-labelledby="parallel-heading"
+      className="wg-card space-y-3 p-3 sm:p-5"
+    >
+      <div className="space-y-1">
+        <h2 id="parallel-heading" className="text-sm font-bold sm:text-base">
+          並べて見る（全{series.length}指標・同じ期間）
+        </h2>
+        <p className="text-xs text-ink-muted">
+          対象期間：{RANGES[range].label}（{from}〜{to}）
+        </p>
+      </div>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6">
+        <BreadthTile series={series} seriesById={seriesById} />
+        {series.map((def) => (
+          <SeriesTile
+            key={def.id}
+            data={seriesById[def.id]}
+            range={range}
+            from={from}
+            to={to}
+          />
+        ))}
+      </ul>
+      <p className="text-xs leading-relaxed text-ink-muted">{PARALLEL_NOTE}</p>
+    </section>
+  );
+}
