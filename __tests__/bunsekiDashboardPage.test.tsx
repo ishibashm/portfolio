@@ -648,12 +648,12 @@ describe("BunsekiDashboardPage", () => {
     expect(rowBlocks.get("koyomi-events")).toMatch(
       /次：引越し \d+\/\d+（あと\d+日）/,
     );
-    // Rates row has both US and JP lines and right-hand values
+    // Rates row has both US and JP daily candles (日足) and right-hand values
     expect(rowBlocks.get("rates")).toContain(
-      'data-hero-line="past" data-hero-series="us10y"',
+      'data-hero-candles="true" data-hero-series="us10y"',
     );
     expect(rowBlocks.get("rates")).toContain(
-      'data-hero-line="past" data-hero-series="jp10y"',
+      'data-hero-candles="true" data-hero-series="jp10y"',
     );
     expect(rowBlocks.get("rates")).toMatch(/米 \d+\.\d+%/);
     expect(rowBlocks.get("rates")).toMatch(/日 \d+\.\d+%/);
@@ -1468,8 +1468,9 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryInvalid).toMatch(
       /aria-current="true"[^>]*data-tf-option="d"/,
     );
-    expect(summaryInvalid).not.toContain('data-hero-candles="true"');
-    expect(summaryInvalid).not.toContain("終値から作成");
+    // 日足でも日次の市場系列（ドル円・金利）はローソク足で描く（3か月表示なので密度の条件を満たす）
+    expect(summaryInvalid).toContain('data-hero-candles="true"');
+    expect(summaryInvalid.split("終値から作成").length - 1).toBe(1);
     expect(summaryInvalid).toContain('data-hero-line="event-avg"');
   });
 

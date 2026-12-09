@@ -1006,6 +1006,12 @@ function buildMarketSubSeries(params: {
 
   if (tf === "d") {
     visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
+    // 日足もローソク足で描く（前日終値を始値にした終値ベースの OHLC）
+    candles = clipToWindow(
+      aggregateOhlc(upToToday, "d"),
+      axis.from,
+      axis.today,
+    );
     const points5y = clipToWindow(upToToday, win5y.from, win5y.to);
     const selectedDaily = selectDailyFan({
       id,
@@ -1214,6 +1220,14 @@ function buildMarketRow(params: {
 
   if (tf === "d") {
     visiblePoints = clipToWindow(upToToday, axis.from, axis.today);
+    // 日次の市場系列（ドル円）は日足もローソク足で描く。週次の CFTC円は点のまま
+    if (frequency === "daily") {
+      candles = clipToWindow(
+        aggregateOhlc(upToToday, "d"),
+        axis.from,
+        axis.today,
+      );
+    }
     if (id === "usdjpy") {
       const selectedDaily = selectDailyFan({
         id,
