@@ -31,6 +31,7 @@ import {
   Bookmark,
   Calendar,
   CalendarRange,
+  ChartLine,
   ChevronRight,
   CircleUser,
   Clock,
@@ -52,8 +53,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import {
   activeNavHref,
-  CORE_ROUTES,
-  isListedInNav,
+  navRoutesForGroup,
   ROUTE_GROUPS,
 } from "@/lib/siteStructure";
 import {
@@ -118,6 +118,7 @@ const CORE_ICONS: Record<string, LucideIcon> = {
   "/houi/relocation-calendar": CalendarRange,
   "/houi/tenchusatsu": Compass,
   "/calendar": Calendar,
+  "/bunseki": ChartLine,
 };
 
 interface NavItem {
@@ -136,11 +137,10 @@ const GROUPED_ITEMS: { heading: string; items: NavItem[] }[] = ROUTE_GROUPS.map(
   (g) => ({
     heading: g.label,
     // 上段（PUBLIC_ITEMS）に出した行き先は群の側で重ねて出さない（/annai）。
-    items: CORE_ROUTES.filter(
-      (r) =>
-        r.group === g.key &&
-        isListedInNav(r) &&
-        !PUBLIC_ITEMS.some((i) => i.href === r.href),
+    // 中核に加え、索引しないがナビには載せる道具（/bunseki）も同じ群に並ぶ。
+    items: navRoutesForGroup(
+      g.key,
+      PUBLIC_ITEMS.map((i) => i.href),
     ).map((r) => ({
       href: r.href,
       icon: CORE_ICONS[r.href] ?? Compass,
