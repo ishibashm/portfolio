@@ -58,13 +58,12 @@ import {
  */
 
 const W = 240;
-const H = 84;
+const H = 70;
 const PAD_L = 4;
 const PAD_R = 4;
 const PLOT_W = W - PAD_L - PAD_R;
 const PLOT_TOP = 4;
 const PLOT_H = 62;
-const AXIS_Y = PLOT_TOP + PLOT_H + 12;
 
 export const PARALLEL_NOTE =
   "縦軸は系列ごとに自分の最小〜最大で、単位も幅も違います。横軸はすべて同じ期間です。山や谷の時期は見比べられますが、高さどうしは比べられません。相関は因果を示しません。";
@@ -242,6 +241,25 @@ function pointsAttr(pts: readonly PolylinePoint[]): string {
   return pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 }
 
+/**
+ * 横軸の両端の日付（左端・右端）。
+ *
+ * 以前は SVG の中に目盛りの数だけ文字を置いていた（3 か月で 7、1 年で 13）。
+ * SVG は札の幅に合わせて縮むので、スマホ（札 約 150px）では字が 5px 前後に
+ * なって重なり、端の文字は札の外へ切れていた（タブレット 820px でも 1 本
+ * 切れていた。2026-12-09 に実測）。文字は HTML で両端の 2 つだけにし、左寄せ・
+ * 右寄せで置くので、どの幅でも重ならず切れない。目盛りの縦線は SVG に残す。
+ */
+export function axisEndLabels(axis: GridAxis): [string, string] {
+  const fmt = (iso: string) => {
+    const [y, m, d] = iso.split("-");
+    return axis.range === "3m"
+      ? `${Number(m)}/${Number(d)}`
+      : `${y}/${Number(m)}`;
+  };
+  return [fmt(axis.from), fmt(axis.today)];
+}
+
 function MiniChart({
   label,
   points,
@@ -271,72 +289,72 @@ function MiniChart({
   const last = poly[poly.length - 1];
   const aria = `${label}の推移（${from}〜${to}）`;
 
+  const [startLabel, endLabel] = axisEndLabels(axis);
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={aria}
-      className="h-auto w-full"
-      data-parallel-chart="true"
-    >
-      <title>{aria}</title>
-      {ticks.map((t) => (
-        <g key={t.date}>
-          <line
-            x1={t.x}
-            x2={t.x}
-            y1={PLOT_TOP}
-            y2={PLOT_TOP + PLOT_H}
-            stroke="currentColor"
-            strokeOpacity={0.15}
-            strokeWidth={1}
-            className="text-ink-muted"
-          />
-          <text
-            x={t.x}
-            y={AXIS_Y}
-            textAnchor="middle"
-            fontSize={8}
-            fill="currentColor"
-            className="text-ink-muted"
-          >
-            {t.label}
-          </text>
-        </g>
-      ))}
-      {segments.map((seg) =>
-        seg.length === 1 ? (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={aria}
+        className="h-auto w-full"
+        data-parallel-chart="true"
+      >
+        <title>{aria}</title>
+        {ticks.map((t) => (
+          <g key={t.date}>
+            <line
+              x1={t.x}
+              x2={t.x}
+              y1={PLOT_TOP}
+              y2={PLOT_TOP + PLOT_H}
+              stroke="currentColor"
+              strokeOpacity={0.15}
+              strokeWidth={1}
+              className="text-ink-muted"
+            />
+          </g>
+        ))}
+        {segments.map((seg) =>
+          seg.length === 1 ? (
+            <circle
+              key={seg[0].date}
+              cx={seg[0].x}
+              cy={seg[0].y}
+              r={1.8}
+              fill="currentColor"
+              className="text-accent"
+            />
+          ) : (
+            <polyline
+              key={seg[0].date}
+              points={pointsAttr(seg)}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              className="text-accent"
+            />
+          ),
+        )}
+        {last ? (
           <circle
-            key={seg[0].date}
-            cx={seg[0].x}
-            cy={seg[0].y}
-            r={1.8}
+            cx={last.x}
+            cy={last.y}
+            r={3}
             fill="currentColor"
-            className="text-accent"
+            className="text-theme-gold"
           />
-        ) : (
-          <polyline
-            key={seg[0].date}
-            points={pointsAttr(seg)}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            className="text-accent"
-          />
-        ),
-      )}
-      {last ? (
-        <circle
-          cx={last.x}
-          cy={last.y}
-          r={3}
-          fill="currentColor"
-          className="text-theme-gold"
-        />
-      ) : null}
-    </svg>
+        ) : null}
+      </svg>
+      <div
+        className="flex justify-between text-[10px] tabular-nums text-ink-muted"
+        data-parallel-axis="true"
+      >
+        <span>{startLabel}</span>
+        <span>{endLabel}</span>
+      </div>
+    </div>
   );
 }
 

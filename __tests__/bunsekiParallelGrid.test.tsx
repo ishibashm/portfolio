@@ -4,6 +4,7 @@ import {
   BREADTH_NOTE,
   PARALLEL_NOTE,
   ParallelGrid,
+  axisEndLabels,
   tileSeriesForTf,
   tileView,
   type GridAxis,
@@ -336,5 +337,31 @@ describe("月次の系列を 3 か月表示で取得失敗と取り違えない�
     const view = tileView(true, tile, axis3m);
     expect(view.latest?.value).toBe(2);
     expect(view.drawPoints.map((p) => p.value)).toEqual([1, 2]);
+  });
+});
+
+describe("横軸の日付は両端の 2 つだけ（c）", () => {
+  it("SVG の中に目盛りの文字を置かない（縮んで重なり、端が切れるため）", () => {
+    for (const range of ["3m", "1y", "5y"] as const) {
+      const html = render(build({}), axisOf(range, "d"));
+      const svgs = html.match(/<svg[\s\S]*?<\/svg>/g) ?? [];
+      expect(svgs.length).toBeGreaterThan(0);
+      for (const svg of svgs) expect(svg).not.toContain("<text");
+    }
+  });
+
+  it("every drawn tile has exactly two HTML labels: start and end", () => {
+    const html = render(build({}), axisOf("1y", "d"));
+    const axes =
+      html.match(/data-parallel-axis="true">([\s\S]*?)<\/div>/g) ?? [];
+    expect(axes).toHaveLength(TIMELINE_SERIES.length);
+    for (const a of axes) expect(a.match(/<span>/g) ?? []).toHaveLength(2);
+  });
+
+  it("formats month/day for 3 months and year/month otherwise", () => {
+    expect(axisEndLabels(axisOf("3m", "d"))).toEqual(["8/31", "12/1"]); // 92 日前
+    expect(axisEndLabels(axisOf("1y", "d"))).toEqual(["2025/11", "2026/12"]);
+    // 月足は 5 年に広がる（ヒーローと同じ）
+    expect(axisEndLabels(axisOf("3m", "m"))).toEqual(["2021/11", "2026/12"]);
   });
 });
