@@ -55,13 +55,41 @@ jobs:
 
           echo "## sitemap の URL 健全性" | tee -a "$GITHUB_STEP_SUMMARY"
 
-          # sitemap index → 子 sitemap → loc の順にたどる
-          mapfile -t SITEMAPS < <(curl -sf "$BASE/sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed 's/<[^>]*>//g' | grep '\.xml$' || true)
-          if [ "${#SITEMAPS[@]}" -eq 0 ]; then SITEMAPS=("$BASE/sitemap.xml"); fi
+          # ## sitemap を読めなかった夜に、黙って止まらない
+          #
+          # この step は bash -e で走る。以前は子 sitemap の curl -sf が
+          # 1 回失敗すると、URLS=$(… | sort -u) の pipefail がそのまま
+          # step を止め、**「sitemap の URL: N 件」も出さずに exit 1** に
+          # なっていた（2026-12-10 の run 48518553286。7 秒で終わり、
+          # 何が起きたかがログに 1 行も残らなかった）。
+          #
+          # 本番は一瞬だけ 5xx を返す夜がある（2026-12-05・12-08 は
+          # 個別の頁で、上の 5xx の読み直しを入れた）。sitemap も同じで、
+          # 取得は 3 回まで読み直す。それでも読めなければ、どの sitemap が
+          # 読めなかったかを ::error:: に出して失敗にし、残りは続ける。
+          fetch() { curl -sf --retry 3 --retry-delay 10 --retry-all-errors "$1"; }
+          locs() { grep -o '<loc>[^<]*</loc>' | sed 's/<[^>]*>//g'; }
 
-          URLS=$(for sm in "${SITEMAPS[@]}"; do
-            curl -sf "$sm" | grep -o '<loc>[^<]*</loc>' | sed 's/<[^>]*>//g' | grep -v '\.xml$'
-          done | sort -u)
+          # sitemap index → 子 sitemap → loc の順にたどる
+          if INDEX=$(fetch "$BASE/sitemap.xml"); then
+            mapfile -t SITEMAPS < <(printf '%s\n' "$INDEX" | locs | grep '\.xml$' || true)
+          else
+            echo "::error::$BASE/sitemap.xml を読めない（3 回読み直しても失敗）" | tee -a "$GITHUB_STEP_SUMMARY"
+            FAIL=1
+            SITEMAPS=()
+          fi
+          if [ "${#SITEMAPS[@]}" -eq 0 ] && [ -n "${INDEX:-}" ]; then SITEMAPS=("$BASE/sitemap.xml"); fi
+
+          URLS=""
+          for sm in "${SITEMAPS[@]}"; do
+            if BODY=$(fetch "$sm"); then
+              URLS+=$(printf '%s\n' "$BODY" | locs | grep -v '\.xml$' || true)$'\n'
+            else
+              echo "::error::子 sitemap を読めない（3 回読み直しても失敗）: $sm" | tee -a "$GITHUB_STEP_SUMMARY"
+              FAIL=1
+            fi
+          done
+          URLS=$(printf '%s' "$URLS" | sed '/^$/d' | sort -u)
 
           COUNT=$(echo "$URLS" | grep -c . || true)
           echo "sitemap の URL: $COUNT 件" | tee -a "$GITHUB_STEP_SUMMARY"
