@@ -91,13 +91,13 @@ it("最高だけ・最低だけ・明日フォールバックを区別し、表�
     renderToStaticMarkup(<NationalWeatherTable data={data} />).match(
       /16℃\/3℃/g,
     ),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
   data.cities[0].today.min = undefined;
   expect(
     renderToStaticMarkup(<NationalWeatherTable data={data} />).match(
       /最高16℃/g,
     ),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
 });
 it("クエリが登録地より優先し、同じ日盤のまま方位と真太陽時が変わる", () => {
   const registered = {

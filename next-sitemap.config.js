@@ -40,8 +40,11 @@ const path = require("path");
  * 潰していた。
  *
  * 記事は frontmatter の updatedAt（無ければ publishedAt）を入れる。
- * 記事一覧（/blog）はその最新日。**それ以外は書かない**（日付を
- * 持っていない頁に、それらしい日付を作らない）。
+ * 記事一覧（/blog）はその最新日。それ以外は、頁の元になる
+ * データファイルの generatedAt（日本時間の日付）と、その頁を
+ * 描くソースの git の更新日のうち新しい方。ビルドした時刻は
+ * 入れない。changefreq と priority は出さない（既定の daily を
+ * 全 URL に付けると、更新の手がかりにならない）。
  *
  * 記事の正は DB（lib/blogStore）だが、この設定は CommonJS で DB も
  * TypeScript も読めない。Markdown は取り込みの元で、管理画面での
@@ -72,6 +75,144 @@ function blogLastmods() {
 }
 const BLOG_LASTMOD = blogLastmods();
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { execFileSync } = require("child_process");
+
+const gitDateCache = new Map();
+function gitDate(rel) {
+  if (gitDateCache.has(rel)) return gitDateCache.get(rel);
+  let date;
+  try {
+    const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", rel], {
+      cwd: __dirname,
+      encoding: "utf8",
+      env: { ...process.env, TZ: "Asia/Tokyo" },
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    date = /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : undefined;
+  } catch {
+    date = undefined;
+  }
+  gitDateCache.set(rel, date);
+  return date;
+}
+
+function maxDate(dates) {
+  const ok = dates.filter(
+    (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d),
+  );
+  ok.sort();
+  return ok.length ? ok[ok.length - 1] : undefined;
+}
+
+/** ISO 時刻は日本時間の日付にする。日付だけの文字列はそのまま。 */
+function toJstDay(value) {
+  if (!value) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const t = Date.parse(value);
+  if (!Number.isFinite(t)) return undefined;
+  return new Date(t + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function jsonGeneratedAt(rel) {
+  const fd = fs.openSync(path.join(__dirname, rel), "r");
+  const buf = Buffer.alloc(800);
+  const n = fs.readSync(fd, buf, 0, buf.length, 0);
+  fs.closeSync(fd);
+  const head = buf.toString("utf8", 0, n);
+  const found = head.match(/"generatedAt"\s*:\s*"([^"]+)"/);
+  return toJstDay(found?.[1]);
+}
+
+const DATA_DAYS = {
+  housing: toJstDay(housingStats.generatedAt),
+  directions: jsonGeneratedAt("src/data/areaDirections.json"),
+  calendar: jsonGeneratedAt("src/data/calendarClimatology.json"),
+  purchase: jsonGeneratedAt("src/data/purchaseStats.json"),
+  market: jsonGeneratedAt("src/data/marketStats.json"),
+};
+
+function sourceFiles(loc) {
+  if (loc === "/") {
+    return [
+      "src/app/page.tsx",
+      "src/components/home/HomeMain.tsx",
+      "src/lib/siteStructure.ts",
+    ];
+  }
+  if (loc.startsWith("/houi/area")) {
+    return [
+      "src/app/houi/area/page.tsx",
+      "src/app/houi/area/[code]/page.tsx",
+      "src/lib/areaEditorial.ts",
+      "src/lib/areaContent.ts",
+    ];
+  }
+  if (loc.startsWith("/houi/pref")) {
+    return [
+      "src/app/houi/pref/page.tsx",
+      "src/app/houi/pref/[code]/page.tsx",
+      "src/lib/prefEditorial.ts",
+      "src/lib/prefContent.ts",
+    ];
+  }
+  if (/^\/houi\/\d{4}\/\d+\/\d+$/.test(loc)) {
+    return [
+      "src/app/houi/[year]/[star]/[month]/page.tsx",
+      "src/lib/kigakuContent.ts",
+    ];
+  }
+  if (/^\/houi\/\d{4}\/\d+$/.test(loc)) {
+    return ["src/app/houi/[year]/[star]/page.tsx", "src/lib/kigakuContent.ts"];
+  }
+  if (/^\/houi\/\d{4}$/.test(loc)) {
+    return ["src/app/houi/[year]/page.tsx", "src/lib/kigakuContent.ts"];
+  }
+  if (loc === "/houi" || loc.startsWith("/houi/")) {
+    return [`src/app${loc}/page.tsx`, "src/lib/kigakuContent.ts"];
+  }
+  if (loc === "/calendar" || loc.startsWith("/calendar/")) {
+    return [
+      "src/app/calendar/page.tsx",
+      "src/app/calendar/[month]/page.tsx",
+      "src/lib/monthlyCalendar.ts",
+      "src/lib/yearlyCalendar.ts",
+      "src/lib/calendarMonthNotes.ts",
+    ];
+  }
+  if (loc === "/guide" || loc.startsWith("/guide/")) {
+    return [
+      "src/app/guide/page.tsx",
+      "src/app/guide/[slug]/page.tsx",
+      "src/lib/guideContent.ts",
+    ];
+  }
+  if (loc.startsWith("/relocation/")) {
+    return [`src/app${loc}/page.tsx`, `src/app${loc}/layout.tsx`];
+  }
+  return [`src/app${loc}/page.tsx`, `src/app${loc}/route.ts`];
+}
+
+function dataDaysFor(loc) {
+  if (loc.startsWith("/houi/area") || loc.startsWith("/houi/pref")) {
+    return [DATA_DAYS.housing, DATA_DAYS.directions];
+  }
+  if (loc === "/calendar" || loc.startsWith("/calendar/")) {
+    return [DATA_DAYS.calendar];
+  }
+  if (loc === "/relocation/purchase") return [DATA_DAYS.purchase];
+  if (loc === "/relocation/market") return [DATA_DAYS.market];
+  return [];
+}
+
+function contentLastmod(loc) {
+  if (BLOG_LASTMOD[loc]) return BLOG_LASTMOD[loc];
+  return maxDate([
+    ...sourceFiles(loc).map((file) => gitDate(file)),
+    ...dataDaysFor(loc),
+  ]);
+}
+
 // ルートハンドラ（robots.txt / ads.txt / llms.txt など）まで
 // サイトマップに載ってしまうため除外する。ログイン画面も索引する意味がない。
 //
@@ -93,6 +234,8 @@ const NOT_A_PAGE = [
   "/profile/memory",
   "/account",
   "/contact", // 連絡用フォーム。公開は続けるが検索の入口にはしない
+  // ホームの起点切り替え。ブラウザの URL は / と /?from= のまま。
+  "/home-origin/registered",
   // 掲載が 0 件のあいだは noindex（src/app/practitioners/layout.tsx に戻す手順）。
   "/practitioners",
 ];
@@ -514,21 +657,21 @@ module.exports = {
   siteUrl: process.env.NEXT_PUBLIC_BASE_URL || "https://cloud-palette.com",
   generateRobotsTxt: false, // src/app/robots.ts を使用するため
   sitemapSize: 7000,
-  /* ビルド時刻を全 URL に入れない（上の BLOG_LASTMOD の説明） */
+  /* ビルド時刻を全 URL に入れない（上の contentLastmod の説明） */
   autoLastmod: false,
-  /* next-sitemap の既定の transform と同じ形で、lastmod だけ差し替える。
-     additionalPaths（市区町村・/blog）もここを通る */
+  /* changefreq / priority は出さない。lastmod は contentLastmod。
+     additionalPaths（市区町村・/blog）もここを通る。
+     空の changefreq は next-sitemap が XML に書かない（falsy を飛ばす）。 */
   transform: async (config, loc) => ({
     loc,
-    lastmod: BLOG_LASTMOD[loc],
-    changefreq: config.changefreq,
-    priority: config.priority,
+    lastmod: contentLastmod(loc),
     alternateRefs: config.alternateRefs ?? [],
     trailingSlash: config.trailingSlash,
   }),
-  /* 記事の更新日の表。検査（sitemapLastmod）が読む。next-sitemap は
+  /* 記事の更新日の表と、全 URL の lastmod。検査が読む。next-sitemap は
      知らない鍵を無視する */
   blogLastmod: BLOG_LASTMOD,
+  contentLastmod,
   exclude: [
     "/ask",
     "/annai/ask",
@@ -543,6 +686,7 @@ module.exports = {
     ...OFF_THEME,
     ...OFF_THEME.map((p) => `${p}/*`),
     ...NOT_A_PAGE,
+    "/home-origin/*",
     ...THIN_GENERATED,
     /*
       自律エージェントの作業ログ。slug は agent- で始まる

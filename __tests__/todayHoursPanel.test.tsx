@@ -58,21 +58,19 @@ it("ホームは入力なしのサーバー描画で、天気の直下に置く"
   );
   expect(source).not.toMatch(/^"use client"/m);
   expect(source).not.toContain("geolocation");
-  const home = readFileSync("src/app/page.tsx", "utf8");
+  const home = readFileSync("src/components/home/HomeMain.tsx", "utf8");
   expect(home).toContain(
-    "<TodayHoursPanel origin={origin} birthDate={profile?.birthDate} />",
+    "<TodayHoursPanel origin={origin} birthDate={birthDate} />",
   );
   expect(home.indexOf("<TodayOverview origin={origin}")).toBeLessThan(
-    home.indexOf(
-      "<TodayHoursPanel origin={origin} birthDate={profile?.birthDate} />",
-    ),
+    home.indexOf("<TodayHoursPanel origin={origin} birthDate={birthDate} />"),
   );
   expect(
-    home.indexOf(
-      "<TodayHoursPanel origin={origin} birthDate={profile?.birthDate} />",
-    ),
+    home.indexOf("<TodayHoursPanel origin={origin} birthDate={birthDate} />"),
   ).toBeLessThan(home.indexOf("<AgentEntry"));
-  expect(home).toMatch(/export const revalidate = 60/);
+  expect(readFileSync("src/app/page.tsx", "utf8")).toMatch(
+    /export const revalidate = 300/,
+  );
 });
 
 it("しるべの横断幕はホームへ移し、/houi/today の先頭からは外す", () => {
@@ -89,7 +87,7 @@ it("しるべの横断幕はホームへ移し、/houi/today の先頭からは�
     "utf8",
   );
   expect(homePanel).not.toContain("TodayShirubeBanner");
-  expect(readFileSync("src/app/page.tsx", "utf8")).toContain(
+  expect(readFileSync("src/components/home/HomeMain.tsx", "utf8")).toContain(
     "<TodayShirubeBanner",
   );
 });
