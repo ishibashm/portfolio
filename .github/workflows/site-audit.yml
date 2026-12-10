@@ -32,7 +32,11 @@ on:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 15 → 25（2026-12-10）。URL 552 件の検査は普段 8〜9 分だが、本番が
+    # 遅い夜は 15 分で打ち切られ（run 48661858374）、遅かったこと自体が
+    # 記録に残らなかった。下で 1 件ごとに 30 秒の上限を置いたので、
+    # 打ち切りではなく「どの URL が遅いか」として残す。
+    timeout-minutes: 25
     steps:
       # 「記事の取り込み漏れ」が content/blog の slug を読む。この job は
       # 本番の URL を叩くだけで checkout を持っていなかったので、glob が
@@ -98,15 +102,36 @@ jobs:
             FAIL=1
           fi
 
+          # 1 件ごとに 30 秒で切る。上限が無いと、1 本が固まっただけで job の
+          # 時間切れまで待ち、残りの検査がすべて skipped になる。応答が
+          # 無かったものは 000 として下の読み直しに回す。
+          #
+          # **遅い URL も残す。**本番が一瞬 5xx を返す夜が続いていて
+          # （12-05・12-08・12-10）、12-10 の手動実行では全体が遅くなり
+          # 15 分で打ち切られた。5 秒を超えた URL を時間つきで Summary に
+          # 出し、何が遅いのかを後から追えるようにする。
           BAD=""
+          SLOW=""
+          STARTED=$(date +%s)
           while IFS= read -r url; do
             [ -z "$url" ] && continue
-            code=$(curl -s -o /dev/null -w "%{http_code}" -A "cloud-palette-site-audit" "$url")
+            out=$(curl -s -o /dev/null --max-time 30 -w "%{http_code} %{time_total}" -A "cloud-palette-site-audit" "$url" || true)
+            code="${out%% *}"
+            secs="${out#* }"
+            [ -z "$code" ] && code=000
             if [ "$code" != "200" ]; then
               BAD="$BAD$code $url"$'\n'
             fi
+            if awk -v t="$secs" 'BEGIN { exit !(t + 0 > 5) }'; then
+              SLOW="$SLOW${secs}s $url"$'\n'
+            fi
             sleep 0.3
           done <<< "$URLS"
+          echo "URL の検査にかかった時間: $(( $(date +%s) - STARTED )) 秒" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$SLOW" ]; then
+            echo "::warning::5 秒を超えた URL（$(printf '%s' "$SLOW" | grep -c .) 件）:" | tee -a "$GITHUB_STEP_SUMMARY"
+            printf '%s' "$SLOW" | sort -rn | head -20 | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
           # **1 回だけの 5xx は、もう 1 度だけ読んでから決める。**
           # 545 URL のうち 1 つだけが 503 を返して赤くなる夜が続いた
@@ -129,7 +154,7 @@ jobs:
               first="${line%% *}"
               url="${line#* }"
               case "$first" in
-                5*) code=$(curl -s -o /dev/null -w "%{http_code}" -A "cloud-palette-site-audit" "$url") ;;
+                5* | 000) code=$(curl -s -o /dev/null --max-time 30 -w "%{http_code}" -A "cloud-palette-site-audit" "$url" || true) ;;
                 *) code="$first" ;;
               esac
               if [ "$code" = "200" ]; then
