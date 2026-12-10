@@ -110,24 +110,41 @@ jobs:
           # （12-05・12-08・12-10）、12-10 の手動実行では全体が遅くなり
           # 15 分で打ち切られた。5 秒を超えた URL を時間つきで Summary に
           # 出し、何が遅いのかを後から追えるようにする。
+          #
+          # **その場で出す・途中で切り上げる**（2026-12-10）。#1987 のあとの
+          # 手動実行は 25 分でも終わらず、結果を最後にまとめて出す書き方
+          # だったので、打ち切られた run には何も残らなかった。遅い・落ちた
+          # URL は見つけた時点でログに 1 行出し、URL の検査は 15 分で切り
+          # 上げて、どこまで見たかを ::error:: で残す（後続の検査は走らせる）。
           BAD=""
           SLOW=""
           STARTED=$(date +%s)
+          BUDGET=900
+          CHECKED=0
+          TOTAL=$(echo "$URLS" | grep -c . || true)
           while IFS= read -r url; do
             [ -z "$url" ] && continue
+            if [ $(( $(date +%s) - STARTED )) -ge "$BUDGET" ]; then
+              echo "::error::URL の検査が $BUDGET 秒を超えたので打ち切った（$CHECKED / $TOTAL 件まで）。本番が遅い" | tee -a "$GITHUB_STEP_SUMMARY"
+              FAIL=1
+              break
+            fi
             out=$(curl -s -o /dev/null --max-time 30 -w "%{http_code} %{time_total}" -A "cloud-palette-site-audit" "$url" || true)
             code="${out%% *}"
             secs="${out#* }"
             [ -z "$code" ] && code=000
+            CHECKED=$((CHECKED + 1))
             if [ "$code" != "200" ]; then
               BAD="$BAD$code $url"$'\n'
+              echo "  $code ${secs}s $url"
             fi
             if awk -v t="$secs" 'BEGIN { exit !(t + 0 > 5) }'; then
               SLOW="$SLOW${secs}s $url"$'\n'
+              [ "$code" = "200" ] && echo "  遅い ${secs}s $url"
             fi
             sleep 0.3
           done <<< "$URLS"
-          echo "URL の検査にかかった時間: $(( $(date +%s) - STARTED )) 秒" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "URL の検査: $CHECKED / $TOTAL 件、$(( $(date +%s) - STARTED )) 秒" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "$SLOW" ]; then
             echo "::warning::5 秒を超えた URL（$(printf '%s' "$SLOW" | grep -c .) 件）:" | tee -a "$GITHUB_STEP_SUMMARY"
             printf '%s' "$SLOW" | sort -rn | head -20 | tee -a "$GITHUB_STEP_SUMMARY"
@@ -175,8 +192,10 @@ jobs:
             echo "::error::200 以外を返した URL:" | tee -a "$GITHUB_STEP_SUMMARY"
             echo "$BAD" | tee -a "$GITHUB_STEP_SUMMARY"
             FAIL=1
-          else
+          elif [ "$CHECKED" -eq "$TOTAL" ]; then
             echo "全 URL が 200" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "見た範囲（$CHECKED / $TOTAL 件）はすべて 200" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
           echo "FAIL=$FAIL" >> "$GITHUB_ENV"
