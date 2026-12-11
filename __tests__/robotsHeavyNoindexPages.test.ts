@@ -1,0 +1,26 @@
+import { describe, it, expect } from "vitest";
+import robots from "@/app/robots";
+
+/**
+ * 重い動的頁をクローラに辿らせない。
+ *
+ * /bunseki は索引しない頁だが、noindex は取りに来ることを止めない。
+ * 2026-12-09 にサイドバー（全頁）へ入口が付いた翌日から、本番が詰まった
+ * （/api/health が 0.3 秒 → 5〜8 秒、夜間監査でふつうの頁が 429）。
+ * 頁は開くたびに十数本の取得と計算を走らせ、range・s・pref・tf・stl の
+ * 組み合わせで URL が増える。robots から外れると、また同じことが起きる。
+ */
+describe("robots.txt: 重い動的頁はクローラに辿らせない", () => {
+  const rules = robots().rules;
+  const list = Array.isArray(rules) ? rules : [rules];
+
+  it.each(list.map((r) => [String(r.userAgent), r] as const))(
+    "%s の disallow に /bunseki がある",
+    (_, rule) => {
+      const disallow = Array.isArray(rule.disallow)
+        ? rule.disallow
+        : [rule.disallow];
+      expect(disallow).toContain("/bunseki");
+    },
+  );
+});
