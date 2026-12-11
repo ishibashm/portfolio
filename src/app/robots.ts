@@ -17,6 +17,23 @@ export default function robots(): MetadataRoute.Robots {
     "/admin/",
     "/api/",
     "/relocation/candidates",
+    /*
+      /bunseki は索引しない頁（NOINDEX_ROBOTS）だが、noindex は「取りに来る」
+      ことを止めない。2026-12-09 21:14 UTC の #1978 でサイドバー（全頁）に
+      入口が付き、頁の中の SummaryCard が range・s・pref・tf・stl の組み
+      合わせで URL を作るので、クローラが辿る先が組み合わせの数だけ増える。
+      この頁は revalidate = 0 で、開くたびに十数本の取得と相関などの計算を
+      走らせる（キャッシュに載らない）。
+
+      その翌日から本番が詰まった。/api/health（何も import しない）が
+      0.3 秒前後 → 5.4 秒・8.6 秒（keep-warm の記録、12-11）、夜間監査では
+      ふつうの頁が 429（Cloud Run の受け付け待ち切れ）と 5〜11 秒を返した
+      （12-10 23:43 の手動実行で 347 件中 429 が 48 件、12-11 の定時で
+      304 件中 56 件）。
+
+      利用者が開く分は今までどおり使える。行儀のよいクローラだけを止める。
+    */
+    "/bunseki",
     ...NON_CORE_DISALLOW,
   ];
 
