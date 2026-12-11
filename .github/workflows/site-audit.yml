@@ -137,6 +137,18 @@ jobs:
             if [ "$code" != "200" ]; then
               BAD="$BAD$code $url"$'\n'
               echo "  $code ${secs}s $url"
+              # **429・5xx を最初の 1 件だけ中身ごと残す。**12-10 から本番が
+              # ふつうの頁にも 429 を返す。アプリの 429 は JSON
+              # （{"error":"Too many requests"}、/api/ だけ）で、Cloud Run /
+              # Google の前段が返すものとは見た目が違う。どこが返しているかを
+              # 見分けるため、応答ヘッダと本文の頭をそのまま出す。
+              if [ -z "${DUMPED:-}" ] && { [ "$code" = "429" ] || [ "${code#5}" != "$code" ]; }; then
+                DUMPED=1
+                echo "--- 最初の $code の応答（ヘッダと本文の頭 600 バイト）: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+                { curl -s -i --max-time 30 -A "cloud-palette-site-audit" "$url" || true; } | head -c 600 | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "" | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "---" | tee -a "$GITHUB_STEP_SUMMARY"
+              fi
             fi
             if awk -v t="$secs" 'BEGIN { exit !(t + 0 > 5) }'; then
               SLOW="$SLOW${secs}s $url"$'\n'

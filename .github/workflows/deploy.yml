@@ -658,6 +658,11 @@ jobs:
             done
             echo "- $code $path" | tee -a "$GITHUB_STEP_SUMMARY"
             if [ "$code" != "200" ]; then
+              # 何が返したかを見分けるため、応答ヘッダと本文の頭を残す
+              # （2026-12-11、/robots.txt だけが 3 回とも 429 だった。アプリの
+              # 429 は /api/ だけで JSON を返す）。
+              { curl -s -i --max-time 30 -A "cloud-palette-deploy-smoke" "$SERVICE_URL$path" || true; } | head -c 600 | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "" | tee -a "$GITHUB_STEP_SUMMARY"
               echo "::error::デプロイ直後の $path が $code を返した（3 回試行）。新しいリビジョンが壊れている可能性。戻し方はこのステップのコメントにある。"
               FAIL=1
             fi
