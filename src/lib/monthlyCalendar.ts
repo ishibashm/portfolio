@@ -93,25 +93,55 @@ function noonJst(year: number, month: number, day: number): Date {
   return new Date(Date.UTC(year, month - 1, day, 3)); // 12:00 JST
 }
 
-export function buildMonthlyCalendar(
-  year: number,
-  month: number,
-): MonthlyCalendar {
-  const { start, end, centerStar } = kigakuMonthRange(year, month);
+/*
+  ## 同じ月を何度も計算しない（2026-12-12）
+
+  月の暦は年と月だけで決まり、今日の日付にも利用者にも依らない。それなのに
+  呼ばれるたびに 1 日ずつ天体計算をし直していた。本番が詰まった件
+  （12-10〜）で /bunseki を CPU プロファイルに掛けると、時間の約 8 割が
+  ここ（と下の getMonthDirections・kigakuMonthRange）だった。60 か月で
+  8.2 秒。/calendar/[month] は metadata と頁で 2 回、/calendar/[year] は
+  12 か月ぶん呼ぶ。
+
+  結果はプロセスの中で覚えておく。呼び出し側は読むだけ（map・filter・some）
+  なので、同じものを返して壊れることはない。件数は上限を置き、古いものから
+  捨てる（Map は挿入順）。
+*/
+const CACHE_LIMIT = 600;
+const monthCache = new Map<string, MonthlyCalendar>();
+const daysCache = new Map<string, CalendarDay[]>();
+
+function remember<T>(cache: Map<string, T>, key: string, value: T): T {
+  if (cache.size >= CACHE_LIMIT) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+  cache.set(key, value);
+  return value;
+}
+
+/**
+ * その月の 1 日ごとの暦（干支・六曜・吉日・土用）だけ。
+ *
+ * /bunseki の時間軸は日ごとの暦しか使わないのに、以前は
+ * buildMonthlyCalendar を丸ごと呼んで、本命星 9 つ分の方位
+ * （getMonthDirections）・節月の範囲・土用の期間まで毎月作っていた。
+ * 60 か月で全体 8.2 秒のうち、日ごとの暦は 0.8 秒ほど（実測）。
+ * 中身は buildMonthlyCalendar の days と同じ（monthDaysMatchFull の検査）。
+ */
+export function buildMonthDays(year: number, month: number): CalendarDay[] {
+  const key = `${year}-${month}`;
+  const cached = daysCache.get(key);
+  if (cached) return cached;
 
   const days: CalendarDay[] = [];
-  let firstDoyouDay: number | null = null;
-
   for (let d = 1; d <= daysInMonth(year, month); d++) {
     const date = noonJst(year, month, d);
     const zodiac = getCurrentZodiac(date);
     const doyou = doyouStateOf(date, zodiac.dayZodiac);
-    const iso = toJapanDateString(date);
-
-    if (doyou.inDoyou && firstDoyouDay === null) firstDoyouDay = d;
 
     days.push({
-      date: iso,
+      date: toJapanDateString(date),
       kanshi: kanshiAt(date),
       day: d,
       weekday: new Date(Date.UTC(year, month - 1, d)).getUTCDay(),
@@ -121,6 +151,22 @@ export function buildMonthlyCalendar(
       isMabi: doyou.isMabi,
     });
   }
+  return remember(daysCache, key, days);
+}
+
+export function buildMonthlyCalendar(
+  year: number,
+  month: number,
+): MonthlyCalendar {
+  const key = `${year}-${month}`;
+  const cached = monthCache.get(key);
+  if (cached) return cached;
+
+  const { start, end, centerStar } = kigakuMonthRange(year, month);
+
+  const days = buildMonthDays(year, month);
+  const firstDoyou = days.find((d) => d.inDoyou);
+  const firstDoyouDay: number | null = firstDoyou ? firstDoyou.day : null;
 
   // 引越しに向く日。
   //
@@ -146,7 +192,7 @@ export function buildMonthlyCalendar(
     };
   });
 
-  return {
+  return remember(monthCache, key, {
     solarTerms: solarTermsForYear(year).filter(
       (term) => Number(term.atJst.slice(5, 7)) === month,
     ),
@@ -159,7 +205,7 @@ export function buildMonthlyCalendar(
     recommended,
     starDirections,
     doyou: doyouPeriodOf(year, month, firstDoyouDay),
-  };
+  });
 }
 
 /**

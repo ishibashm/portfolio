@@ -1,5 +1,5 @@
 import { solarTermsForYear } from "@/lib/kanshi";
-import { buildMonthlyCalendar, type CalendarDay } from "@/lib/monthlyCalendar";
+import { buildMonthDays, type CalendarDay } from "@/lib/monthlyCalendar";
 import type { NationalCityWeather } from "@/lib/todayWeather/national";
 import {
   memoizedChangePoints,
@@ -441,18 +441,17 @@ function buildIndicatorOverlay(params: {
   };
 }
 
-const monthlyCalendarDaysCache = new Map<string, readonly CalendarDay[]>();
-
+/*
+  日ごとの暦だけを取る。以前は buildMonthlyCalendar を丸ごと呼んでいて、
+  使わない本命星 9 つ分の方位・節月の範囲・土用の期間まで毎月作っていた
+  （/bunseki の CPU の約 8 割。2026-12-12 に実測）。覚えておくのは
+  buildMonthDays の側（上限つき）。
+*/
 function getMonthlyCalendarDays(
   year: number,
   month: number,
 ): readonly CalendarDay[] {
-  const key = `${year}-${month}`;
-  const cached = monthlyCalendarDaysCache.get(key);
-  if (cached) return cached;
-  const days = buildMonthlyCalendar(year, month).days;
-  monthlyCalendarDaysCache.set(key, days);
-  return days;
+  return buildMonthDays(year, month);
 }
 
 function enumerateYearMonths(
