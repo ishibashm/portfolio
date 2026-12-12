@@ -58,7 +58,7 @@ describe("PR-B: 検索意図を先頭に置くメタデータ", () => {
   );
   it("地域名・方位と今日の吉方位を先頭に置く", () => {
     expect(areaMetadata.title).toBe(
-      "地域名から方位と家賃相場を調べる｜市区町村別の引越し先を比較",
+      "地域名から方位と家賃相場を調べる｜全国349エリアの引越し先比較",
     );
     expect(areaMetadata.openGraph).toMatchObject({
       title: `${areaMetadata.title} | Cloud Palette`,
