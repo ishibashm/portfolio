@@ -22,7 +22,7 @@ describe("PR-B: 検索意図を先頭に置くメタデータ", () => {
         const metadata = await yearMetadata({
           params: Promise.resolve({ year: String(year), star: String(star) }),
         });
-        const title = `${year}年 ${name}の吉方位・凶方位｜引越しの方位を月別に確認`;
+        const title = `${year}年 ${name}の吉方位・凶方位｜1〜12月の月盤一覧と引越し時期`;
         expect(metadata.title).toEqual({ absolute: title });
         expect(metadata.description!.length).toBeGreaterThanOrEqual(80);
         expect(metadata.description!.length).toBeLessThanOrEqual(110);

@@ -74,7 +74,7 @@ function joinDirections(names: string[]): string {
 }
 
 function yearStarDescription(year: number, name: string): string {
-  return `${year}年 ${name}の吉方位と凶方位を年盤・月盤で確認できます。五黄殺・暗剣殺・歳破・本命殺など避けたい方位と、1月から12月までの月別一覧を比較し、引越しや旅行の方位と時期を検討できます。`;
+  return `${year}年の${name}の吉方位と避けたい方位（五黄殺・暗剣殺・歳破・本命殺）を、年盤と1〜12月の月盤一覧で比較できます。引越しや旅行の時期選びの早見表です（方位の吉凶は占い上の目安です）。`;
 }
 
 export async function generateMetadata({
@@ -86,7 +86,7 @@ export async function generateMetadata({
   if (!parsed) return {};
   const { year, star } = parsed;
   const name = STAR_NAMES[star];
-  const title = `${year}年 ${name}の吉方位・凶方位｜引越しの方位を月別に確認`;
+  const title = `${year}年 ${name}の吉方位・凶方位｜1〜12月の月盤一覧と引越し時期`;
   const description = yearStarDescription(year, name);
 
   return {
