@@ -94,6 +94,7 @@ export function buildTodayDirections(
         }
         return {
           start: slot.startStandard.toISOString(),
+          end: slot.endStandard.toISOString(),
           common: summarize(
             commonLayer(center, slot.kyusei.number as StarFrequency, date),
           ),

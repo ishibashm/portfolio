@@ -189,7 +189,7 @@ describe("今日の方位", () => {
     expect(html).toContain("前年の二黒土星");
     expect(html).toContain("生まれ年はこの表示にだけ使い、保存しません。");
   });
-  it("県指定を無視し、天気を取得せず生まれ年を表示する", async () => {
+  it("県指定で公開天気を取得し、生まれ年と地域を維持する", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     const { default: TodayPage } = await import("@/app/houi/today/page");
@@ -198,9 +198,10 @@ describe("今日の方位", () => {
         searchParams: Promise.resolve({ pref: "23", birthYear: "1990" }),
       }),
     );
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(html).not.toContain("今日の天気");
-    expect(html).not.toContain('name="pref"');
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(html).toContain("今日の方位から、次の一歩へ");
+    expect(html).toContain('name="pref"');
+    expect(html).toContain('value="23" selected=""');
     expect(html).toContain('name="birthYear"');
     expect(html).toContain("1990年生まれ");
   });
