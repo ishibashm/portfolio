@@ -172,7 +172,7 @@ describe("MobileCompass", () => {
     ).toBe(true);
     expect(
       screen
-        .getByRole("link", { name: `${other.label}の方位で街を探す →` })
+        .getByRole("link", { name: `${other.label}で街を探す →` })
         .getAttribute("href"),
     ).toBe(other.href);
     expect(

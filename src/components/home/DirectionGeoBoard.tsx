@@ -7,7 +7,7 @@
  *   マスに置くが合算しない**（点数にしない。赤と緑は判定の札だけ）
  * - 方位は判定と同じ真北・伝統区分（`housingStatsByDirection` と
  *   `directionFromOrigin` が `directionFromBearing` を通る）
- * - マスを押すと、その方位で街を探す画面へ（起点と方位を渡す）
+ * - マスを押すと、その方位の街を探す画面へ（起点と方位を渡す）
  * - 枠と放射線は軽いインライン SVG（飾り。aria-hidden）
  * - 大きさは HTML の属性とインラインでも決めておく。CSS が古いまま届いても
  *   縦書きや巨大化に崩れない
@@ -23,6 +23,7 @@ import {
   type DirectionPlace,
 } from "@/lib/home/directionGeo";
 import type { TodayBoard } from "@/lib/todayDirections";
+import { coreRouteLabel } from "@/lib/siteStructure";
 import { arbitrageHref, type Origin } from "@/lib/todayWeather/origin";
 import { DIRECTION_LABELS, type CompassDirection } from "@/utils/directionGeo";
 
@@ -40,7 +41,7 @@ function CellCard({ cell }: { cell: CompassCell }) {
       href={cell.href}
       prefetch={false}
       data-compass-cell={cell.direction}
-      aria-label={`${cell.label}（${cell.star}）${cell.avoid ? `・避けたい方位（${cell.avoid}）` : cell.lucky ? "・あなたの吉方位" : ""}${cell.place ? `・${cell.place.full} ${cell.place.km}km` : ""}${cell.rentFull ? `・家賃の目安${cell.rentFull}` : ""}${cell.vacancy ? `・空き家${cell.vacancy}` : ""}。この方位で街を探す`}
+      aria-label={`${cell.label}（${cell.star}）${cell.avoid ? `・避けたい方位（${cell.avoid}）` : cell.lucky ? "・あなたの吉方位" : ""}${cell.place ? `・${cell.place.full} ${cell.place.km}km` : ""}${cell.rentFull ? `・家賃の目安${cell.rentFull}` : ""}${cell.vacancy ? `・空き家${cell.vacancy}` : ""}。この方位の街を探す`}
       style={HORIZONTAL}
       className={`relative block min-w-0 rounded-lg border px-2.5 py-2 text-left leading-snug transition-colors hover:border-theme-gold focus-visible:outline-2 focus-visible:outline-theme-gold ${
         cell.avoid
@@ -290,7 +291,7 @@ export function DirectionGeoBoard({
           >
             {summary.focus
               ? `${DIRECTION_LABELS[summary.focus]}で街を探す`
-              : "方位で街を探す"}
+              : coreRouteLabel("/relocation/arbitrage")}
             <ArrowRight width={14} height={14} aria-hidden="true" />
           </Link>
           <Link

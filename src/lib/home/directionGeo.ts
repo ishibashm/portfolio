@@ -72,7 +72,7 @@ export interface DirectionPlace {
     readonly text: string;
     readonly pop?: number;
   } | null;
-  /** この方位で街を探す */
+  /** この方位の街を探す頁 */
   readonly searchHref: string;
 }
 

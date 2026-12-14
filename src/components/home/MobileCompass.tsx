@@ -213,7 +213,7 @@ export function MobileCompass({
           data-primary-cta
           className="mt-2 flex w-full items-center justify-center rounded-full border border-theme-gold bg-theme-gold-soft px-3 py-1.5 text-sm font-bold text-accent hover:brightness-105"
         >
-          {cell.label}の方位で街を探す →
+          {cell.label}で街を探す →
         </Link>
         {center.nearestCity ? (
           <p className="mt-1 text-xs text-ink-muted">
