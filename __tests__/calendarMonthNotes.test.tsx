@@ -254,7 +254,7 @@ function jaccard(a: Set<string>, b: Set<string>): number {
 }
 
 describe("月別カレンダーの月固有の説明", () => {
-  it("2026-11-12 の18箇月と過不足が無く、広告と索引方針は触らない", () => {
+  it("2026-11-12 の18箇月と過不足が無く、広告は触らず、索引を外すのは過ぎた月だけ", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-12T12:00:00+09:00"));
     expect(calendarMonths().map(calendarMonthSlug)).toEqual(SLUGS);
@@ -264,7 +264,10 @@ describe("月別カレンダーの月固有の説明", () => {
       "utf8",
     );
     expect(source).toContain("<AdBanner />");
-    expect(source).not.toContain("noindex");
+    // 索引を外すのは過ぎた月だけ（calendarPastMonths.test.ts）。窓の中の月は触らない
+    expect(source).toMatch(
+      /isPastCalendarMonth\(year, month\)\s*\?\s*\{ robots/,
+    );
     expect(calendarMonthNote(2028, 5)).toBeNull();
   });
 

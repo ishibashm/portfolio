@@ -53,6 +53,17 @@ const sitemapConfig = require_(
 
 const excluded: string[] = sitemapConfig.exclude ?? [];
 
+/** 日本時間の今月の暦。過去月はサイトマップから外すので、載る側の例に使う。 */
+function currentCalendarMonthPath(): string {
+  const jst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return (
+    "/calendar/" +
+    jst.getUTCFullYear() +
+    "-" +
+    String(jst.getUTCMonth() + 1).padStart(2, "0")
+  );
+}
+
 /** next-sitemap の matcher.js と同じ作り方。 */
 function toRegExp(pattern: string): RegExp {
   const escaped = pattern
@@ -101,7 +112,8 @@ describe("雛形展開ページのサイトマップ除外", () => {
       "/blog/why-directions-were-thought-lucky",
       "/guide",
       "/calendar",
-      "/calendar/2026-08",
+      // 今月（日本時間）。過ぎた月は calendarPastMonths.test.ts の側で外す
+      currentCalendarMonthPath(),
       "/relocation/arbitrage",
       "/about",
       "/privacy",
