@@ -30,7 +30,7 @@ export function featuredMovingYear(now = new Date()): number {
 
 export function homeDescription(now = new Date()): string {
   const year = featuredMovingYear(now);
-  return `今の住まいから見た方位の吉凶と、市区町村の家賃相場・空き家率を並べて引越し先と日取りを決める無料ツール。${year}年の本命星別・吉方位早見表つき。`;
+  return `今の住まいから見た方位の吉凶と、市区町村の家賃相場・空き家率を並べて引越し先と日取りを決めるツール。${year}年の本命星別・吉方位早見表つき。`;
 }
 
 export function homeMetadata(): Metadata {
