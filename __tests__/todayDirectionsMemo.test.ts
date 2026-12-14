@@ -13,6 +13,9 @@ import { buildTodayDirections, TOKYO_LONGITUDE } from "@/lib/todayDirections";
   那覇・稚内・明石の経度を 3 通り）の結果を sha256 で固定した。前後で同じ
   値になることを確かめてある（手元の一時スクリプト）。
 
+  2026-12-14、羅針盤用に各時間帯へ end（終了時刻）を足したため値を更新した。
+  end を取り除いて数え直すと従来の値 a1bfc81d…（記憶を入れる前と同じ）に一致する。
+
   判定の規則を**意図して**変えたときは、この値が変わるのが正しい。変えた
   理由をコミットに書いて値を更新する。
 */
@@ -37,7 +40,7 @@ describe("その日の方位を覚えておいても答えは変わらない", (
       buildTodayDirections(new Date(iso), lon),
     );
     expect(sha256(out)).toBe(
-      "a1bfc81d7f4c10db251363d90abd2d3ae39e17bc4c013b940141d1bac41a48f7",
+      "71694cef98aa1d2a5d980632d0aba8db48fe4a66ce445e2ab91a630511ad81f8",
     );
   });
 
