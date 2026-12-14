@@ -78,3 +78,22 @@ export function isPublishedCalendarMonth(
     (c) => c.year === year && c.month === month,
   );
 }
+
+/**
+ * もう過ぎた月か（日本時間の今月より前）。
+ *
+ * 過ぎた月の頁は 404 にせず残す（上の CALENDAR_MONTH_PAGES_START）が、
+ * 「その月に引越すなら何日か」はもう選べないので**索引には載せない**
+ * （noindex, follow）。サイトマップの除外（next-sitemap.config.js の
+ * PAST_CALENDAR_MONTHS）と同じ境目。AdSense の「有用性の低いコンテンツ」
+ * への手当て（2026-12）。
+ */
+export function isPastCalendarMonth(
+  year: number,
+  month: number,
+  now = new Date(),
+): boolean {
+  const current = calendarMonths(now)[0];
+  if (!current) return false;
+  return compareMonth({ year, month }, current) < 0;
+}

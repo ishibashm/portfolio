@@ -12,6 +12,7 @@ import {
   directionListLabel,
 } from "@/lib/monthlyCalendar";
 import { calendarMonthNote } from "@/lib/calendarMonthNotes";
+import { isPastCalendarMonth } from "@/lib/calendarMonths";
 import { STAR_NAMES, houiMonthHref } from "@/lib/kigakuContent";
 import { STAR_MEANINGS } from "@/lib/kigakuMeanings";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
@@ -75,6 +76,12 @@ function yearMetadata(year: number): Metadata {
   };
 }
 
+/*
+  過ぎた月を noindex に切り替えるため、1 日 1 回は描き直す。静的なままだと
+  月が替わっても次のデプロイまで「索引してよい」と出し続ける。
+*/
+export const revalidate = 86400;
+
 export function generateStaticParams() {
   return [
     ...publishedCalendarMonths().map((c) => ({
@@ -109,6 +116,10 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical },
+    /* 過ぎた月は日取りに使えない。頁は残し、索引だけ外す */
+    ...(isPastCalendarMonth(year, month)
+      ? { robots: { index: false, follow: true } }
+      : {}),
     openGraph: pageOpenGraph(canonical, title, description, {
       type: "article",
     }),
@@ -167,6 +178,20 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {year}年{month}月の引越しに向く日
         </h1>
+
+        {isPastCalendarMonth(year, month) && upcoming[0] && (
+          <p className="mt-4 rounded-2xl border border-theme-border bg-theme-gold-soft px-4 py-3 text-xs leading-relaxed text-theme-gold">
+            {year}年{month}
+            月はすでに過ぎた月です。記録として残しています。これからの日取りは
+            <Link
+              href={`/calendar/${slugOf(upcoming[0])}`}
+              className="underline hover:text-accent"
+            >
+              {upcoming[0].year}年{upcoming[0].month}月の暦
+            </Link>
+            から確かめてください。
+          </p>
+        )}
 
         <p className="mt-5 text-sm leading-relaxed text-ink">
           {cal.recommended.length > 0 ? (

@@ -125,6 +125,29 @@ const NOT_A_PAGE = [
 const THIN_GENERATED = ["/houi/area/*", "/houi/*/*/*"];
 
 /**
+ * 過ぎた月の暦（/calendar/YYYY-MM）。頁は残す（404 にしない。#1860）が、
+ * 日取りにはもう使えないので頁側で noindex にしている
+ * （src/lib/calendarMonths.ts の isPastCalendarMonth）。**同じ境目で**
+ * サイトマップからも外す。境目は日本時間の今月で、ビルドした時点で決まる
+ * （master へのマージ＝デプロイなので、ずれても次のデプロイまで）。
+ *
+ * 開始月 2026-01 は src/lib/calendarMonths.ts の CALENDAR_MONTH_PAGES_START。
+ * CommonJS なので TypeScript を読めず、ここに写してある。
+ * __tests__/calendarPastMonths.test.ts が両者の一致を見張る。
+ */
+function pastCalendarMonths(now = new Date()) {
+  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const current = jst.getUTCFullYear() * 12 + jst.getUTCMonth();
+  const out = [];
+  for (let m = 2026 * 12; m < current; m++) {
+    const y = Math.floor(m / 12);
+    out.push(`/calendar/${y}-${String((m % 12) + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+const PAST_CALENDAR_MONTHS = pastCalendarMonths();
+
+/**
  * 市区町村ページを additionalPaths へ戻すための配列。
  *
  * 上の THIN_GENERATED が /houi/area/* を丸ごと外すので、データのある頁だけ
@@ -544,6 +567,7 @@ module.exports = {
     ...OFF_THEME.map((p) => `${p}/*`),
     ...NOT_A_PAGE,
     ...THIN_GENERATED,
+    ...PAST_CALENDAR_MONTHS,
     /*
       自律エージェントの作業ログ。slug は agent- で始まる
       （src/lib/agentLog.ts）。DB の行は消さない。公開 URL には出さない。
@@ -559,6 +583,8 @@ module.exports = {
   ],
   /* 戻す一覧そのもの。検査が住宅統計と突き合わせるために読む。 */
   additionalPathsSource: AREA_DATA_PATHS,
+  /* 過ぎた月の暦の算出。検査が頁側の境目と突き合わせるために読む。 */
+  pastCalendarMonths,
   /* exclude で外した市区町村ページのうち、地域別統計がある頁だけ戻す。
      additionalPaths は exclude の後に足されるので、除外を緩めずに
      条件を満たす URL だけ載せられる */
