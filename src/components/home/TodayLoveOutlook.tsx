@@ -233,7 +233,7 @@ export function TodayLoveOutlook({
                 <circle cx="10" cy="10" r="7.5" />
                 <path d="M10 5.5V10l3 2" strokeLinecap="round" />
               </svg>
-              時間帯は下の今の刻
+              時間帯は今の刻を見る
             </a>
             <Link
               href="/houi#honmei-lookup"

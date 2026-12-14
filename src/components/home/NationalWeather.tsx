@@ -381,7 +381,8 @@ function WeatherRows({
 /**
  * 10 都市の表。狭い画面では地図の札に同じ都市・天気・気温・方位が出ているので、
  * 表は短い天気と記号の 1 行にして畳んでおき、縦に伸ばさない（HTML の details
- * なので JavaScript は使わない）。lg 以上では全文の表を開いて置く。
+ * なので JavaScript は使わない）。lg 以上では全文の表を出すが、これも
+ * たたんでおく（開いたままだと左列だけが長くなり、右列の下が空いた）。
  */
 export function NationalWeatherTable({
   data,
@@ -391,19 +392,17 @@ export function NationalWeatherTable({
   directions?: CityDirections;
 }) {
   return (
-    <>
-      <details className="text-xs lg:hidden">
-        <summary className="cursor-pointer font-semibold text-slate-800 dark:text-ink underline underline-offset-4">
-          10都市の表を開く（最低気温・降水確率・明日）
-        </summary>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <caption className="sr-only">10都市の今日の天気（表）</caption>
-            <WeatherRows data={data} directions={directions} compact />
-          </table>
-        </div>
-      </details>
-      <div className="hidden overflow-x-auto lg:block">
+    <details className="rounded-2xl border border-theme-border text-xs">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline">
+        10都市の表を開く（最低気温・降水確率・明日）
+      </summary>
+      <div className="overflow-x-auto px-2 pb-3 lg:hidden">
+        <table className="w-full text-left text-xs">
+          <caption className="sr-only">10都市の今日の天気（表）</caption>
+          <WeatherRows data={data} directions={directions} compact />
+        </table>
+      </div>
+      <div className="hidden overflow-x-auto px-2 pb-3 lg:block">
         <table className="w-full text-left text-xs">
           <caption className="text-left font-semibold">
             10都市の今日の天気（表）
@@ -411,7 +410,7 @@ export function NationalWeatherTable({
           <WeatherRows data={data} directions={directions} compact={false} />
         </table>
       </div>
-    </>
+    </details>
   );
 }
 

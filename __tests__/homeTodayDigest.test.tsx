@@ -404,10 +404,24 @@ describe("ホームへの置き方", () => {
     expect(tiles).toContain('panel?: "direction" | "decision" | "both"');
   });
 
-  it("大きな地図はたたみ、中身は HTML に残す", () => {
+  it("大きな地図と本命星別の表はたたみ、中身は HTML に残す", () => {
     expect(overview).toMatch(
       /<details[^>]*>\s*<summary[^>]*>\s*全国の天気の地図を開く[\s\S]*?<NationalWeatherMap/,
     );
+    expect(overview).toMatch(
+      /<details[^>]*>\s*<summary[^>]*>\s*本命星別の今日の吉方位と天気を開く[\s\S]*?<table[\s\S]*?<\/details>/,
+    );
+  });
+
+  it("恋愛は天気の次・指標の前に 1 回だけ、出典は 2 列の下に置く", () => {
+    expect(overview.match(/<TodayLoveOutlook\b/g)).toHaveLength(1);
+    expect(overview.match(/<TodaySources\b/g)).toHaveLength(1);
+    const at = (s: string) => overview.lastIndexOf(s);
+    expect(at("<TodayOverviewCard")).toBeLessThan(at("<TodayLoveOutlook"));
+    expect(at("<TodayLoveOutlook")).toBeLessThan(
+      at('data-home-column="right"'),
+    );
+    expect(at("<TodayHoursPanel")).toBeLessThan(at("<TodaySources"));
   });
 
   it("経済の札だけ Suspense で後から流す（最初の 1 バイトを待たせない）", () => {

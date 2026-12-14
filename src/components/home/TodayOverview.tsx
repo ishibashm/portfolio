@@ -170,14 +170,14 @@ export function TodayOverviewCard({
           いま天気を取得できません。時間をおいて開き直してください。
         </p>
       )}
-      <div className="space-y-4">
-        <TodayLoveOutlook
-          items={loveFortune.items}
-          date={loveFortune.date}
-          center={loveFortune.center}
-        />
+      {/* 長い表はたたむ。開かなくても中身は HTML に入り、summary は
+          Tab と Enter・Space で開ける。 */}
+      <details className="rounded-2xl border border-theme-border text-xs">
+        <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline">
+          本命星別の今日の吉方位と天気を開く（9星）
+        </summary>
         {/* 狭い画面では吉方位の天気の列が札の枠を越えていた。表だけ横に送る。 */}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto px-2 pb-3">
           <table className="w-full text-left text-xs">
             <caption className="pb-1 text-left font-semibold">
               本命星別の今日の吉方位と、その先の天気
@@ -242,10 +242,24 @@ export function TodayOverviewCard({
             </tbody>
           </table>
         </div>
-      </div>
+      </details>
       {data ? (
         <NationalWeatherTable data={data} directions={directions} />
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * 天気・地図・画像の出典と注記。2 列の下に横幅いっぱいで置く。
+ * 左の札の中にあったころは細い列で縦に伸び、右列の下を空けていた。
+ */
+export function TodaySources() {
+  return (
+    <section
+      aria-label="天気と画像の出典"
+      className="w-full min-w-0 space-y-1 rounded-3xl border border-theme-border bg-theme-surface px-4 py-3 md:px-5"
+    >
       <p className="text-xs text-slate-600 dark:text-ink-muted">
         今日の最低は5時・11時発表で予報に出ないため、当日0時以降の観測値（アメダス）を表示します。観測の取得時点までの最低で、欠測時は表示しません。
       </p>
@@ -337,6 +351,7 @@ export async function TodayOverview({
 } = {}) {
   const data = await getNationalWeather();
   const board = buildTodayBoard();
+  const loveFortune = buildLoveFortuneFromBoard(board);
   const honmei = honmeiFromBirthDate(birth);
   const mine =
     honmei === null ? undefined : board.stars.find((s) => s.star === honmei);
@@ -355,21 +370,35 @@ export async function TodayOverview({
   return (
     <div
       data-home-dashboard
-      className="grid w-full max-w-[1700px] min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,58fr)_minmax(24rem,42fr)]"
+      className="w-full max-w-[1700px] min-w-0 space-y-4"
     >
-      <div data-home-column="left" className="min-w-0 space-y-4">
-        <TodayTiles {...tileProps} panel="direction" />
-        <TodayOverviewCard
-          data={data}
-          board={board}
-          origin={origin}
-          registered={registered}
-        />
+      {/* 左右の下端がそろうよう、恋愛の目安は左列の 3 枚目に置く。右列に
+          置くと右が 1,900px ほど長くなり、左の下が空く（2026-12-14 実測。
+          この置き方なら 1280px 以上で差は 100px ほど）。
+          1280px 未満はサイドバーぶん狭く、2 列だと左が 304px になって
+          中身が縦に伸びるので 1 列にする。
+          見張りは scripts/check_home_layout.mjs。 */}
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,58fr)_minmax(24rem,42fr)]">
+        <div data-home-column="left" className="min-w-0 space-y-4">
+          <TodayTiles {...tileProps} panel="direction" />
+          <TodayOverviewCard
+            data={data}
+            board={board}
+            origin={origin}
+            registered={registered}
+          />
+          <TodayLoveOutlook
+            items={loveFortune.items}
+            date={loveFortune.date}
+            center={loveFortune.center}
+          />
+        </div>
+        <div data-home-column="right" className="min-w-0 space-y-4">
+          <TodayTiles {...tileProps} panel="decision" />
+          <TodayHoursPanel origin={origin} birthDate={birth} />
+        </div>
       </div>
-      <div data-home-column="right" className="min-w-0 space-y-4">
-        <TodayTiles {...tileProps} panel="decision" />
-        <TodayHoursPanel origin={origin} birthDate={birth} />
-      </div>
+      <TodaySources />
     </div>
   );
 }

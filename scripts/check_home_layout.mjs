@@ -4,7 +4,7 @@
  *
  *   node scripts/check_home_layout.mjs [URL]   # 既定 http://localhost:3200/
  *
- * 幅 320 / 390 / 768 / 1024 / 1440 / 1700 / 1920 × 明暗で頁を開き、次を数える。
+ * 幅 320 / 390 / 768 / 1024 / 1280 / 1366 / 1440 / 1700 / 1920 × 明暗で頁を開き、次を数える。
  * 1 つでも見つかれば終了コード 1。
  *
  * - 頁の横スクロール（scrollWidth > clientWidth）
@@ -25,6 +25,10 @@
  *   重ならないこと
  * - (c) 起点の切り替え（東京 → 大阪、スマホは東京 → 福岡）で、中央の都市名・
  *   8 方位の最寄りの街・リンクの起点が実際に変わること
+ * - (e) 2 列のとき、左右の列の最後のパネルの下端の差が 150px 以内である
+ *   こと（起点が東京以外でも測る）。長い表をたたまずに左列へ置いたとき、
+ *   右列の下が 1440px で約 1,200px 空いた（2026-12-14）。差は毎回印字する
+ * - (f) たたんだ表が HTML に残り、キーボード（Enter）で開けること
  * - (d) スマホ幅でマスを押すと、詳細カードと aria-pressed が切り替わること
  *
  * playwright（devDependencies）を使う。ブラウザは手元の Edge、無ければ Chrome。
@@ -32,7 +36,9 @@
 import { chromium } from "playwright";
 
 const url = process.argv[2] ?? "http://localhost:3200/";
-const WIDTHS = [320, 390, 768, 1024, 1440, 1700, 1920];
+const WIDTHS = [320, 390, 768, 1024, 1280, 1366, 1440, 1700, 1920];
+/** 左右の列の最後のパネルの下端の差（px）。既定表示でここまで。 */
+const MAX_COLUMN_GAP = 150;
 const SCHEMES = ["light", "dark"];
 const WATCHED = [
   "#today-tiles",
@@ -139,7 +145,11 @@ function inspectDashboard() {
   );
   const decisionPanel = document.querySelector('[data-home-panel="decision"]');
   if (!directionPanel || !decisionPanel) return ["左右のホームパネルが無い"];
-  if (innerWidth >= 1024 && directionBoard) {
+  const twoColumns =
+    directionPanel.getBoundingClientRect().right <=
+    decisionPanel.getBoundingClientRect().left;
+  if (innerWidth >= 1280 && !twoColumns) problems.push("2 列になっていない");
+  if (twoColumns && directionBoard) {
     const panel = directionPanel.getBoundingClientRect();
     const board = directionBoard.getBoundingClientRect();
     const blank = Math.round(panel.bottom - board.bottom);
@@ -155,7 +165,7 @@ function inspectDashboard() {
     )
       problems.push("PC の左右列の上端がそろっていない");
   }
-  if (innerWidth < 1024) {
+  if (!twoColumns) {
     const selectors = [
       "#today-tiles",
       "#today-overview-heading",
@@ -182,6 +192,30 @@ function inspectDashboard() {
   if (indicatorCount !== 8)
     problems.push(`指標が 8 個ではない（${indicatorCount ?? 0}個）`);
   return problems;
+}
+
+/** (e) 左右の列の最後のパネルの下端の差（左 − 右）。1 列なら null。 */
+function measureColumnGap() {
+  const [left, right] = ["left", "right"].map((side) =>
+    document.querySelector(`[data-home-column="${side}"]`),
+  );
+  if (!left || !right) return null;
+  if (left.getBoundingClientRect().right > right.getBoundingClientRect().left)
+    return null;
+  // 列の器ではなくパネルそのものの下端を見る（器の引き伸ばしや余白で
+  // そろえたことにしない）
+  const bottom = (column) =>
+    column.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+  return Math.round(bottom(left) - bottom(right));
+}
+
+const gapText = (gap) =>
+  gap === null ? "1 列" : `左右の下端の差 ${gap > 0 ? "+" : ""}${gap}px`;
+
+function gapProblems(gap) {
+  return gap !== null && Math.abs(gap) > MAX_COLUMN_GAP
+    ? [`${gap > 0 ? "右" : "左"}列の下が空いている（${Math.abs(gap)}px）`]
+    : [];
 }
 
 /** (a) ミニ方位盤の各行が 1 行に収まり、省略もはみ出しも無いか。 */
@@ -326,6 +360,8 @@ for (const width of WIDTHS) {
     await page.waitForTimeout(2500);
     const problems = await page.evaluate(inspect, WATCHED);
     problems.push(...(await page.evaluate(inspectDashboard)));
+    const gap = await page.evaluate(measureColumnGap);
+    problems.push(...gapProblems(gap));
     if (width <= 390) {
       problems.push(...(await page.evaluate(inspectMiniCells)));
       problems.push(...(await page.evaluate(inspectOrphans)));
@@ -337,10 +373,10 @@ for (const width of WIDTHS) {
     const tag = `${width}px ${colorScheme === "dark" ? "暗" : "明"}`;
     if (problems.length) {
       failed += problems.length;
-      console.log(`✗ ${tag}：${problems.length} 件`);
+      console.log(`✗ ${tag}（${gapText(gap)}）：${problems.length} 件`);
       for (const p of problems.slice(0, 10)) console.log(`    ${p}`);
     } else {
-      console.log(`✓ ${tag}`);
+      console.log(`✓ ${tag}（${gapText(gap)}）`);
     }
     await context.close();
   }
@@ -493,6 +529,52 @@ async function interactionChecks() {
     await context.close();
   }
   return problems;
+}
+
+/** (e) 起点が東京以外のときの下端の差と、(f) たたんだ表をキーで開けること。 */
+for (const slug of ["sapporo", "osaka", "naha"]) {
+  for (const width of [1280, 1440, 1920]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.goto(new URL(`/?from=${slug}`, url).href, {
+      waitUntil: "load",
+      timeout: 120_000,
+    });
+    await page.waitForTimeout(2500);
+    const gap = await page.evaluate(measureColumnGap);
+    const problems = gapProblems(gap);
+    failed += problems.length;
+    console.log(
+      `${problems.length ? "✗" : "✓"} 起点 ${slug} ${width}px（${gapText(gap)}）`,
+    );
+    await page.close();
+  }
+}
+for (const width of [390, 1440]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  await page.goto(url, { waitUntil: "load", timeout: 120_000 });
+  await page.waitForTimeout(2500);
+  for (const text of [
+    "本命星別の今日の吉方位と天気を開く",
+    "10都市の表を開く",
+  ]) {
+    const summary = page.locator("summary", { hasText: text });
+    const details = summary.locator("xpath=..");
+    const rows = await details.locator("tbody tr").count();
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    const open = await details.evaluate((e) => e.open);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    const ok = rows > 0 && open && overflow <= 1;
+    if (!ok) failed += 1;
+    console.log(
+      `${ok ? "✓" : "✗"} ${width}px「${text}」をキーで開く（行 ${rows}・はみ出し ${overflow}px）`,
+    );
+  }
+  await page.close();
 }
 
 const interaction = await interactionChecks();
