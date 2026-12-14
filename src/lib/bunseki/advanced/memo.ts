@@ -52,6 +52,7 @@ const changePointCache = new Map<string, readonly ChangePointDate[]>();
 const stlCache = new Map<string, StlResult | null>();
 const fanEvalCache = new Map<string, FanEvaluationResult>();
 const garchFanCache = new Map<string, FanBand | null>();
+const selectedFanCache = new Map<string, SelectedDailyFanResult>();
 
 function putBounded<V>(cache: Map<string, V>, token: string, value: V): void {
   if (cache.size >= MAX_CACHE_ENTRIES) {
@@ -76,6 +77,7 @@ export function __resetAdvancedMemoForTests(): void {
   stlCache.clear();
   fanEvalCache.clear();
   garchFanCache.clear();
+  selectedFanCache.clear();
 }
 
 /**
@@ -285,6 +287,17 @@ export function selectDailyFan(params: {
   const { id, points, kind, horizonDays, todayJst } = params;
   const sorted = cleanSortedPoints(points).filter((p) => p.date <= todayJst);
 
+  /*
+    2026-12-14。この関数の中で GARCH の扇形だけが覚えられていて、
+    経験分位の扇形（buildFanBand）は**毎回計算し直していた**。実測で
+    1 回 11.7ms、系列の数だけ掛かる。鍵（gToken）は既にあるので、
+    結果そのものを同じ鍵で覚えておく。中は sorted と鍵の材料だけで
+    決まるので、同じ鍵なら同じ答えになる。
+  */
+  const selectedToken = `${id}|${kind}|${horizonDays}|${todayJst}|${seriesSignature(sorted)}`;
+  const selectedCached = selectedFanCache.get(selectedToken);
+  if (selectedCached !== undefined) return selectedCached;
+
   const evaluation = memoizedFanEvaluation({
     id,
     points: sorted,
@@ -334,10 +347,12 @@ export function selectDailyFan(params: {
   const comparison =
     evaluation.comparison ?? compareFans(quantileFan, garchFanBand);
 
-  return {
+  const selected: SelectedDailyFanResult = {
     fan,
     method,
     evaluation,
     comparison,
   };
+  putBounded(selectedFanCache, selectedToken, selected);
+  return selected;
 }
