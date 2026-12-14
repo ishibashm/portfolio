@@ -250,7 +250,7 @@ export function HourlyBand({ hourly, jikiban, cityLabel }: HourlyBandProps) {
       <div
         data-hourly-band="true"
         data-hourly-failed="true"
-        className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem]"
+        className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] xl:grid-cols-[7.5rem_minmax(0,1fr)_12.5rem]"
       >
         <div className="min-w-0 text-xs font-bold text-ink">今日の時間</div>
         <div className="min-w-0 text-xs text-ink-muted md:col-span-2">
@@ -275,7 +275,7 @@ export function HourlyBand({ hourly, jikiban, cityLabel }: HourlyBandProps) {
 
   return (
     <div data-hourly-band="true" className="min-w-0">
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:gap-y-0">
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] xl:grid-cols-[7.5rem_minmax(0,1fr)_12.5rem] md:gap-y-0">
         {/* 左ラベル */}
         <div className="min-w-0 md:order-1">
           <div className="flex flex-wrap items-baseline gap-x-1 leading-tight">

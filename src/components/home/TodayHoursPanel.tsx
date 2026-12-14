@@ -139,7 +139,7 @@ export function TodayHoursCard({
     >
       <div>
         <h2 id="today-hours-heading" className="text-xl font-bold">
-          今日の吉方位と時間
+          <span data-shirube-avoid>今日の吉方位と時間</span>
         </h2>
         <p className="text-xs text-slate-600 dark:text-ink-muted">
           <time dateTime={data.date}>{data.date}</time>
@@ -294,7 +294,7 @@ export function TodayHoursCard({
   );
 }
 
-export async function TodayHoursPanel({
+export function TodayHoursPanel({
   origin = TOKYO_ORIGIN,
   birthDate,
 }: { origin?: Origin; birthDate?: string } = {}) {

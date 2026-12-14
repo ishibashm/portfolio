@@ -31,7 +31,14 @@ export function TodayLoveOutlookPlate() {
         height={720}
         sizes="(min-width: 100rem) 24rem, (min-width: 64rem) 56rem, 100vw"
         loading="lazy"
-        className="aspect-[11/5] h-auto w-full object-cover object-[center_48%] @min-[52rem]:aspect-[3/1] @min-[52rem]:object-center"
+        // 高さの上限はインラインでも決める。クラスだけだと、CSS が古いまま
+        // 届いた画面で 16:9 の全高（広い画面で 900px 近く）に戻った。
+        style={{
+          width: "100%",
+          height: "clamp(4rem, 9vw, 8rem)",
+          objectFit: "cover",
+        }}
+        className="aspect-[5/1] h-auto w-full object-cover object-[center_48%] @min-[52rem]:aspect-[8/1] @min-[52rem]:object-center"
       />
       <span aria-hidden="true" className="pointer-events-none absolute inset-0">
         {BANNER_STARS.map((star, index) => (

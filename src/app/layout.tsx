@@ -329,6 +329,34 @@ export default async function RootLayout({
             __html: `
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
+                  /* 開発環境（next dev・localhost）では登録しない。前に登録された
+                     SW と控え（cloud-palette-*）が残っていれば外して消す。
+                     v2 の SW が開発サーバーの CSS を控えて配り続け、新しい
+                     クラスが当たらず画面が崩れて見えたため（2026-12-13）。
+                     外したあと 1 度だけ読み直して、新しい CSS で描き直す。 */
+                  var dev = ${JSON.stringify(process.env.NODE_ENV !== "production")} ||
+                    ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) >= 0;
+                  if (dev) {
+                    var hadController = !!navigator.serviceWorker.controller;
+                    navigator.serviceWorker.getRegistrations().then(function(regs) {
+                      return Promise.all(regs.map(function(r) { return r.unregister(); }));
+                    }).then(function() {
+                      if (!('caches' in window)) return;
+                      return caches.keys().then(function(names) {
+                        return Promise.all(names.filter(function(n) {
+                          return n.indexOf('cloud-palette-') === 0;
+                        }).map(function(n) { return caches.delete(n); }));
+                      });
+                    }).then(function() {
+                      try {
+                        if (hadController && !sessionStorage.getItem('sw-dev-cleared')) {
+                          sessionStorage.setItem('sw-dev-cleared', '1');
+                          location.reload();
+                        }
+                      } catch (e) {}
+                    }).catch(function() {});
+                    return;
+                  }
                   navigator.serviceWorker.register('/sw.js').catch(function(err) {
                     console.log('SW registration failed: ', err);
                   });

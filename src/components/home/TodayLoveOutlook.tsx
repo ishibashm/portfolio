@@ -51,12 +51,15 @@ function ElementMedallion({ star }: { star: number }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-9 shrink-0 place-items-center rounded-full border border-theme-gold text-theme-gold"
+      className="grid size-7 shrink-0 place-items-center rounded-full border border-theme-gold text-theme-gold"
+      style={{ width: 28, height: 28 }}
     >
       <svg
         aria-hidden="true"
         viewBox="0 0 20 20"
         className="size-5"
+        width={20}
+        height={20}
         fill="none"
         stroke="currentColor"
         strokeWidth="1.1"
@@ -102,7 +105,9 @@ function MiniCompass({
     <svg
       aria-hidden="true"
       viewBox="-18 -18 36 36"
-      className="size-8 shrink-0 motion-safe:transition-transform motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105 motion-reduce:transition-none"
+      width={24}
+      height={24}
+      className="size-6 shrink-0 motion-safe:transition-transform motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105 motion-reduce:transition-none"
       fill="none"
     >
       <g className="stroke-theme-border" strokeWidth="0.8">
@@ -161,7 +166,7 @@ export function TodayLoveOutlook({
         </svg>
       ))}
       <header className="border-b border-theme-gold pb-[3px]">
-        <div className="grid gap-1 border-b border-theme-gold/40 px-4 pt-4 pb-2 @min-[52rem]:grid-cols-2 @min-[52rem]:items-center">
+        <div className="grid gap-1 border-b border-theme-gold/40 px-3 pt-2 pb-1 @min-[52rem]:grid-cols-2 @min-[52rem]:items-center">
           <p
             aria-hidden="true"
             className="font-sans text-[0.625rem] font-semibold tracking-[0.24em] text-theme-gold"
@@ -174,11 +179,11 @@ export function TodayLoveOutlook({
           </p>
         </div>
         <TodayLoveOutlookPlate />
-        <div className="grid gap-2 border-b-2 border-accent px-4 pt-3 pb-3 @min-[52rem]:grid-cols-[1fr_auto] @min-[52rem]:items-end">
-          <div className="space-y-2">
+        <div className="grid gap-1 border-b-2 border-accent px-3 pt-2 pb-2 @min-[52rem]:grid-cols-[1fr_auto] @min-[52rem]:items-end">
+          <div className="space-y-1">
             <h3
               id="today-love-heading"
-              className="font-shippori flex items-center gap-2 text-xl font-semibold tracking-wider text-accent @min-[52rem]:text-2xl"
+              className="font-shippori flex items-center gap-2 text-lg font-semibold tracking-wider text-accent @min-[52rem]:text-xl"
             >
               <svg
                 aria-hidden="true"
@@ -240,7 +245,7 @@ export function TodayLoveOutlook({
         </div>
       </header>
       {sharedAction && (
-        <p className="flex items-center gap-2 border-b border-theme-border bg-theme-gold-soft px-4 py-1.5 text-xs leading-relaxed">
+        <p className="flex items-center gap-2 border-b border-theme-border bg-theme-gold-soft px-3 py-1 text-xs leading-relaxed">
           <span
             aria-hidden="true"
             className="size-1.5 shrink-0 rotate-45 bg-current text-theme-gold"
@@ -248,7 +253,7 @@ export function TodayLoveOutlook({
           吉方位ありの目安：{sharedAction}
         </p>
       )}
-      <ul className="grid grid-cols-1 @max-[52rem]:divide-y @max-[52rem]:divide-theme-border @min-[52rem]:grid-cols-3">
+      <ul className="grid grid-cols-1 @max-[52rem]:divide-y @max-[52rem]:divide-theme-border @min-[36rem]:@max-[52rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
         {items.map(
           ({ star, name, href, sitting, sittingKind, luckyHints, action }) => {
             const hasLucky = luckyHints.length > 0;
@@ -257,23 +262,33 @@ export function TodayLoveOutlook({
             return (
               <li
                 key={star}
-                className="motion-reveal group space-y-2 px-4 py-3 @min-[52rem]:nth-[n+4]:border-t @min-[52rem]:not-nth-[3n+1]:border-l @min-[52rem]:border-theme-border"
-                style={{ ["--i" as string]: star - 1 }}
+                className="motion-reveal group min-w-0 space-y-1 px-3 py-1.5 @min-[52rem]:nth-[n+4]:border-t @min-[52rem]:not-nth-[3n+1]:border-l @min-[52rem]:border-theme-border"
+                style={{
+                  ["--i" as string]: star - 1,
+                  writingMode: "horizontal-tb",
+                }}
               >
-                <div className="flex items-center gap-2.5">
+                {/* 見出しの行（紋・星名と回座・円盤）と、吉方位の行の 2 段に
+                    全星でそろえる。以前は 1 行に詰め、幅が足りない星だけ
+                    回り込んで行の高さがばらばらだった。名前の列は縮めない
+                    （CSS が届く前に 1 文字ずつ縦に並んだことがある）。 */}
+                <div className="flex items-center gap-2">
                   <ElementMedallion star={star} />
-                  <div className="min-w-0 flex-1">
+                  <div
+                    className="min-w-0 flex-1"
+                    style={{ minWidth: "7.5rem" }}
+                  >
                     <Link
                       href={href}
-                      className="font-shippori text-base font-semibold tracking-wide text-accent underline decoration-accent/45 decoration-1 underline-offset-4"
+                      className="whitespace-nowrap font-shippori text-sm font-semibold tracking-wide text-accent underline decoration-accent/45 decoration-1 underline-offset-4"
                     >
                       {name}
                     </Link>
                     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-muted">
-                      <span>{sitting}に回座</span>
+                      <span className="whitespace-nowrap">{sitting}に回座</span>
                       {hasDifferentCounts &&
                         luckyHints.length === maxLuckyCount && (
-                          <span className="inline-flex items-center gap-1 rounded-sm border border-theme-gold bg-theme-gold-soft px-1 py-0.5 text-[0.625rem] leading-tight text-ink">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-theme-gold bg-theme-gold-soft px-1 py-0.5 text-[0.625rem] leading-tight text-ink">
                             <span
                               aria-hidden="true"
                               className="size-1 shrink-0 rotate-45 bg-theme-gold"
@@ -292,11 +307,14 @@ export function TodayLoveOutlook({
                 {hasLucky ? (
                   <ul
                     aria-label="吉方位"
-                    className="grid grid-cols-2 gap-x-2 gap-y-1.5"
+                    className="flex min-w-0 flex-wrap gap-x-2 gap-y-1"
                   >
                     {luckyHints.map(({ direction, label, hint }) => (
-                      <li key={direction} className="flex flex-col items-start">
-                        <span className="rounded-sm bg-theme-good-soft px-2 py-0.5 text-base font-bold leading-tight text-theme-good">
+                      <li
+                        key={direction}
+                        className="inline-flex items-baseline gap-1"
+                      >
+                        <span className="rounded-sm bg-theme-good-soft px-1.5 py-0.5 text-xs font-bold leading-tight text-theme-good">
                           {label}
                         </span>
                         <span className="text-xs text-ink-muted">{hint}</span>
@@ -304,10 +322,10 @@ export function TodayLoveOutlook({
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-base font-bold text-accent">近場が目安</p>
+                  <p className="text-sm font-bold text-accent">近場が目安</p>
                 )}
                 {(!hasLucky || !sharedAction) && (
-                  <p className="text-xs leading-relaxed text-ink-muted">
+                  <p className="basis-full text-xs leading-relaxed text-ink-muted">
                     {showCaution ? (
                       <span className="rounded-full bg-theme-bad-soft px-2 py-0.5 text-theme-bad">
                         {action}
@@ -324,7 +342,7 @@ export function TodayLoveOutlook({
       </ul>
       <div
         aria-hidden="true"
-        className="flex h-5 items-center justify-center gap-2 px-8"
+        className="flex h-3 items-center justify-center gap-2 px-8"
       >
         <span className="h-px max-w-24 flex-1 bg-linear-to-r from-transparent to-theme-gold/60" />
         <span className="size-1.5 rotate-45 bg-theme-gold" />

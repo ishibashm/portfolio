@@ -7,6 +7,13 @@ import { TOKYO_ORIGIN, type Origin } from "@/lib/todayWeather/origin";
  * サーバーで描くだけで、入力・位置情報・ブラウザの JavaScript を使わない。
  */
 import { TodayLoveOutlook } from "./TodayLoveOutlook";
+import { TodayHoursPanel } from "./TodayHoursPanel";
+import { TodayTiles } from "./TodayTiles";
+import { prefCodeForOrigin } from "@/lib/home/todayDigest";
+import { directionPlaces } from "@/lib/home/directionGeo";
+import { originChoiceGroups } from "@/lib/home/homeOrigin";
+import { getHonmeiStar } from "@/utils/ephemerisEngine";
+import { parseJapanDateTime } from "@/utils/japanDate";
 import Link from "next/link";
 import {
   NationalWeatherMap,
@@ -16,7 +23,6 @@ import {
   weatherEmoji,
   type CityDirections,
 } from "@/components/home/NationalWeather";
-import { STAR_NAMES } from "@/lib/kigakuContent";
 import { buildLoveFortuneFromBoard } from "@/lib/loveFortune";
 import { buildTodayBoard, type TodayBoard } from "@/lib/todayDirections";
 import {
@@ -74,60 +80,6 @@ export function citiesByDirection(
   return groups;
 }
 
-// 北を上にした 3×3。地図と同じ向きにそろえる。
-const GRID: (CompassDirection | "CENTER")[] = [
-  "NW",
-  "N",
-  "NE",
-  "W",
-  "CENTER",
-  "E",
-  "SW",
-  "S",
-  "SE",
-];
-
-function DayBoard({ board }: { board: TodayBoard }) {
-  return (
-    <div
-      role="img"
-      aria-label={`今日の日盤（全国共通、北が上）。中宮は${STAR_NAMES[board.center]}。${board.common.map((item) => `${item.label}は${item.reason}`).join("、")}。`}
-      className="grid w-full max-w-[13rem] shrink-0 grid-cols-3 gap-1 text-center"
-    >
-      {GRID.map((cell) => {
-        const star = board.board[cell];
-        const common =
-          cell === "CENTER"
-            ? undefined
-            : board.common.find((item) => item.direction === cell);
-        return (
-          <div
-            key={cell}
-            aria-hidden="true"
-            className={`rounded-md border px-0.5 py-1 leading-tight ${
-              common
-                ? "border-accent bg-theme-accent-soft text-accent"
-                : cell === "CENTER"
-                  ? "border-amber-300 dark:border-theme-border bg-amber-50 dark:bg-theme-gold-soft text-slate-900 dark:text-ink"
-                  : "border-slate-200 dark:border-theme-border bg-white dark:bg-theme-surface text-slate-900 dark:text-ink"
-            }`}
-          >
-            <span className="block text-[10px] text-slate-600 dark:text-ink-muted">
-              {cell === "CENTER" ? "中宮" : DIRECTION_LABELS[cell]}
-            </span>
-            <span className="block text-sm font-bold">
-              {STAR_NAMES[star].slice(0, 2)}
-            </span>
-            <span className="block min-h-[1em] text-[10px] font-semibold">
-              {common?.reason ?? ""}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function luckyWeather(
   lucky: CompassDirection[],
   groups: ReturnType<typeof citiesByDirection>,
@@ -170,7 +122,7 @@ export function TodayOverviewCard({
     >
       <div>
         <h2 id="today-overview-heading" className="text-xl font-bold">
-          今日の天気と方位
+          <span data-shirube-avoid>今日の天気と方位</span>
         </h2>
         <p className="text-xs text-slate-600 dark:text-ink-muted">
           <time dateTime={board.date}>{board.date}</time>
@@ -178,125 +130,118 @@ export function TodayOverviewCard({
         </p>
       </div>
       <OriginLinks origin={origin} registered={registered} />
-      {/* 日盤を地図の右に置くのは、セクション幅が十分あるときだけ。
-          iPad mini 横（1133px）では左サイドバー（lg:w-64）で中身が約 813px
-          しかなく、24rem の日盤を横に並べると地図が 350px 程度になる。 */}
-      <div className="grid gap-4 @min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div className="space-y-2">
-          {data ? (
-            <>
-              <NationalWeatherMap data={data} directions={directions} />
-              <p className="text-xs text-slate-700 dark:text-ink">
-                避けたい方位は全員に共通。太い青枠は残りの降水確率50%以上。
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-slate-700 dark:text-ink">
-              いま天気を取得できません。時間をおいて開き直してください。
-            </p>
-          )}
-        </div>
-        <aside
-          aria-labelledby="today-board-heading"
-          className="min-w-0 space-y-3"
-        >
-          <div className="space-y-2">
-            <h3 id="today-board-heading" className="text-base font-bold">
-              今日の日盤（全国共通）
-            </h3>
-            <div className="flex items-start gap-3 sm:block sm:space-y-2">
-              <DayBoard board={board} />
-              <div className="space-y-1 text-xs">
-                <p className="font-semibold">全員に共通の避けたい方位</p>
-                <ul className="flex flex-wrap gap-1">
-                  {board.common.map((item) => (
-                    <li
-                      key={item.direction}
-                      className="rounded-full bg-theme-accent-soft px-2 py-0.5 font-semibold text-accent"
-                    >
-                      {item.label}（{item.reason}）
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-slate-700 dark:text-ink">
-                  {redCities.length
-                    ? `地図では${redCities.map((city) => city.city).join("・")}を赤くしています。`
-                    : "今日は地図の代表都市に当たりません。"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </aside>
+      {/* 全員に共通の避けたい方位。日盤そのもの（3×3）は上の「今日の要点」の
+          札に移した。ここには理由つきの一覧と、地図で赤くした都市を残す。 */}
+      <div className="space-y-1 text-xs">
+        <p className="font-semibold">全員に共通の避けたい方位</p>
+        <ul className="flex flex-wrap gap-1">
+          {board.common.map((item) => (
+            <li
+              key={item.direction}
+              className="rounded-full bg-theme-accent-soft px-2 py-0.5 font-semibold text-accent"
+            >
+              {item.label}（{item.reason}）
+            </li>
+          ))}
+        </ul>
+        <p className="text-slate-700 dark:text-ink">
+          {redCities.length
+            ? `地図では${redCities.map((city) => city.city).join("・")}を赤くしています。`
+            : "今日は地図の代表都市に当たりません。"}
+        </p>
       </div>
+      {/* 地図は大きく、開いてすぐ指標が見えなかった（利用者の指摘）。
+          要点は上の札に出したので、地図本体はたたんでおく。中身は
+          サーバーで描いたまま HTML に入る（開かなくても読める）。 */}
+      {data ? (
+        <details className="group rounded-2xl border border-theme-border">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline">
+            全国の天気の地図を開く（10都市・方位つき）
+          </summary>
+          <div className="space-y-2 px-2 pb-3">
+            <NationalWeatherMap data={data} directions={directions} />
+            <p className="text-xs text-slate-700 dark:text-ink">
+              避けたい方位は全員に共通。太い青枠は残りの降水確率50%以上。
+            </p>
+          </div>
+        </details>
+      ) : (
+        <p className="text-sm text-slate-700 dark:text-ink">
+          いま天気を取得できません。時間をおいて開き直してください。
+        </p>
+      )}
       <div className="space-y-4">
         <TodayLoveOutlook
           items={loveFortune.items}
           date={loveFortune.date}
           center={loveFortune.center}
         />
-        <table className="w-full text-left text-xs">
-          <caption className="pb-1 text-left font-semibold">
-            本命星別の今日の吉方位と、その先の天気
-          </caption>
-          <thead>
-            <tr>
-              {["本命星", "今日の吉", "吉方位の天気"].map((label) => (
-                <th
-                  key={label}
-                  scope="col"
-                  className="whitespace-nowrap px-1.5 py-1"
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {board.stars.map((star) => {
-              const weather = luckyWeather(star.lucky, groups);
-              const love = loveByStar.get(star.star);
-              return (
-                <tr
-                  key={star.star}
-                  className="border-t border-slate-200 dark:border-theme-border"
-                >
-                  <th scope="row" className="whitespace-nowrap px-1.5 py-1">
-                    {love ? (
-                      <Link
-                        href={love.href}
-                        className="underline decoration-slate-300 dark:decoration-theme-border hover:text-accent"
-                      >
-                        {star.name}
-                      </Link>
-                    ) : (
-                      star.name
-                    )}
+        {/* 狭い画面では吉方位の天気の列が札の枠を越えていた。表だけ横に送る。 */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <caption className="pb-1 text-left font-semibold">
+              本命星別の今日の吉方位と、その先の天気
+            </caption>
+            <thead>
+              <tr>
+                {["本命星", "今日の吉", "吉方位の天気"].map((label) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className="whitespace-nowrap px-1.5 py-1"
+                  >
+                    {label}
                   </th>
-                  <td className="whitespace-nowrap px-1.5 py-1">
-                    {star.lucky.length
-                      ? star.lucky
-                          .map((direction) => DIRECTION_LABELS[direction])
-                          .join("・")
-                      : "なし"}
-                  </td>
-                  <td className="px-1.5 py-1">
-                    {weather.length ? (
-                      weather.map((part) => (
-                        <span key={part} className="block whitespace-nowrap">
-                          {part}
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {board.stars.map((star) => {
+                const weather = luckyWeather(star.lucky, groups);
+                const love = loveByStar.get(star.star);
+                return (
+                  <tr
+                    key={star.star}
+                    className="border-t border-slate-200 dark:border-theme-border"
+                  >
+                    <th scope="row" className="whitespace-nowrap px-1.5 py-1">
+                      {love ? (
+                        <Link
+                          href={love.href}
+                          className="underline decoration-slate-300 dark:decoration-theme-border hover:text-accent"
+                        >
+                          {star.name}
+                        </Link>
+                      ) : (
+                        star.name
+                      )}
+                    </th>
+                    <td className="whitespace-nowrap px-1.5 py-1">
+                      {star.lucky.length
+                        ? star.lucky
+                            .map((direction) => DIRECTION_LABELS[direction])
+                            .join("・")
+                        : "なし"}
+                    </td>
+                    <td className="px-1.5 py-1">
+                      {weather.length ? (
+                        weather.map((part) => (
+                          <span key={part} className="block whitespace-nowrap">
+                            {part}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-slate-500 dark:text-ink-muted">
+                          地図の都市なし
                         </span>
-                      ))
-                    ) : (
-                      <span className="text-slate-500 dark:text-ink-muted">
-                        地図の都市なし
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
       {data ? (
         <NationalWeatherTable data={data} directions={directions} />
@@ -364,17 +309,67 @@ export function TodayOverviewCard({
   );
 }
 
+/**
+ * 「今日の要点」の札（最初の画面）と、その下の天気と方位の詳細。
+ * 天気の取得は 1 回で、両方に同じものを渡す。
+ */
+/** 登録の生年月日から本命星（古典）。読めなければ null。 */
+export function honmeiFromBirthDate(birthDate?: string): number | null {
+  if (!birthDate) return null;
+  const birth = parseJapanDateTime(birthDate);
+  if (Number.isNaN(birth.getTime())) return null;
+  try {
+    return getHonmeiStar(birth).classical;
+  } catch {
+    return null;
+  }
+}
+
 export async function TodayOverview({
   origin = TOKYO_ORIGIN,
   registered,
-}: { origin?: Origin; registered?: Origin | null } = {}) {
+  birth,
+}: {
+  origin?: Origin;
+  registered?: Origin | null;
+  /** 登録の生年月日（本命星の吉方位を盤に出す）。無ければ全員共通の判定だけ */
+  birth?: string;
+} = {}) {
   const data = await getNationalWeather();
+  const board = buildTodayBoard();
+  const honmei = honmeiFromBirthDate(birth);
+  const mine =
+    honmei === null ? undefined : board.stars.find((s) => s.star === honmei);
+  const tileProps = {
+    data,
+    board,
+    origin,
+    prefCode: prefCodeForOrigin(origin),
+    date: board.date,
+    places: directionPlaces(origin, data),
+    originGroups: originChoiceGroups(registered),
+    personal: mine
+      ? { star: mine.star, name: mine.name, lucky: mine.lucky }
+      : null,
+  };
   return (
-    <TodayOverviewCard
-      data={data}
-      board={buildTodayBoard()}
-      origin={origin}
-      registered={registered}
-    />
+    <div
+      data-home-dashboard
+      className="grid w-full max-w-[1700px] min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,58fr)_minmax(24rem,42fr)]"
+    >
+      <div data-home-column="left" className="min-w-0 space-y-4">
+        <TodayTiles {...tileProps} panel="direction" />
+        <TodayOverviewCard
+          data={data}
+          board={board}
+          origin={origin}
+          registered={registered}
+        />
+      </div>
+      <div data-home-column="right" className="min-w-0 space-y-4">
+        <TodayTiles {...tileProps} panel="decision" />
+        <TodayHoursPanel origin={origin} birthDate={birth} />
+      </div>
+    </div>
   );
 }

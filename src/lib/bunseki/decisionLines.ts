@@ -159,6 +159,19 @@ export interface BuildDecisionLinesResult {
   readonly details: DecisionDetails;
 }
 
+/**
+ * 最初の画面には統計の％値（前年比◯%など）を出さないため、
+ * 買い物・不動産の短縮文から括弧書きの％統計値だけを取り除く。
+ * （長期金利 1.07% など今日の値そのものは残す）
+ * /bunseki の要点とホームの要約が同じものを使う。
+ */
+export function sanitizeDecisionShort(line: DecisionLine): string {
+  if (line.id === "purchase" || line.id === "estate") {
+    return line.short.replace(/（(?:前年比)?[−+]?\d+(?:\.\d+)?%+\s*）/g, "");
+  }
+  return line.short;
+}
+
 const LOAN_NOTE =
   "長期金利（日本10年国債利回り・財務省）の現在位置のみを示しています。フラット35や各金融機関の住宅ローン金利は載せていません。";
 

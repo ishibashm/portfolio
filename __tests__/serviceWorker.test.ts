@@ -286,3 +286,103 @@ describe("sw.js の世代交代", () => {
     expect(claim).toHaveBeenCalled();
   });
 });
+
+/** 起点を変えて sw.js を読み直す（開発環境の localhost など）。 */
+function reloadSw(
+  origin: string,
+  registration?: { unregister: () => Promise<boolean> },
+) {
+  handlers = {};
+  const self = {
+    addEventListener: (type: string, handler: (event: unknown) => void) => {
+      (handlers[type] ??= []).push(handler);
+    },
+    skipWaiting: vi.fn(async () => {}),
+    clients: { claim },
+    location: { origin, href: `${origin}/sw.js` },
+    registration,
+  };
+  new Function("self", "caches", "fetch", source)(
+    self,
+    caches,
+    (...args: unknown[]) => fetchMock(...args),
+  );
+}
+
+describe("sw.js v3（開発サーバーの古い CSS を配らない）", () => {
+  it("localhost では頁も /_next/static/ も横取りしない（素通し）", async () => {
+    reloadSw("http://localhost:3200");
+    for (const path of ["/", "/_next/static/chunks/root.css"]) {
+      const { responded } = await dispatchFetch({
+        url: `http://localhost:3200${path}`,
+        method: "GET",
+        mode: path === "/" ? "navigate" : "no-cors",
+      });
+      expect(responded).toBe(false);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("localhost の activate は控えを全部消し、自分の登録も外す", async () => {
+    const unregister = vi.fn(async () => true);
+    await caches.open("cloud-palette-assets-v2");
+    await caches.open("cloud-palette-assets-v3");
+    reloadSw("http://127.0.0.1:3200", { unregister });
+    await dispatchExtendable("activate");
+    expect(await caches.keys()).toEqual([]);
+    expect(unregister).toHaveBeenCalled();
+  });
+
+  it("本番でも no-cache / no-store の資産は控えない（毎回取りに行く）", async () => {
+    const asset = {
+      url: `${ORIGIN}/_next/static/chunks/root.css`,
+      method: "GET",
+      mode: "no-cors",
+    };
+    const withHeaders = (body: string, cc: string) =>
+      makeResponse(body, {
+        headers: { get: (k: string) => (k === "cache-control" ? cc : null) },
+      } as Partial<StoredResponse>);
+    fetchMock.mockResolvedValueOnce(
+      withHeaders("old", "no-cache, must-revalidate"),
+    );
+    fetchMock.mockResolvedValueOnce(
+      withHeaders("new", "no-cache, must-revalidate"),
+    );
+    expect((await dispatchFetch(asset)).response?.body).toBe("old");
+    expect((await dispatchFetch(asset)).response?.body).toBe("new");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // immutable なハッシュ付き資産は今までどおり cache-first
+    const hashed = { ...asset, url: `${ORIGIN}/_next/static/chunks/abc123.js` };
+    fetchMock.mockResolvedValueOnce(
+      withHeaders("js", "public, max-age=31536000, immutable"),
+    );
+    await dispatchFetch(hashed);
+    await dispatchFetch(hashed);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("activate は v2 の控えを消す（古い CSS が居座らない）", async () => {
+    await caches.open("cloud-palette-assets-v2");
+    await caches.open("cloud-palette-pages-v2");
+    await dispatchExtendable("install");
+    await dispatchExtendable("activate");
+    const names = await caches.keys();
+    expect(names).not.toContain("cloud-palette-assets-v2");
+    expect(names).not.toContain("cloud-palette-pages-v2");
+  });
+});
+
+describe("登録（layout）", () => {
+  it("開発環境では登録せず、残っている SW と控えを外す", () => {
+    const layout = readFileSync(
+      join(process.cwd(), "src/app/layout.tsx"),
+      "utf8",
+    );
+    expect(layout).toContain('process.env.NODE_ENV !== "production"');
+    expect(layout).toMatch(/getRegistrations\(\)[\s\S]*?unregister\(\)/);
+    expect(layout).toMatch(/caches\.delete/);
+    expect(layout).toContain("navigator.serviceWorker.register('/sw.js')");
+  });
+});

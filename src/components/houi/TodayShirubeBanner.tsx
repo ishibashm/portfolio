@@ -5,11 +5,17 @@
 export function TodayShirubeBanner({
   sizes,
   priority = false,
+  round = false,
 }: {
   sizes: string;
   priority?: boolean;
+  /**
+   * 丸い小さなアイコンとして出す（ホームの見出しの右端）。同じ絵の
+   * しるべの顔のあたりを切り出す。大きさは属性とインラインでも決める
+   */
+  round?: boolean;
 }) {
-  return (
+  const picture = (
     <picture>
       <source
         type="image/avif"
@@ -27,8 +33,29 @@ export function TodayShirubeBanner({
           ? { fetchPriority: "high" as const }
           : { loading: "lazy" as const })}
         decoding="async"
-        className="h-auto w-full rounded-2xl"
+        {...(round
+          ? {
+              // 絵の左寄りにいるしるべの顔が丸の中に来るよう、大きめに置いてずらす
+              style: {
+                width: 220,
+                height: 100,
+                maxWidth: "none",
+                marginLeft: -20,
+                marginTop: -4,
+              },
+            }
+          : {})}
+        className={round ? "block" : "h-auto w-full rounded-2xl"}
       />
     </picture>
+  );
+  if (!round) return picture;
+  return (
+    <span
+      className="block overflow-hidden rounded-full border border-theme-gold"
+      style={{ width: 48, height: 48 }}
+    >
+      {picture}
+    </span>
   );
 }

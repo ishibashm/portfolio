@@ -38,8 +38,8 @@ import {
   type CorrelationSeriesInput,
   type DatePoint,
 } from "@/lib/bunseki/correlation";
-import { cpAnxWSeries, netRatio } from "@/lib/bunseki/cpAnxW";
-import { fetchCpiItems, type CpiItemsData } from "@/lib/bunseki/cpiItems";
+import { cotRowsToPctPoints, cpAnxWSeries } from "@/lib/bunseki/cpAnxW";
+import { fetchCpiItems, pickCpiCarPoints } from "@/lib/bunseki/cpiItems";
 import { buildDecisionLines } from "@/lib/bunseki/decisionLines";
 import {
   buildEventComparisons,
@@ -62,7 +62,7 @@ import {
   SERIES,
   type MarketSnapshot,
 } from "@/lib/bunseki/marketSources";
-import type { CotRow, FetchResult } from "@/lib/bunseki/marketTypes";
+import type { FetchResult } from "@/lib/bunseki/marketTypes";
 import { METHODOLOGY_BASE } from "@/lib/bunseki/methodologyConfig";
 import { fetchMlitHousing, housingForPref } from "@/lib/bunseki/mlitHousing";
 import {
@@ -131,26 +131,6 @@ function emptyMarketSnapshot(): MarketSnapshot {
     tiles: SERIES.map((info) => ({ info, result: FETCH_FAIL })),
     cot: FETCH_FAIL,
   };
-}
-
-function cotRowsToPctPoints(rows: readonly CotRow[]): DatePoint[] {
-  const out: DatePoint[] = [];
-  for (const row of rows) {
-    const r = netRatio(row);
-    if (r === null) continue;
-    out.push({ date: row.date, value: r * 100 });
-  }
-  return out;
-}
-
-function pickCpiCarPoints(cpiRes: FetchResult<CpiItemsData>): DatePoint[] {
-  if (!cpiRes.ok) return [];
-  const auto = cpiRes.data.items.find((it) => it.id === "automobiles");
-  if (!auto) return [];
-  // 2020年基準と2025年基準は連結せず、点数の多い単一基準の系列を使う
-  return auto.base2020.n >= auto.base2025.n
-    ? [...auto.base2020.points]
-    : [...auto.base2025.points];
 }
 
 function shiftIsoYears(iso: string, deltaYears: number): string {

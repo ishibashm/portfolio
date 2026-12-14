@@ -10,7 +10,7 @@ import {
 } from "./decisionSources";
 import { decodeShiftJis } from "./marketParsers";
 import { cached, marketFetch } from "./marketSources";
-import type { FetchResult } from "./marketTypes";
+import type { FetchResult, Obs } from "./marketTypes";
 
 export const CPI_2020_BASE_URL =
   "https://www.stat.go.jp/data/cpi/2020/csv/zmi2020aa.csv";
@@ -478,6 +478,21 @@ function parseCpiCsvSafe(
   } catch {
     return null;
   }
+}
+
+/**
+ * 自動車 CPI の系列を 1 本選ぶ。2020 年基準と 2025 年基準は連結せず、
+ * 点数の多い単一基準の系列を使う（/bunseki とホームの要約が同じものを読む）。
+ */
+export function pickCpiCarPoints(
+  cpiRes: FetchResult<CpiItemsData> | null | undefined,
+): Obs[] {
+  if (!cpiRes || !cpiRes.ok) return [];
+  const auto = cpiRes.data.items.find((it) => it.id === "automobiles");
+  if (!auto) return [];
+  return auto.base2020.n >= auto.base2025.n
+    ? [...auto.base2020.points]
+    : [...auto.base2025.points];
 }
 
 export function fetchCpiItems(

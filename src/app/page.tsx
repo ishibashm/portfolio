@@ -1,8 +1,9 @@
 import { TodayShirubeBanner } from "@/components/houi/TodayShirubeBanner";
-import { resolveOrigin, arbitrageHref } from "@/lib/todayWeather/origin";
+import { arbitrageHref } from "@/lib/todayWeather/origin";
+import { originChoiceGroups, resolveHomeOrigin } from "@/lib/home/homeOrigin";
+import { OriginPicker } from "@/components/home/OriginPicker";
 import { getRegisteredProfile } from "@/lib/todayWeather/registeredOrigin";
 import { TodayOverview } from "@/components/home/TodayOverview";
-import { TodayHoursPanel } from "@/components/home/TodayHoursPanel";
 import { AgentEntry } from "@/components/home/AgentEntry";
 import { PurposeLinks } from "@/components/home/PurposeLinks";
 import { HonmeiStarLinks } from "@/components/houi/HonmeiStarLinks";
@@ -32,7 +33,9 @@ export default async function Home({
     getRegisteredProfile(),
   ]);
   const registered = profile?.origin ?? null;
-  const origin = resolveOrigin(
+  const birth = profile?.birthDate;
+  // 10 都市・47 都道府県（県コード）・登録地を `?from=` で選べる。
+  const origin = resolveHomeOrigin(
     typeof params?.from === "string" ? params.from : undefined,
     registered,
   );
@@ -50,53 +53,65 @@ export default async function Home({
           （幅 1800px 前後）では左右に 400px ずつ余っていた。中身の主役は
           下のダッシュボードなので、そこが収まる幅まで広げる。
           本文の行長は段落側の max-w-[70ch] が守る。 */}
-      <header className="relative overflow-hidden w-full max-w-[1700px] bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border p-5 md:p-6 rounded-3xl shadow-lg shadow-slate-200/50 dark:shadow-black/20">
-        {/* 金の羅盤の線画（飾り）。h1 とは重ねず、ラベル行の右上の余白に収まる大きさ。 */}
-        <CompassDial className="pointer-events-none absolute -right-5 -top-5 hidden h-28 w-28 opacity-60 sm:block" />
-        <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="p-2.5 rounded-2xl bg-accent text-on-accent shadow-md shadow-accent/12 dark:shadow-black/20">
-                <Compass className="w-5 h-5" />
-              </div>
+      {/* 見出しの帯。最初の画面に「今日の要点」が収まるよう、1〜2 行に詰めた
+          （以前は大きな横断幕で 1440px の画面の上半分を使っていた）。h1・説明文・
+          リンクはそのまま。しるべの絵は右端の丸いアイコンにした（同じ絵・同じ行き先）。 */}
+      <header className="relative overflow-hidden w-full max-w-[1700px] bg-theme-surface backdrop-blur-xl border border-theme-border px-4 py-3 md:px-5 rounded-3xl shadow-sm dark:border-[#C9A45C]/35 dark:bg-[#0B1222]">
+        {/* 金の羅盤の線画（飾り）。h1 とは重ねず、右上の余白に小さく置く。 */}
+        <CompassDial className="pointer-events-none absolute -right-6 -top-8 hidden h-24 w-24 opacity-30 md:block" />
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="rounded-xl bg-accent p-1.5 text-on-accent">
+                <Compass className="h-4 w-4" width={16} height={16} />
+              </span>
               <span className="text-xs font-bold tracking-widest text-ink-muted uppercase">
                 {SITE_NAME}
               </span>
-            </div>
-            <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-ink font-serif leading-snug">
+            </span>
+            <h1 className="text-lg md:text-2xl font-bold tracking-tight text-ink font-serif leading-snug">
               {SITE_TAGLINE}
             </h1>
-            <p className="text-sm text-ink mt-4 leading-relaxed max-w-[70ch]">
-              {SITE_DESCRIPTION}
-            </p>
+            <OriginPicker
+              id="origin-picker-header"
+              groups={originChoiceGroups(registered)}
+              value={origin.slug}
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
             <Link
               href={arbitrageHref(origin)}
-              className="mt-3 inline-flex px-6 py-3 rounded-full bg-accent text-on-accent hover:brightness-110 font-bold text-sm items-center gap-2 transition-all shadow-md active:scale-95"
+              data-primary-cta
+              className="inline-flex px-4 py-2 rounded-full border border-theme-gold bg-accent text-on-accent hover:brightness-110 font-bold text-sm items-center gap-2 transition-all shadow-sm active:scale-95 dark:bg-transparent dark:text-[#D8B76E]"
             >
               {CORE_ROUTES[0].label}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" width={16} height={16} />
             </Link>
             <Link
+              href="/houi/today"
+              aria-label="しるべ：今日の吉方位と時間を見る"
+              className="block shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <TodayShirubeBanner round sizes="220px" />
+            </Link>
+          </div>
+          <div className="basis-full">
+            <p className="text-xs text-ink-muted leading-relaxed max-w-[70ch] inline">
+              {SITE_DESCRIPTION}
+            </p>{" "}
+            <Link
               href="/houi#honmei-lookup"
-              className="mt-3 block text-sm font-semibold text-accent underline underline-offset-4 hover:text-accent"
+              className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"
             >
               今年の引越しの方位を本命星別に見る
             </Link>
           </div>
-          <Link
-            href="/houi/today"
-            aria-label="しるべ：今日の吉方位と時間を見る"
-            className="block w-full max-w-lg justify-self-center rounded-2xl focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <TodayShirubeBanner
-              priority
-              sizes="(min-width: 1280px) 480px, (min-width: 640px) 35vw, 90vw"
-            />
-          </Link>
         </div>
       </header>
-      <TodayOverview origin={origin} registered={registered} />
-      <TodayHoursPanel origin={origin} birthDate={profile?.birthDate} />
+      {/* 「今日の要点」の札（暦・天気・温度計・為替・判断ライン）と、その下の
+          天気と方位の詳細。札はスマホ幅では見出しより上に見せる（CSS の
+          order。DOM の順は見出しが先のまま）。 */}
+      <TodayOverview origin={origin} registered={registered} birth={birth} />
 
       {/* 生年月日・現在地・生まれたところ。**このサイトの答えはこの 3 つで
           決まる**ので、頁の一番上に置く。以前は下のダッシュボードの
