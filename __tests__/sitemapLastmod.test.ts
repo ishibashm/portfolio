@@ -24,10 +24,29 @@ const transform = (loc: string) => config.transform(config, loc);
 describe("サイトマップの lastmod", () => {
   it("ビルド時刻を全 URL に入れない（autoLastmod を切っている）", async () => {
     expect(config.autoLastmod).toBe(false);
-    // 日付を持たない頁には lastmod を書かない
-    for (const loc of ["/", "/houi", "/calendar", "/houi/area/13101"]) {
-      expect((await transform(loc)).lastmod, loc).toBeUndefined();
+    for (const loc of [
+      "/",
+      "/houi",
+      "/calendar",
+      "/houi/area/13101",
+      "/about",
+      "/guide",
+    ]) {
+      expect((await transform(loc)).lastmod, loc).toMatch(
+        /^\d{4}-\d{2}-\d{2}$/,
+      );
     }
+  });
+
+  it("市区町村ページの lastmod は住宅統計の生成日以降", async () => {
+    const housing = require_(
+      path.resolve(process.cwd(), "src/data/housingStats.json"),
+    ) as { generatedAt: string };
+    const day = new Date(Date.parse(housing.generatedAt) + 9 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const lastmod = (await transform("/houi/area/13101")).lastmod as string;
+    expect(lastmod >= day).toBe(true);
   });
 
   const posts = getBlogPosts().filter((post) => !isOffThemeBlogSlug(post.slug));
@@ -47,11 +66,13 @@ describe("サイトマップの lastmod", () => {
     expect((await transform("/blog")).lastmod).toBe(latest);
   });
 
-  it("既定の transform と同じ項目を返す（lastmod 以外は既定のまま）", async () => {
+  it("changefreq と priority は出さない", async () => {
     const field = await transform("/blog");
     expect(field.loc).toBe("/blog");
-    expect(field.changefreq).toBe(config.changefreq);
-    expect(field.priority).toBe(config.priority);
+    expect(field.changefreq).toBeUndefined();
+    expect(field.priority).toBeUndefined();
     expect(field.alternateRefs).toEqual([]);
+    expect("changefreq" in field).toBe(false);
+    expect("priority" in field).toBe(false);
   });
 });

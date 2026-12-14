@@ -24,6 +24,7 @@ import {
 } from "@/lib/prefContent";
 import { PREF_EDITORIAL } from "@/lib/prefEditorial";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { OperatorByline } from "@/components/OperatorByline";
 import housingStats from "@/data/housingStats.json";
 import {
   housingFiguresFor,
@@ -215,6 +216,7 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {pref}の家賃と方位別の市区町村
         </h1>
+        <OperatorByline className="mt-3 block text-sm text-ink-muted" />
 
         {affiliate ? (
           <AffiliatePlacement
