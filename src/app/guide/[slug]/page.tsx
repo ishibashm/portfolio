@@ -15,6 +15,7 @@ import {
   glossaryTerms,
 } from "@/lib/guideContent";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { OperatorByline } from "@/components/OperatorByline";
 
 /**
  * ガイドの各章。本文は guideContent.ts 側に持たせている。
@@ -112,6 +113,7 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {page.title}
         </h1>
+        <OperatorByline className="mt-3 block text-sm text-ink-muted" />
         <p className="mt-5 text-sm leading-relaxed text-ink">{page.lead}</p>
 
         {page.target && (

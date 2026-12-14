@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalHouiRedirect } from "@/lib/houiCanonicalPath";
+import { homeOriginRewritePath } from "@/lib/homeOriginRewrite";
 import { isSameOrigin } from "@/lib/apiGuard";
 import { requestLimiter } from "@/lib/requestSecurity";
 import { updateSession } from "@/utils/supabase/middleware";
@@ -133,7 +134,16 @@ export async function middleware(request: NextRequest) {
     return updateSession(request, url.pathname);
   }
 
-  const rewritePath = resolveSubdomainPath(host, url.pathname);
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") || c.name === "dev_bypass_user");
+  const rewritePath =
+    resolveSubdomainPath(host, url.pathname) ??
+    homeOriginRewritePath(
+      url.pathname,
+      url.searchParams.get("from"),
+      hasAuthCookie,
+    );
 
   // Gate on the path that will actually be rendered.
   const res = await updateSession(request, rewritePath ?? url.pathname);

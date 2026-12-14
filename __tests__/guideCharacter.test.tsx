@@ -128,10 +128,11 @@ describe("置き場所", () => {
     },
   );
 
-  it("記事の著者・構造化データは組織のまま（キャラクターを著者にしない）", () => {
+  it("記事の著者は運営者で、案内役キャラクターではない", () => {
     const src = readFileSync("src/components/JsonLd.tsx", "utf8");
     expect(src).not.toContain("しるべ");
-    expect(src).toContain('author: { "@id": `${BASE}/#organization` }');
+    expect(src).toContain('author: { "@id": SITE_AUTHOR_ID }');
+    expect(src).not.toContain('author: { "@id": `${BASE}/#organization` }');
   });
 });
 

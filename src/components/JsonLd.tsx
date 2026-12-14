@@ -1,5 +1,6 @@
 import { isValidYouTubeId, normalizeVideoUploadDate } from "@/lib/blogVideo";
 import type { BlogVideoProps } from "@/components/blog/BlogVideo";
+import { SITE_AUTHOR_ID } from "@/lib/siteAuthor";
 import { SITE_NAME } from "@/lib/siteStructure";
 import { SITE_URL } from "@/lib/siteUrl";
 
@@ -90,7 +91,7 @@ export function ArticleJsonLd({
         */
         image: `${BASE}${image}`,
         publisher: { "@id": `${BASE}/#organization` },
-        author: { "@id": `${BASE}/#organization` },
+        author: { "@id": SITE_AUTHOR_ID },
         isAccessibleForFree: true,
         ...(datePublished ? { datePublished } : {}),
         ...(dateModified ? { dateModified } : {}),
