@@ -93,6 +93,38 @@ function rectsOverlap(
 }
 
 /**
+ * 下端の床 [left, right] から、高さ [top, bottom] で避ける矩形に掛かる区間を
+ * 除き、残った区間のうち右端にいちばん近い（幅 minWidth 以上の）ものを返す。
+ * 残りが無ければ元の [left, right]。
+ */
+export function freeBottomSpan(
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+  avoid: readonly AvoidRect[],
+  minWidth: number,
+): [number, number] {
+  const blocked = avoid
+    // 立つ空間の上端を 8px 未満かすめるだけの領域は塞がない扱いにする
+    // （頭の上の余白。これで全区間が塞がり、全幅に戻ってしまうのを防ぐ）
+    .filter((a) => Math.min(a.bottom, bottom) - Math.max(a.top, top) >= 8)
+    .map((a) => [Math.max(left, a.left), Math.min(right, a.right)] as const)
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  if (blocked.length === 0) return [left, right];
+  const free: [number, number][] = [];
+  let cursor = left;
+  for (const [a, b] of blocked) {
+    if (a > cursor) free.push([cursor, a]);
+    cursor = Math.max(cursor, b);
+  }
+  if (cursor < right) free.push([cursor, right]);
+  const wide = free.filter(([a, b]) => b - a >= minWidth);
+  return wide.length ? wide[wide.length - 1] : [left, right];
+}
+
+/**
  * 候補矩形から、しるべが乗れる床の一覧を計算する（純粋関数）。
  */
 export function findPerches(
@@ -123,12 +155,26 @@ export function findPerches(
     contentLeftPx + edgeMarginPx,
     Math.max(0, vw - actorWidth),
   );
-  const bottomRight = Math.max(bottomLeft, vw - rightEdgeMarginPx);
+  const fullBottomRight = Math.max(bottomLeft, vw - rightEdgeMarginPx);
+
+  // 下端の床も、立つ空間 [top - actorHeight, top] が避けるべき領域
+  // （data-shirube-avoid・送信ボタン・主ボタン）に被る区間は使わない。
+  // 空いた区間のうち、定位置（右端）にいちばん近いものを床にする。
+  // どこも空いていなければ今までどおり全幅（しるべを消さない）。
+  // ホームの「いつ動くか」の数字と注記に、右下で重なっていた（2026-12-13）。
+  const [bottomLeftFree, bottomRightFree] = freeBottomSpan(
+    bottomLeft,
+    fullBottomRight,
+    bottomTop - actorHeight,
+    bottomTop,
+    avoidRects,
+    actorWidth + 16,
+  );
 
   const bottomPerch: Perch = {
     id: "bottom",
-    left: bottomLeft,
-    right: bottomRight,
+    left: bottomLeftFree,
+    right: bottomRightFree,
     top: bottomTop,
     kind: "bottom",
   };

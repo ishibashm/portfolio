@@ -92,7 +92,7 @@ export function ThermometerGauge({
       data-thermo-state={hasValue ? "ok" : failed ? "failed" : "insufficient"}
       data-thermo-level={hasValue ? clampedLevel.toFixed(3) : ""}
       data-thermo-zone={activeZone ?? ""}
-      className="flex min-w-0 items-center gap-1.5 rounded-lg border border-theme-border/70 bg-theme-subtle/55 px-2 py-0.5"
+      className="flex min-w-0 items-center gap-2.5 rounded-lg border border-theme-border/70 bg-theme-subtle/55 px-2 py-0.5"
     >
       {/* 3段の目盛りラベル（上：熱い ≥80%／中：ふつう 20〜80%／下：冷えている ≤20%） */}
       <div
@@ -126,6 +126,9 @@ export function ThermometerGauge({
         role="img"
         aria-label={`全体の温度：${statusWord}${percentileText ? `（${percentileText}）` : ""}`}
         data-thermo-svg="true"
+        // 「いま」の字が右端で切れたり、右の区切り線に触れたりしないよう、
+        // はみ出しを切らず、右の文との間を広げてある（幅は 38px のまま）
+        overflow="visible"
         className="h-[64px] w-[38px] shrink-0"
       >
         {/* 目盛り線（20% / 50% / 80%） */}
@@ -200,7 +203,7 @@ export function ThermometerGauge({
           <g data-thermo-marker="true">
             <polygon points={trianglePoints} fill={GOLD_ACCENT} />
             <text
-              x={TUBE_X + TUBE_W + 5.4}
+              x={TUBE_X + TUBE_W + 4.8}
               y={markerTextY.toFixed(1)}
               fontSize={10}
               fontWeight={700}

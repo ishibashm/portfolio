@@ -1,4 +1,4 @@
-import type { CotCode, CotRow } from "./marketTypes";
+import type { CotCode, CotRow, Obs } from "./marketTypes";
 
 export const CP_ANX_W_WINDOW = 156;
 export const CP_ANX_W_WEIGHT = 1 / 3;
@@ -41,6 +41,17 @@ function formatIsoDateUtc(ms: number): string {
 export function netRatio(row: CotRow): number | null {
   if (row.oi <= 0) return null;
   return (row.long - row.short) / row.oi;
+}
+
+/** 建玉の行を純建玉比率（%）の観測列にする。建玉 0 の週は飛ばす。 */
+export function cotRowsToPctPoints(rows: readonly CotRow[]): Obs[] {
+  const out: Obs[] = [];
+  for (const row of rows) {
+    const r = netRatio(row);
+    if (r === null) continue;
+    out.push({ date: row.date, value: r * 100 });
+  }
+  return out;
 }
 
 export function contractScore(

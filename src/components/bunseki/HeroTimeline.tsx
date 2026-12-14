@@ -1026,7 +1026,7 @@ function AxisHeader({ axis }: { axis: HeroAxis }) {
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 border-b border-theme-border/70 pb-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:items-end md:gap-x-2">
+    <div className="grid min-w-0 grid-cols-1 border-b border-theme-border/70 pb-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] xl:grid-cols-[7.5rem_minmax(0,1fr)_12.5rem] md:items-end md:gap-x-2">
       <div
         className={
           autoExpandNote
@@ -2344,7 +2344,7 @@ export function HeroTimeline({
               key={row.id}
               data-hero-row={rowAttr}
               data-hero-draw-as={row.drawAs}
-              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] md:gap-y-0 ${
+              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5 py-0.5 md:grid-cols-[7.5rem_minmax(0,1fr)_9.25rem] xl:grid-cols-[7.5rem_minmax(0,1fr)_12.5rem] md:gap-y-0 ${
                 hasDivider ? "mt-0.5 border-t border-theme-border/45 pt-1" : ""
               }`}
             >
@@ -2362,7 +2362,7 @@ export function HeroTimeline({
                 </div>
               </div>
 
-              {/* 今日の値・言葉の判定（モバイル：1行目右、デスクトップ：右列 9.25rem・折り返し可） */}
+              {/* 今日の値・言葉の判定（モバイル：1行目右、デスクトップ：右列 9.25rem、xl 以上は 12.5rem・折り返し可。広い画面で金利の判定が 5 行に折れて下の行に迫っていたため） */}
               <div className="min-w-0 text-right md:order-3">
                 {isRates ? (
                   <div className="space-y-0.5">

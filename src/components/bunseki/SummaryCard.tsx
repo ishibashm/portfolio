@@ -3,9 +3,10 @@ import { HeroTimeline } from "@/components/bunseki/HeroTimeline";
 import { HourlyBand } from "@/components/bunseki/HourlyBand";
 import { ThermometerGauge } from "@/components/bunseki/ThermometerGauge";
 import { TF_LABEL, TF_ORDER, type Tf } from "@/lib/bunseki/chart";
-import type {
-  BuildDecisionLinesResult,
-  DecisionLine,
+import {
+  sanitizeDecisionShort,
+  type BuildDecisionLinesResult,
+  type DecisionLine,
 } from "@/lib/bunseki/decisionLines";
 import { HERO_NOTE, type BuildHeroRowsResult } from "@/lib/bunseki/hero";
 import type {
@@ -84,18 +85,6 @@ function regionHeadingText(region: ResolvedRegion): string {
 
 function decisionRowTone(line: DecisionLine): string {
   return line.muted ? "text-ink-muted" : "text-ink";
-}
-
-/**
- * 最初の画面には統計の％値（前年比◯%など）を出さないため、
- * 買い物・不動産の短縮文から括弧書きの％統計値だけを取り除く。
- * （長期金利 1.07% など今日の値そのものは残す）
- */
-function sanitizeDecisionShort(line: DecisionLine): string {
-  if (line.id === "purchase" || line.id === "estate") {
-    return line.short.replace(/（(?:前年比)?[−+]?\d+(?:\.\d+)?%+\s*）/g, "");
-  }
-  return line.short;
 }
 
 export function SummaryCard({

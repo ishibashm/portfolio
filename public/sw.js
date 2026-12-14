@@ -14,9 +14,37 @@
   - ハッシュ付きの静的資産（/_next/static/）は中身が変わらないので
     cache-first。控えの HTML が参照する資産も残るため、オフラインでも
     スタイル付きで表示できる
+
+  v3 の方針（2026-12-13）:
+  - 開発サーバー（next dev）の CSS は `/_next/static/chunks/...css` の
+    **名前が変わらないまま中身が変わる**（応答は no-cache）。v2 はこれを
+    cache-first で控えたため、手元のブラウザに古い CSS が居座り、新しく
+    足したクラスが当たらず画面が崩れて見えた（ホームの 2 列が 1 列に、
+    避けたい方位の枠が黒に）
+  - localhost / 127.0.0.1 では何も横取りしない（素通し）。v2 の控えは
+    キャッシュ名を上げたので activate で消える
+  - 本番でも、応答の Cache-Control に no-cache / no-store があるもの
+    （中身が変わりうる資産）は控えに入れない。ハッシュ付きの不変資産
+    （immutable）だけを cache-first にする
 */
-const PAGE_CACHE = "cloud-palette-pages-v2";
-const ASSET_CACHE = "cloud-palette-assets-v2";
+const PAGE_CACHE = "cloud-palette-pages-v3";
+const ASSET_CACHE = "cloud-palette-assets-v3";
+
+/* 開発環境（手元の next dev）。ここでは控えも横取りもしない。 */
+const HOSTNAME = new URL(self.location.href || self.location.origin).hostname;
+const IS_LOCAL_DEV =
+  HOSTNAME === "localhost" || HOSTNAME === "127.0.0.1" || HOSTNAME === "[::1]";
+
+/* 中身が変わりうる応答（no-cache / no-store）は控えない。 */
+function isCacheableAsset(response) {
+  if (!response || !response.ok) return false;
+  const cc =
+    (response.headers &&
+      typeof response.headers.get === "function" &&
+      response.headers.get("cache-control")) ||
+    "";
+  return !/no-cache|no-store/i.test(cc);
+}
 
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -50,7 +78,8 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  const keep = [PAGE_CACHE, ASSET_CACHE];
+  // 開発環境では控えを全部消し、自分の登録も外す（素通しで十分）
+  const keep = IS_LOCAL_DEV ? [] : [PAGE_CACHE, ASSET_CACHE];
   event.waitUntil(
     caches
       .keys()
@@ -61,11 +90,19 @@ self.addEventListener("activate", (event) => {
             .map((name) => caches.delete(name)),
         ),
       )
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => {
+        if (IS_LOCAL_DEV && self.registration) {
+          return self.registration.unregister();
+        }
+        return undefined;
+      }),
   );
 });
 
 self.addEventListener("fetch", (event) => {
+  // 開発環境では素通し（古い CSS / HTML を配らない）
+  if (IS_LOCAL_DEV) return;
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
@@ -109,7 +146,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(request, { cacheName: ASSET_CACHE }).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response.ok) {
+          if (isCacheableAsset(response)) {
             event.waitUntil(
               putWithLimit(ASSET_CACHE, request, response.clone(), ASSET_LIMIT),
             );

@@ -297,6 +297,20 @@ export function isOtherShirubeVisible(
   doc: Document = document,
   win: Window = window,
 ): boolean {
+  // ホーム上部のように、一覧を一目で読むことを優先する密な区画では、
+  // 絵が文字を隠さないよう区画が見えている間だけ下へ退く。
+  for (const el of doc.querySelectorAll<HTMLElement>(
+    "[data-shirube-wander-away]",
+  )) {
+    // "mobile"：右の余白（しるべの通り道）を使わずに横幅いっぱいへ広げた
+    // 区画。スマホ幅でだけ退く。PC では今までどおり歩く。
+    if (el.dataset.shirubeWanderAway === "mobile" && win.innerWidth >= 640)
+      continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    const visibleH = Math.min(r.bottom, win.innerHeight) - Math.max(r.top, 0);
+    if (visibleH >= Math.min(r.height * 0.2, 120)) return true;
+  }
   const imgs = doc.querySelectorAll<HTMLImageElement>(
     'img[src*="/guide/shirube-"]',
   );

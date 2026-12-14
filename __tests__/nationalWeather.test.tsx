@@ -270,10 +270,12 @@ it("地図と表をサーバー描画し、ホームでクエリ起点を受け�
   const section = renderToStaticMarkup(await TodayOverview());
   expect(section).toContain("今日の天気と方位");
   expect(section).toContain("今日の恋愛の目安");
-  const boardAsideEnd = section.indexOf("</aside>");
+  // 日盤（3×3）は最初の画面の「今日の要点」の札に移した。恋愛の目安より前に出る。
+  const dayBoard = section.indexOf("今日の日盤（全国共通、北が上）");
   const loveHeading = section.indexOf("今日の恋愛の目安");
-  expect(boardAsideEnd).toBeGreaterThan(-1);
-  expect(loveHeading).toBeGreaterThan(boardAsideEnd);
+  expect(dayBoard).toBeGreaterThan(-1);
+  expect(loveHeading).toBeGreaterThan(dayBoard);
+  expect(section.indexOf("今日の吉方位")).toBeLessThan(dayBoard);
   expect(section).not.toContain("<form");
   expect(section).not.toContain("<input");
   expect(section).not.toContain("<script");
@@ -294,7 +296,7 @@ it("地図と表をサーバー描画し、ホームでクエリ起点を受け�
   expect(home).not.toMatch(/searchParams/);
   expect(home).not.toMatch(/cookies\(/);
   expect(home).toMatch(/export const revalidate = 300/);
-  expect(main).toContain("<TodayOverview origin={origin}");
+  expect(main).toMatch(/<TodayOverview\s+origin=\{origin\}/);
   const source = readFileSync("src/components/home/TodayOverview.tsx", "utf8");
   expect(source).not.toMatch(/^"use client"/m);
 });
@@ -354,7 +356,10 @@ it("東京から見た方位は気学の伝統的な区切りで、共通の凶�
     <TodayOverviewCard data={null} board={board} />,
   );
   expect(empty).toContain("いま天気を取得できません。");
-  expect(empty).toContain("今日の日盤（全国共通）");
+  // 天気が取れなくても、全員に共通の避けたい方位は出す（日盤の 3×3 は要点の札へ移した）。
+  expect(empty).toContain("全員に共通の避けたい方位");
+  for (const item of board.common)
+    expect(empty).toContain(`${item.label}（${item.reason}）`);
 });
 it("狭い画面の短い天気", () => {
   expect(

@@ -59,15 +59,19 @@ it("ホームは入力なしのサーバー描画で、天気の直下に置く"
   expect(source).not.toMatch(/^"use client"/m);
   expect(source).not.toContain("geolocation");
   const home = readFileSync("src/components/home/HomeMain.tsx", "utf8");
-  expect(home).toContain(
-    "<TodayHoursPanel origin={origin} birthDate={birthDate} />",
+  const overview = readFileSync(
+    "src/components/home/TodayOverview.tsx",
+    "utf8",
   );
-  expect(home.indexOf("<TodayOverview origin={origin}")).toBeLessThan(
-    home.indexOf("<TodayHoursPanel origin={origin} birthDate={birthDate} />"),
+  expect(overview).toContain(
+    "<TodayHoursPanel origin={origin} birthDate={birth} />",
   );
-  expect(
-    home.indexOf("<TodayHoursPanel origin={origin} birthDate={birthDate} />"),
-  ).toBeLessThan(home.indexOf("<AgentEntry"));
+  expect(overview.indexOf('panel="decision"')).toBeLessThan(
+    overview.indexOf("<TodayHoursPanel"),
+  );
+  expect(home.indexOf("<TodayOverview")).toBeLessThan(
+    home.indexOf("<AgentEntry"),
+  );
   expect(readFileSync("src/app/page.tsx", "utf8")).toMatch(
     /export const revalidate = 300/,
   );

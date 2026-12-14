@@ -381,6 +381,8 @@ function WeatherRows({
 /**
  * 10 都市の表。地図の札と同じ都市を、狭い画面用と広い画面用で
  * 2 表にすると HTML に同じ行が二度入る。表は 1 つだけ置く。
+ * 長いのでたたんでおく（開いたままだと左列だけが長くなり、右列の下が空いた）。
+ * HTML の details なので JavaScript は使わず、中身は HTML に残る。
  */
 export function NationalWeatherTable({
   data,
@@ -390,14 +392,19 @@ export function NationalWeatherTable({
   directions?: CityDirections;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-xs">
-        <caption className="text-left font-semibold">
-          10都市の今日の天気（表）
-        </caption>
-        <WeatherRows data={data} directions={directions} compact={false} />
-      </table>
-    </div>
+    <details className="rounded-2xl border border-theme-border text-xs">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline min-[1400px]:py-1.5">
+        10都市の表を開く（最低気温・降水確率・明日）
+      </summary>
+      <div className="overflow-x-auto px-2 pb-3">
+        <table className="w-full text-left text-xs">
+          <caption className="text-left font-semibold">
+            10都市の今日の天気（表）
+          </caption>
+          <WeatherRows data={data} directions={directions} compact={false} />
+        </table>
+      </div>
+    </details>
   );
 }
 

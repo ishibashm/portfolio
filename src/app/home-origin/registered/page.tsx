@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HomeMain } from "@/components/home/HomeMain";
 import { homeMetadata } from "@/lib/homePage";
-import { resolveOrigin } from "@/lib/todayWeather/origin";
+import { resolveHomeOrigin } from "@/lib/home/homeOrigin";
 import { getRegisteredProfile } from "@/lib/todayWeather/registeredOrigin";
 
 /**
@@ -28,9 +28,11 @@ export default async function RegisteredHomePage({
   const registered = profile?.origin ?? null;
   return (
     <HomeMain
-      origin={resolveOrigin(from, registered)}
+      origin={resolveHomeOrigin(from, registered)}
       registered={registered}
       birthDate={profile?.birthDate}
+      // リクエストごとに描くので、指標の集計は長く待たない
+      digestBudgetMs={2500}
     />
   );
 }

@@ -22,7 +22,7 @@ export function TodayLoveOutlookPlate() {
   return (
     <InViewOnce
       as="div"
-      className="motion-plate-sweep overflow-hidden border-b border-theme-gold/40 bg-[#00142d]"
+      className="motion-plate-sweep min-[1400px]:[--love-plate-height:5.25rem] overflow-hidden border-b border-theme-gold/40 bg-[#00142d]"
     >
       <Image
         src="/home/love-horoscope-header.webp"
@@ -31,7 +31,17 @@ export function TodayLoveOutlookPlate() {
         height={720}
         sizes="(min-width: 100rem) 24rem, (min-width: 64rem) 56rem, 100vw"
         loading="lazy"
-        className="aspect-[11/5] h-auto w-full object-cover object-[center_48%] @min-[52rem]:aspect-[3/1] @min-[52rem]:object-center"
+        // 1400px 以上のホームは 2 列の左に入り、全幅のころの半分の幅なので、
+        // 帯も低くする（左右の下端をそろえる調整も兼ねる）。
+        // 高さの上限はインラインでも決める。クラスだけだと、CSS が古いまま
+        // 届いた画面で 16:9 の全高（広い画面で 900px 近く）に戻った。
+        style={{
+          width: "100%",
+          height: "clamp(4rem, 9vw, 8rem)",
+          maxHeight: "var(--love-plate-height, none)",
+          objectFit: "cover",
+        }}
+        className="aspect-[5/1] h-auto w-full object-cover object-[center_48%] @min-[56rem]:aspect-[8/1] @min-[56rem]:object-center"
       />
       <span aria-hidden="true" className="pointer-events-none absolute inset-0">
         {BANNER_STARS.map((star, index) => (

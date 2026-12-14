@@ -135,11 +135,11 @@ export function TodayHoursCard({
   return (
     <section
       aria-labelledby="today-hours-heading"
-      className="w-full max-w-[1700px] space-y-3 rounded-3xl border border-theme-border dark:border-theme-border bg-theme-surface/95 dark:bg-theme-surface p-4 text-ink dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:space-y-4 md:p-8"
+      className="@container w-full max-w-[1700px] space-y-3 rounded-3xl border border-theme-border dark:border-theme-border bg-theme-surface/95 dark:bg-theme-surface p-4 text-ink dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:space-y-4 md:p-5"
     >
       <div>
         <h2 id="today-hours-heading" className="text-xl font-bold">
-          今日の吉方位と時間
+          <span data-shirube-avoid>今日の吉方位と時間</span>
         </h2>
         <p className="text-xs text-slate-600 dark:text-ink-muted">
           <time dateTime={data.date}>{data.date}</time>
@@ -149,11 +149,15 @@ export function TodayHoursCard({
           </Link>
         </p>
       </div>
-      <div className="grid gap-4 min-[744px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      {/* 左に今の刻と方位の一覧、右に方位盤、下に横幅いっぱいの折りたたみ。
+          以前は右が折りたたみの 1 行だけで、札の右半分が空いていた。列の幅は
+          画面ではなく札の幅で決める（2 列のホームでは札が画面の半分以下）。 */}
+      <h3 className="text-base font-bold">
+        今の刻：{current.branch}の刻{" "}
+        <span className="whitespace-nowrap">{currentTime}</span>
+      </h3>
+      <div className="grid items-start gap-4 @min-[20rem]:grid-cols-2">
         <div className="min-w-0 space-y-3">
-          <h3 className="text-base font-bold">
-            今の刻：{current.branch}の刻 {currentTime}
-          </h3>
           <p className="text-xs font-semibold">全員に共通の避けたい方位</p>
           <ul className="flex flex-wrap gap-1 text-xs">
             {current.unlucky.length ? (
@@ -196,85 +200,85 @@ export function TodayHoursCard({
               />
             </div>
           )}
-          <div
-            role="img"
-            aria-label={`今の刻の方位盤（北が上）。${current.branch}の刻。吉：${list(board.lucky)}。避けたい：${list(board.unlucky)}。残りは平。`}
-            className="grid w-full max-w-[13rem] grid-cols-3 gap-1 text-center"
-          >
-            {grid.map((direction) => {
-              const label =
-                direction === "CENTER" ? "" : DIRECTION_LABELS[direction];
-              const bad =
-                direction === "CENTER"
-                  ? undefined
-                  : board.unlucky.find((item) => item.startsWith(`${label}（`));
-              const lucky = board.lucky.includes(label);
-              return (
-                <div
-                  key={direction}
-                  aria-hidden="true"
-                  className={`rounded-md border px-0.5 py-2 text-xs ${bad ? "border-rose-400 dark:border-theme-border bg-theme-gold-soft dark:bg-theme-bad-soft text-rose-900 dark:text-theme-bad" : lucky ? "border-emerald-400 dark:border-theme-border bg-emerald-50 dark:bg-theme-good-soft text-emerald-900 dark:text-theme-good" : direction === "CENTER" ? "border-amber-300 dark:border-theme-border bg-amber-50 dark:bg-theme-gold-soft" : "border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface"}`}
-                >
-                  <span className="block font-bold">
-                    {direction === "CENTER" ? `${current.branch}の刻` : label}
-                  </span>
-                  <span className="block text-[10px]">
-                    {direction === "CENTER"
-                      ? current.center
-                      : bad
-                        ? bad.split("（")[1].replace("）", "")
-                        : lucky
-                          ? "吉"
-                          : "平"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
         </div>
-        <details className="min-w-0 text-xs">
-          <summary className="min-h-11 cursor-pointer rounded-lg bg-slate-100 dark:bg-theme-subtle p-3 font-semibold text-slate-800 dark:text-ink">
-            本命星別の今の刻と、十二支の時間帯を見る
-          </summary>
-          <div className="mt-3 space-y-2">
-            {stars.map((star) => (
-              <details
-                key={star.star}
-                name="home-honmei-hours"
-                className={`rounded-lg border p-2 ${star.star === selected?.star ? "border-accent bg-theme-accent-soft" : "border-theme-border"}`}
+        <div
+          role="img"
+          aria-label={`今の刻の方位盤（北が上）。${current.branch}の刻。吉：${list(board.lucky)}。避けたい：${list(board.unlucky)}。残りは平。`}
+          className="grid w-full max-w-[13rem] grid-cols-3 gap-1 text-center @min-[20rem]:max-w-none"
+        >
+          {grid.map((direction) => {
+            const label =
+              direction === "CENTER" ? "" : DIRECTION_LABELS[direction];
+            const bad =
+              direction === "CENTER"
+                ? undefined
+                : board.unlucky.find((item) => item.startsWith(`${label}（`));
+            const lucky = board.lucky.includes(label);
+            return (
+              <div
+                key={direction}
+                aria-hidden="true"
+                className={`rounded-md border px-0.5 py-2 text-xs ${bad ? "border-rose-400 dark:border-theme-border bg-theme-gold-soft dark:bg-theme-bad-soft text-rose-900 dark:text-theme-bad" : lucky ? "border-emerald-400 dark:border-theme-border bg-emerald-50 dark:bg-theme-good-soft text-emerald-900 dark:text-theme-good" : direction === "CENTER" ? "border-amber-300 dark:border-theme-border bg-amber-50 dark:bg-theme-gold-soft" : "border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface"}`}
               >
-                <summary className="min-h-11 cursor-pointer">
-                  <span className="inline-grid w-[calc(100%-1.5rem)] gap-1.5 align-middle min-[1100px]:grid-cols-[6rem_minmax(0,1fr)_minmax(0,2fr)_auto]">
-                    <span className="font-bold">
-                      {star.name}
-                      {star.star === selected?.star ? "（あなた）" : ""}
-                    </span>
-                    <span className="flex flex-wrap items-center gap-1">
-                      今の吉 <LuckyChips items={star.lucky} inline />
-                    </span>
-                    <span className="text-ink dark:text-ink">
-                      追加で避けたい：
-                      {list(additionalUnlucky(star.keyed, current.keyed))}
-                    </span>
-                    <span className="text-slate-600 dark:text-ink-muted underline underline-offset-2">
-                      時間帯を開く
-                    </span>
-                  </span>
-                </summary>
-                <div className="mt-2">
-                  <HourTable
-                    hours={
-                      data.stars.find((item) => item.star === star.star)!.hours
-                    }
-                    currentBranch={current.branch}
-                    caption={`${star.name}の時間帯別方位（${origin.name}基準）`}
-                  />
-                </div>
-              </details>
-            ))}
-          </div>
-        </details>
+                <span className="block font-bold">
+                  {direction === "CENTER" ? `${current.branch}の刻` : label}
+                </span>
+                <span className="block text-[10px]">
+                  {direction === "CENTER"
+                    ? current.center
+                    : bad
+                      ? bad.split("（")[1].replace("）", "")
+                      : lucky
+                        ? "吉"
+                        : "平"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
+      <details className="min-w-0 text-xs">
+        <summary className="min-h-11 cursor-pointer rounded-lg bg-slate-100 dark:bg-theme-subtle p-3 font-semibold text-slate-800 dark:text-ink">
+          本命星別の今の刻と、十二支の時間帯を見る
+        </summary>
+        <div className="mt-3 space-y-2">
+          {stars.map((star) => (
+            <details
+              key={star.star}
+              name="home-honmei-hours"
+              className={`rounded-lg border p-2 ${star.star === selected?.star ? "border-accent bg-theme-accent-soft" : "border-theme-border"}`}
+            >
+              <summary className="min-h-11 cursor-pointer">
+                <span className="inline-grid w-[calc(100%-1.5rem)] gap-1.5 align-middle @min-[48rem]:grid-cols-[8rem_minmax(0,1fr)_minmax(0,2fr)_auto]">
+                  <span className="font-bold">
+                    {star.name}
+                    {star.star === selected?.star ? "（あなた）" : ""}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-1">
+                    今の吉 <LuckyChips items={star.lucky} inline />
+                  </span>
+                  <span className="text-ink dark:text-ink">
+                    追加で避けたい：
+                    {list(additionalUnlucky(star.keyed, current.keyed))}
+                  </span>
+                  <span className="text-slate-600 dark:text-ink-muted underline underline-offset-2">
+                    時間帯を開く
+                  </span>
+                </span>
+              </summary>
+              <div className="mt-2">
+                <HourTable
+                  hours={
+                    data.stars.find((item) => item.star === star.star)!.hours
+                  }
+                  currentBranch={current.branch}
+                  caption={`${star.name}の時間帯別方位（${origin.name}基準）`}
+                />
+              </div>
+            </details>
+          ))}
+        </div>
+      </details>
       <p className="text-xs">
         <Link href="/houi/today" className="text-accent underline">
           詳しい日盤と、現在地での今の刻を見る
@@ -294,7 +298,7 @@ export function TodayHoursCard({
   );
 }
 
-export async function TodayHoursPanel({
+export function TodayHoursPanel({
   origin = TOKYO_ORIGIN,
   birthDate,
 }: { origin?: Origin; birthDate?: string } = {}) {
