@@ -1,5 +1,6 @@
 import { addDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
+import { cleanSortedPoints } from "../datePoints";
 import { MIN_PERCENTILE_SAMPLE, percentileOf } from "../decisionStats";
 import { RANGES } from "../timeline";
 
@@ -53,17 +54,6 @@ export function quantileSorted(
   const hi = Math.ceil(pos);
   if (lo === hi) return sortedAsc[lo];
   return sortedAsc[lo] + (sortedAsc[hi] - sortedAsc[lo]) * (pos - lo);
-}
-
-function cleanSortedPoints(points: readonly DatePoint[]): DatePoint[] {
-  const byDate = new Map<string, number>();
-  for (const p of points) {
-    if (!Number.isFinite(p.value)) continue;
-    byDate.set(p.date, p.value);
-  }
-  return Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
 }
 
 /**
