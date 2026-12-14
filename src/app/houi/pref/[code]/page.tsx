@@ -8,6 +8,8 @@ import { rankRents, rentFaqs } from "@/lib/rentOverview";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
+import { PrefDirectionRent } from "@/components/houi/PrefDirectionRent";
+import { directionRentSummary } from "@/lib/prefDirectionRent";
 import {
   ArticleJsonLd,
   BreadcrumbJsonLd,
@@ -173,6 +175,8 @@ export default async function Page({
     ...g,
     areas: editorialFirst(g.areas),
   }));
+  /* 方位ごとの家賃の中央値と差。並び替え前の公表値から作る */
+  const directionRent = directionRentSummary(HOUSING, stats.byDirection);
   const path = `/houi/pref/${code}`;
   const affiliate = offersForPath(path)[0];
 
@@ -300,6 +304,12 @@ export default async function Page({
               </summary>
               <RentComparisonTable title="県内の比較対象一覧" rows={ranked} />
             </details>
+
+            <PrefDirectionRent
+              pref={pref}
+              year={HOUSING.year}
+              summary={directionRent}
+            />
 
             <section className="mt-10">
               <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">
