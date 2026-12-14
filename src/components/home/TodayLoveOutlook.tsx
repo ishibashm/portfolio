@@ -166,24 +166,24 @@ export function TodayLoveOutlook({
         </svg>
       ))}
       <header className="border-b border-theme-gold pb-[3px]">
-        <div className="grid gap-1 border-b border-theme-gold/40 px-3 pt-2 pb-1 @min-[52rem]:grid-cols-2 @min-[52rem]:items-center">
+        <div className="grid gap-1 border-b border-theme-gold/40 px-3 pt-2 pb-1 @min-[56rem]:grid-cols-2 @min-[56rem]:items-center">
           <p
             aria-hidden="true"
             className="font-sans text-[0.625rem] font-semibold tracking-[0.24em] text-theme-gold"
           >
             DAILY HOROSCOPE
           </p>
-          <p className="flex flex-wrap gap-x-3 text-xs text-ink-muted @min-[52rem]:justify-between">
+          <p className="flex flex-wrap gap-x-3 text-xs text-ink-muted @min-[56rem]:justify-between">
             <time dateTime={date}>{formatJapaneseDate(date)}</time>
             <span>中宮　{STAR_NAMES[center]}</span>
           </p>
         </div>
         <TodayLoveOutlookPlate />
-        <div className="grid gap-1 border-b-2 border-accent px-3 pt-2 pb-2 @min-[52rem]:grid-cols-[1fr_auto] @min-[52rem]:items-end">
+        <div className="grid gap-1 border-b-2 border-accent px-3 pt-2 pb-2 @min-[56rem]:grid-cols-[1fr_auto] @min-[56rem]:items-end">
           <div className="space-y-1">
             <h3
               id="today-love-heading"
-              className="font-shippori flex items-center gap-2 text-lg font-semibold tracking-wider text-accent @min-[52rem]:text-xl"
+              className="font-shippori flex items-center gap-2 text-lg font-semibold tracking-wider text-accent @min-[56rem]:text-xl"
             >
               <svg
                 aria-hidden="true"
@@ -253,7 +253,7 @@ export function TodayLoveOutlook({
           吉方位ありの目安：{sharedAction}
         </p>
       )}
-      <ul className="grid grid-cols-1 @max-[52rem]:divide-y @max-[52rem]:divide-theme-border @min-[36rem]:@max-[52rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
+      <ul className="grid grid-cols-1 @max-[56rem]:divide-y @max-[56rem]:divide-theme-border @min-[34rem]:@max-[56rem]:grid-cols-2 @min-[56rem]:grid-cols-3">
         {items.map(
           ({ star, name, href, sitting, sittingKind, luckyHints, action }) => {
             const hasLucky = luckyHints.length > 0;
@@ -262,7 +262,7 @@ export function TodayLoveOutlook({
             return (
               <li
                 key={star}
-                className="motion-reveal group min-w-0 space-y-1 px-3 py-1.5 @min-[52rem]:nth-[n+4]:border-t @min-[52rem]:not-nth-[3n+1]:border-l @min-[52rem]:border-theme-border"
+                className="motion-reveal group min-w-0 space-y-1 px-3 py-1.5 @min-[56rem]:nth-[n+4]:border-t @min-[56rem]:not-nth-[3n+1]:border-l @min-[56rem]:border-theme-border"
                 style={{
                   ["--i" as string]: star - 1,
                   writingMode: "horizontal-tb",

@@ -40,7 +40,11 @@ export default async function Home({
     registered,
   );
   return (
-    <div className="min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans">
+    // スマホの main には、しるべの通り道として右に 52px の余白がある。見出しと
+    // 札の区画では左右がそろわず見出しも細く折れたので、ここで打ち消して横幅
+    // いっぱいに使う（その区画が見えている間、しるべは退く）。しるべが歩く
+    // 下の区画には、同じ余白を付け直してある。
+    <div className="min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
       <ScrollReset />
       {/* Background Soft Glow Auras */}
       <div className="fixed top-[-10vw] left-[-10vw] w-[40vw] h-[40vw] bg-theme-accent-soft rounded-full blur-[100px] pointer-events-none -z-10" />
@@ -56,11 +60,16 @@ export default async function Home({
       {/* 見出しの帯。最初の画面に「今日の要点」が収まるよう、1〜2 行に詰めた
           （以前は大きな横断幕で 1440px の画面の上半分を使っていた）。h1・説明文・
           リンクはそのまま。しるべの絵は右端の丸いアイコンにした（同じ絵・同じ行き先）。 */}
-      <header className="relative overflow-hidden w-full max-w-[1700px] bg-theme-surface backdrop-blur-xl border border-theme-border px-4 py-3 md:px-5 rounded-3xl shadow-sm dark:border-[#C9A45C]/35 dark:bg-[#0B1222]">
+      <header
+        data-shirube-wander-away="mobile"
+        className="relative overflow-hidden w-full max-w-[1700px] bg-theme-surface backdrop-blur-xl border border-theme-border px-4 py-3 md:px-5 rounded-3xl shadow-sm dark:border-[#C9A45C]/35 dark:bg-[#0B1222]"
+      >
         {/* 金の羅盤の線画（飾り）。h1 とは重ねず、右上の余白に小さく置く。 */}
         <CompassDial className="pointer-events-none absolute -right-6 -top-8 hidden h-24 w-24 opacity-30 md:block" />
         <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          {/* 768px 未満は、名前と起点／見出し／ボタンの 3 行に分ける。1 行に
+              並べると、縮まないボタンに押されて見出しが 1 行 2 文字になった。 */}
+          <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1.5 md:flex-1 md:basis-0 md:gap-y-1">
             <span className="inline-flex items-center gap-1.5">
               <span className="rounded-xl bg-accent p-1.5 text-on-accent">
                 <Compass className="h-4 w-4" width={16} height={16} />
@@ -69,7 +78,7 @@ export default async function Home({
                 {SITE_NAME}
               </span>
             </span>
-            <h1 className="text-lg md:text-2xl font-bold tracking-tight text-ink font-serif leading-snug">
+            <h1 className="order-1 w-full text-balance md:order-none md:w-auto text-lg md:text-2xl font-bold tracking-tight text-ink font-serif leading-snug">
               {SITE_TAGLINE}
             </h1>
             <OriginPicker
@@ -117,58 +126,62 @@ export default async function Home({
           決まる**ので、頁の一番上に置く。以前は下のダッシュボードの
           「1. プロフィール」タブの中にあり、開いた人はまず未入力のままの
           結果を見ていた（利用者の指摘）。 */}
-      <AgentEntry />
-      <PurposeLinks />
-      <HonmeiStarLinks />
-      <QuickProfileBar />
+      <div className="flex w-full flex-col items-center gap-4 max-sm:pr-[var(--shirube-mobile-content-gutter)]">
+        <AgentEntry />
+        <PurposeLinks />
+        <HonmeiStarLinks />
+        <QuickProfileBar />
 
-      {/* 中核ページへの導線。siteStructure の定義がそのまま並ぶので、
+        {/* 中核ページへの導線。siteStructure の定義がそのまま並ぶので、
           ナビ・メタデータ・llms.txt と説明がずれない。
 
           10 枚をフラットに並べると、似た名前の道具（時期を分析する／
           日取りを選ぶ など）の区別が付かない。意思決定の 3 つの問い
           （どこへ・いつ・いくら）で群にして、見出しを立てる。群の定義は
           siteStructure（サイドバーと同じもの）。 */}
-      <div className="w-full max-w-[1700px] space-y-8">
-        {ROUTE_GROUPS.map((g) => (
-          <section key={g.key}>
-            <h2 className="text-lg font-bold text-ink font-serif">{g.label}</h2>
-            <p className="text-xs text-ink-muted mt-1">{g.note}</p>
-            {/* 幅を広げたぶん、2 列のままだと 1 枚が 800px を超えて説明文が
+        <div className="w-full max-w-[1700px] space-y-8">
+          {ROUTE_GROUPS.map((g) => (
+            <section key={g.key}>
+              <h2 className="text-lg font-bold text-ink font-serif">
+                {g.label}
+              </h2>
+              <p className="text-xs text-ink-muted mt-1">{g.note}</p>
+              {/* 幅を広げたぶん、2 列のままだと 1 枚が 800px を超えて説明文が
                 2 行しかない札が間延びする。広い画面では列を増やして、札の
                 縦横比を今までの見え方に近づける。 */}
-            <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-              {CORE_ROUTES.filter((r) => r.group === g.key).map((r) => (
-                <Link
-                  key={r.href}
-                  href={r.href}
-                  className="group bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl p-6 shadow-sm hover:shadow-lg hover:border-accent transition-all"
-                >
-                  <h3 className="text-base font-bold text-ink font-serif flex items-center gap-2">
-                    {r.label}
-                    <ArrowRight className="w-4 h-4 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h3>
-                  <p
-                    className="line-clamp-2 text-xs text-ink-muted mt-2 leading-relaxed"
-                    title={r.summary}
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {CORE_ROUTES.filter((r) => r.group === g.key).map((r) => (
+                  <Link
+                    key={r.href}
+                    href={r.href}
+                    className="group bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl p-6 shadow-sm hover:shadow-lg hover:border-accent transition-all"
                   >
-                    {r.summary}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+                    <h3 className="text-base font-bold text-ink font-serif flex items-center gap-2">
+                      {r.label}
+                      <ArrowRight className="w-4 h-4 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </h3>
+                    <p
+                      className="line-clamp-2 text-xs text-ink-muted mt-2 leading-relaxed"
+                      title={r.summary}
+                    >
+                      {r.summary}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
 
-      {/* 「いまの方位と時刻」（SolarTimeClock）はここに埋め込んであったが、
+        {/* 「いまの方位と時刻」（SolarTimeClock）はここに埋め込んであったが、
           /relocation/dashboard に頁として移した。CORE_ROUTES の札から辿る。
           下までスクロールした人に約 1.2MB の JS（lunar-javascript を含む）を
           必ず配っていたのと、利用者の「重いし使い勝手が良くない」の指摘による。 */}
 
-      {/* Monetization Native Ad Banner Unit */}
-      <div className="w-full max-w-[1700px]">
-        <AdBanner />
+        {/* Monetization Native Ad Banner Unit */}
+        <div className="w-full max-w-[1700px]">
+          <AdBanner />
+        </div>
       </div>
 
       {/* 著作権表示と案内リンクは全頁共通の SiteFooter（layout）へ移した。 */}

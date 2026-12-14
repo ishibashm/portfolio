@@ -4,7 +4,7 @@
  *
  *   node scripts/check_home_layout.mjs [URL]   # 既定 http://localhost:3200/
  *
- * 幅 320 / 390 / 768 / 1024 / 1280 / 1366 / 1440 / 1700 / 1920 × 明暗で頁を開き、次を数える。
+ * 幅 320 / 390 / 640 / 767 / 768 / 1024 / 1280 / 1366 / 1440 / 1700 / 1920 × 明暗で頁を開き、次を数える。
  * 1 つでも見つかれば終了コード 1。
  *
  * - 頁の横スクロール（scrollWidth > clientWidth）
@@ -29,6 +29,12 @@
  *   こと（起点が東京以外でも測る）。長い表をたたまずに左列へ置いたとき、
  *   右列の下が 1440px で約 1,200px 空いた（2026-12-14）。差は毎回印字する
  * - (f) たたんだ表が HTML に残り、キーボード（Enter）で開けること
+ * - (g) 768px 未満で、見出し（h1）が細く折れていないこと（4 行以上、または
+ *   札の幅の 8 割未満で折り返し）と、見出しと札の左右の余白がそろうこと。
+ *   390px で 1 行 2 文字に折れていたのに、上の検査は素通りしていた
+ * - (h) 指標の観測日・観測月が省略されていないこと（全幅）
+ * - (i) 「今日の吉方位と時間」の札の中で右側が空いていないこと（2 列のとき）。
+ *   折りたたみを全部開いても枠からはみ出さないこと
  * - (d) スマホ幅でマスを押すと、詳細カードと aria-pressed が切り替わること
  *
  * playwright（devDependencies）を使う。ブラウザは手元の Edge、無ければ Chrome。
@@ -36,7 +42,7 @@
 import { chromium } from "playwright";
 
 const url = process.argv[2] ?? "http://localhost:3200/";
-const WIDTHS = [320, 390, 768, 1024, 1280, 1366, 1440, 1700, 1920];
+const WIDTHS = [320, 390, 640, 767, 768, 1024, 1280, 1366, 1440, 1700, 1920];
 /** 左右の列の最後のパネルの下端の差（px）。既定表示でここまで。 */
 const MAX_COLUMN_GAP = 150;
 const SCHEMES = ["light", "dark"];
@@ -191,6 +197,95 @@ function inspectDashboard() {
     ).length;
   if (indicatorCount !== 8)
     problems.push(`指標が 8 個ではない（${indicatorCount ?? 0}個）`);
+  return problems;
+}
+
+/** (g) 狭い幅の見出しの折れ方と、左右の余白。 */
+function inspectNarrowHeading() {
+  if (innerWidth >= 768) return [];
+  const problems = [];
+  const h1 = document.querySelector("h1");
+  const header = h1?.closest("header");
+  if (!h1 || !header) return ["見出し（h1）が無い"];
+  const range = document.createRange();
+  range.selectNodeContents(h1);
+  const lines = new Set(
+    [...range.getClientRects()]
+      .filter((r) => r.width > 0)
+      .map((r) => Math.round(r.top)),
+  ).size;
+  const width = h1.getBoundingClientRect().width;
+  const cs = getComputedStyle(header);
+  const inner =
+    header.clientWidth -
+    parseFloat(cs.paddingLeft) -
+    parseFloat(cs.paddingRight);
+  if (lines > 3 || (lines > 1 && width < inner * 0.8))
+    problems.push(
+      `見出しが細く折れている（${lines} 行・幅 ${Math.round(width)}px／${Math.round(inner)}px）`,
+    );
+  for (const [name, e] of [
+    ["見出し", header],
+    ["札", document.querySelector("[data-home-column]")],
+  ]) {
+    const r = e.getBoundingClientRect();
+    const right = document.documentElement.clientWidth - r.right;
+    if (Math.abs(r.left - right) > 2)
+      problems.push(
+        `${name}の左右の余白がそろっていない（左 ${Math.round(r.left)}px・右 ${Math.round(right)}px）`,
+      );
+  }
+  return problems;
+}
+
+/** (h) 指標の観測日・観測月の省略。 */
+function inspectObserved() {
+  const spans = [
+    ...document.querySelectorAll("#today-decisions button span"),
+  ].filter(
+    (e) =>
+      !e.children.length && /^観測[月 ]/.test((e.textContent ?? "").trim()),
+  );
+  if (!spans.length) return ["指標の観測日が見つからない"];
+  // scrollWidth は整数に丸まり、1px 未満の差で「…」になるのを見落とす。
+  // 文字そのものの幅と比べる。
+  return spans.flatMap((e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const text = range.getBoundingClientRect().width;
+    const box = e.getBoundingClientRect();
+    const cut = text > box.width + 0.05;
+    const out =
+      box.right > e.closest("button").getBoundingClientRect().right + 0.5;
+    return cut || out
+      ? [
+          `観測日が省略されている：「${e.textContent.trim()}」（枠 ${box.width.toFixed(1)}px・字 ${text.toFixed(1)}px）`,
+        ]
+      : [];
+  });
+}
+
+/** (i) 今の刻の札の中の右側の空き。たたんだ状態で、2 列のときに見る。 */
+function inspectHoursFill() {
+  const card = document.querySelector(
+    'section[aria-labelledby="today-hours-heading"]',
+  );
+  const column = card?.closest("[data-home-column]");
+  if (!card || !column) return ["今の刻の札が無い"];
+  if (column.getBoundingClientRect().left < innerWidth / 2) return [];
+  const cs = getComputedStyle(card);
+  const box = card.getBoundingClientRect();
+  const left = box.left + parseFloat(cs.paddingLeft);
+  const right = box.right - parseFloat(cs.paddingRight);
+  const board = card.querySelector('[role="img"]').getBoundingClientRect();
+  const details = card.querySelector("details").getBoundingClientRect();
+  const problems = [];
+  if (right - board.right > 24)
+    problems.push(
+      `今の刻の札の右側が空いている（盤の右 ${Math.round(right - board.right)}px）`,
+    );
+  if (details.width < (right - left) * 0.95)
+    problems.push("時間帯の折りたたみが札の横幅いっぱいでない");
   return problems;
 }
 
@@ -362,6 +457,9 @@ for (const width of WIDTHS) {
     problems.push(...(await page.evaluate(inspectDashboard)));
     const gap = await page.evaluate(measureColumnGap);
     problems.push(...gapProblems(gap));
+    problems.push(...(await page.evaluate(inspectNarrowHeading)));
+    problems.push(...(await page.evaluate(inspectObserved)));
+    problems.push(...(await page.evaluate(inspectHoursFill)));
     if (width <= 390) {
       problems.push(...(await page.evaluate(inspectMiniCells)));
       problems.push(...(await page.evaluate(inspectOrphans)));
@@ -574,6 +672,26 @@ for (const width of [390, 1440]) {
       `${ok ? "✓" : "✗"} ${width}px「${text}」をキーで開く（行 ${rows}・はみ出し ${overflow}px）`,
     );
   }
+  await page.close();
+}
+
+/** (i) 今の刻の折りたたみを、中の星の表まで開いても崩れないこと。 */
+for (const width of [320, 390, 768, 1280, 1440, 1920]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  await page.goto(url, { waitUntil: "load", timeout: 120_000 });
+  await page.waitForTimeout(2500);
+  const selector = 'section[aria-labelledby="today-hours-heading"]';
+  await page.evaluate((sel) => {
+    const card = document.querySelector(sel);
+    card.querySelector("details").open = true;
+    card.querySelector('details[name="home-honmei-hours"]').open = true;
+  }, selector);
+  const problems = await page.evaluate(inspect, [selector]);
+  failed += problems.length;
+  console.log(
+    `${problems.length ? "✗" : "✓"} ${width}px 時間帯の折りたたみを開いた状態`,
+  );
+  for (const p of problems.slice(0, 10)) console.log(`    ${p}`);
   await page.close();
 }
 

@@ -424,6 +424,21 @@ describe("ホームへの置き方", () => {
     expect(at("<TodayHoursPanel")).toBeLessThan(at("<TodaySources"));
   });
 
+  it("スマホで右の余白を打ち消すのは見出しと札だけ。下の区画には付け直す", () => {
+    const page = src("src/app/page.tsx");
+    const gutter = "[var(--shirube-mobile-content-gutter)]";
+    expect(page).toContain(`max-sm:-mr-${gutter}`);
+    expect(page.indexOf("<TodayOverview ")).toBeLessThan(
+      page.indexOf(`max-sm:pr-${gutter}`),
+    );
+    expect(page.indexOf(`max-sm:pr-${gutter}`)).toBeLessThan(
+      page.indexOf("<AgentEntry"),
+    );
+    // 余白を打ち消した区画では、しるべが文字に重ならないよう退く
+    expect(page).toContain('data-shirube-wander-away="mobile"');
+    expect(overview).toContain('data-shirube-wander-away="mobile"');
+  });
+
   it("経済の札だけ Suspense で後から流す（最初の 1 バイトを待たせない）", () => {
     expect(tiles).toMatch(/<Suspense\s+fallback=/);
     expect(tiles).toMatch(/<WhenEconomyLoader\s+prefCode=\{prefCode\}/);

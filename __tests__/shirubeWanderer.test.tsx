@@ -8,7 +8,10 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { ShirubeWanderer } from "@/components/guide/ShirubeWanderer";
+import {
+  ShirubeWanderer,
+  isOtherShirubeVisible,
+} from "@/components/guide/ShirubeWanderer";
 import { ShirubeShuffle } from "@/components/guide/ShirubeShuffle";
 import { SHIRUBE_HIDDEN_STORAGE_KEY } from "@/components/guide/ShirubeBubble";
 import {
@@ -808,5 +811,21 @@ describe("CSS と SEO 方針", () => {
     expect(isShirubeExcluded("/auth/callback")).toBe(true);
     expect(isShirubeExcluded("/houi/today")).toBe(false);
     expect(isShirubeExcluded("/")).toBe(false);
+  });
+
+  it("横幅いっぱいに広げた区画（wander-away=mobile）では、スマホ幅だけ退く", () => {
+    const el = document.createElement("div");
+    el.dataset.shirubeWanderAway = "mobile";
+    el.getBoundingClientRect = () => new DOMRect(0, 0, 300, 600);
+    document.body.append(el);
+    const win = (innerWidth: number) =>
+      ({ innerWidth, innerHeight: 800 }) as Window;
+    expect(isOtherShirubeVisible(document, win(390))).toBe(true);
+    expect(isOtherShirubeVisible(document, win(639))).toBe(true);
+    expect(isOtherShirubeVisible(document, win(640))).toBe(false);
+    // 値なしの区画は今までどおり全幅で退く
+    el.dataset.shirubeWanderAway = "true";
+    expect(isOtherShirubeVisible(document, win(1440))).toBe(true);
+    el.remove();
   });
 });

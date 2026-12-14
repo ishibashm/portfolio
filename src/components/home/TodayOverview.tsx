@@ -118,9 +118,9 @@ export function TodayOverviewCard({
   return (
     <section
       aria-labelledby="today-overview-heading"
-      className="@container w-full max-w-[1700px] space-y-3 rounded-3xl border border-slate-300 dark:border-theme-border bg-white/95 dark:bg-theme-surface p-4 text-slate-900 dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:space-y-4 md:p-8"
+      className="@container w-full max-w-[1700px] space-y-3 rounded-3xl border border-slate-300 dark:border-theme-border bg-white/95 dark:bg-theme-surface p-4 text-slate-900 dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:p-5 min-[1400px]:space-y-2 min-[1400px]:p-4"
     >
-      <div>
+      <div className="flex flex-wrap items-baseline gap-x-2">
         <h2 id="today-overview-heading" className="text-xl font-bold">
           <span data-shirube-avoid>今日の天気と方位</span>
         </h2>
@@ -132,7 +132,7 @@ export function TodayOverviewCard({
       <OriginLinks origin={origin} registered={registered} />
       {/* 全員に共通の避けたい方位。日盤そのもの（3×3）は上の「今日の要点」の
           札に移した。ここには理由つきの一覧と、地図で赤くした都市を残す。 */}
-      <div className="space-y-1 text-xs">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <p className="font-semibold">全員に共通の避けたい方位</p>
         <ul className="flex flex-wrap gap-1">
           {board.common.map((item) => (
@@ -144,7 +144,7 @@ export function TodayOverviewCard({
             </li>
           ))}
         </ul>
-        <p className="text-slate-700 dark:text-ink">
+        <p className="basis-full text-slate-700 dark:text-ink">
           {redCities.length
             ? `地図では${redCities.map((city) => city.city).join("・")}を赤くしています。`
             : "今日は地図の代表都市に当たりません。"}
@@ -155,7 +155,7 @@ export function TodayOverviewCard({
           サーバーで描いたまま HTML に入る（開かなくても読める）。 */}
       {data ? (
         <details className="group rounded-2xl border border-theme-border">
-          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline min-[1400px]:py-1.5">
             全国の天気の地図を開く（10都市・方位つき）
           </summary>
           <div className="space-y-2 px-2 pb-3">
@@ -173,7 +173,7 @@ export function TodayOverviewCard({
       {/* 長い表はたたむ。開かなくても中身は HTML に入り、summary は
           Tab と Enter・Space で開ける。 */}
       <details className="rounded-2xl border border-theme-border text-xs">
-        <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline">
+        <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline min-[1400px]:py-1.5">
           本命星別の今日の吉方位と天気を開く（9星）
         </summary>
         {/* 狭い画面では吉方位の天気の列が札の枠を越えていた。表だけ横に送る。 */}
@@ -370,6 +370,7 @@ export async function TodayOverview({
   return (
     <div
       data-home-dashboard
+      data-shirube-wander-away="mobile"
       className="w-full max-w-[1700px] min-w-0 space-y-4"
     >
       {/* 左右の下端がそろうよう、恋愛の目安は左列の 3 枚目に置く。右列に

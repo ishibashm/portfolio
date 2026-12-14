@@ -393,7 +393,7 @@ export function NationalWeatherTable({
 }) {
   return (
     <details className="rounded-2xl border border-theme-border text-xs">
-      <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline min-[1400px]:py-1.5">
         10都市の表を開く（最低気温・降水確率・明日）
       </summary>
       <div className="overflow-x-auto px-2 pb-3 lg:hidden">
