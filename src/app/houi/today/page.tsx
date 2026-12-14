@@ -19,7 +19,11 @@ import { TodayCompass } from "@/components/houi/TodayCompass";
 import { getPrefWeather } from "@/lib/todayWeather/prefForecast";
 import { PREFECTURES } from "@/lib/todayWeather/prefectures";
 import { buildTodayCalendarSummary } from "@/lib/bunseki/todayCalendar";
-import { daylightWindow } from "@/lib/todayCompass";
+import {
+  daylightWindow,
+  parseCompassKoku,
+  parseCompassStar,
+} from "@/lib/todayCompass";
 import { MUNICIPALITY_POINTS } from "@/lib/municipalityCoords";
 
 // 生まれ年を searchParams から読むため、訪問ごとに描画される。
@@ -151,6 +155,11 @@ export default async function TodayPage({ searchParams }: Props = {}) {
             rokuyo: calendar.rokuyo,
             kanshiDay: calendar.kanshiDay,
             labels: calendar.luckyLabels,
+          }}
+          selection={{
+            star: parseCompassStar(query.star),
+            koku: parseCompassKoku(query.koku),
+            dir: typeof query.dir === "string" ? query.dir : null,
           }}
         />
         <section

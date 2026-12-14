@@ -212,3 +212,30 @@ export function practicalConditions(
   });
   return conditions;
 }
+
+/**
+ * 羅針盤の選択を URL から読む。star は本命星の番号（1〜9）、
+ * koku は 0 始まりの刻の番号。読めない値は null（既定の選択に戻す）。
+ */
+function parseIndexParam(
+  value: string | string[] | undefined,
+  min: number,
+  max: number,
+): number | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== "string" || !/^\d{1,2}$/.test(raw.trim())) return null;
+  const n = Number(raw.trim());
+  return n >= min && n <= max ? n : null;
+}
+
+export function parseCompassStar(
+  value: string | string[] | undefined,
+): number | null {
+  return parseIndexParam(value, 1, 9);
+}
+
+export function parseCompassKoku(
+  value: string | string[] | undefined,
+): number | null {
+  return parseIndexParam(value, 0, 23);
+}

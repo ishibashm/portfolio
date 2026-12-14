@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import {
   COMPASS_DIRECTIONS,
   DIRECTION_BEARINGS,
@@ -37,6 +34,15 @@ export interface TodayCompassProps {
   };
   daylight: DaylightWindow;
   calendar: { rokuyo: string; kanshiDay: string; labels: string[] };
+  /**
+   * URL で受け取る選択（JS なしで切り替えるため）。
+   * koku は 0 始まりの刻の番号。無ければいまの刻。dir は八方位の記号（N, NE, …）。
+   */
+  selection?: {
+    star?: number | null;
+    koku?: number | null;
+    dir?: string | null;
+  };
 }
 
 const BRANCHES = [
@@ -81,33 +87,56 @@ const directionKey = (label: string) => {
 
 export function TodayCompass(props: TodayCompassProps) {
   const initialStar = props.initialStar ?? props.stars[0]?.star ?? 1;
-  const initialStarData =
-    props.stars.find((item) => item.star === initialStar) ?? props.stars[0];
   const initialNow = Date.parse(props.generatedAt);
-  const initialHourIndex = Math.max(
+  const requestedStar = props.selection?.star;
+  const star =
+    requestedStar != null &&
+    props.stars.some((item) => item.star === requestedStar)
+      ? requestedStar
+      : initialStar;
+  const selectedStar =
+    props.stars.find((item) => item.star === star) ?? props.stars[0];
+  const hourCount = selectedStar?.hours.length ?? 0;
+  const nowIndex = Math.max(
     0,
-    initialStarData?.hours.findLastIndex(
+    selectedStar?.hours.findLastIndex(
       (item) => Date.parse(item.start) <= initialNow,
     ) ?? 0,
   );
-  const [star, setStar] = useState(initialStar);
-  const [hourIndex, setHourIndex] = useState(initialHourIndex);
-  const [selectedDirection, setSelectedDirection] =
-    useState<CompassDirection>("N");
-  const [focusedDirection, setFocusedDirection] =
-    useState<CompassDirection | null>(null);
-  const selectedStar =
-    props.stars.find((item) => item.star === star) ?? props.stars[0];
+  const requestedKoku = props.selection?.koku;
+  const hourIndex =
+    requestedKoku != null &&
+    Number.isInteger(requestedKoku) &&
+    requestedKoku >= 0 &&
+    requestedKoku < hourCount
+      ? requestedKoku
+      : nowIndex;
   const hour = selectedStar?.hours[hourIndex] ?? selectedStar?.hours[0];
+  const requestedDir = props.selection?.dir;
+  const selectedDirection: CompassDirection =
+    COMPASS_DIRECTIONS.find((direction) => direction === requestedDir) ?? "N";
 
-  const nowIndex = useMemo(() => {
-    const now = Date.parse(props.generatedAt);
-    const index =
-      selectedStar?.hours.findLastIndex(
-        (item) => Date.parse(item.start) <= now,
-      ) ?? 0;
-    return Math.max(0, index);
-  }, [props.generatedAt, selectedStar]);
+  /*
+    選択は URL のクエリで持つ。リンク・GET フォームだけで切り替えるので、
+    この部品はサーバーで描くだけで、ブラウザへ JS を足さない。
+    生まれ年から決まる本命星は birthYear が持つので、変えたときだけ star を付ける。
+  */
+  const hrefFor = (next: {
+    star?: number;
+    koku?: number;
+    dir?: CompassDirection;
+  }) => {
+    const params = new URLSearchParams();
+    if (props.birthYear) params.set("birthYear", String(props.birthYear));
+    params.set("pref", String(props.region.prefCode));
+    const nextStar = next.star ?? star;
+    if (nextStar !== initialStar || requestedStar != null) {
+      params.set("star", String(nextStar));
+    }
+    params.set("koku", String(next.koku ?? hourIndex));
+    params.set("dir", next.dir ?? selectedDirection);
+    return `/houi/today?${params.toString()}#today-compass-heading`;
+  };
 
   const lucky = new Set((hour?.lucky ?? []).map(directionKey).filter(Boolean));
   const unlucky = new Set(
@@ -140,13 +169,6 @@ export function TodayCompass(props: TodayCompassProps) {
     (direction) => direction !== selectedDirection && lucky.has(direction),
   );
 
-  const move = (delta: number) =>
-    setHourIndex((value) =>
-      Math.max(
-        0,
-        Math.min((selectedStar?.hours.length ?? 1) - 1, value + delta),
-      ),
-    );
   const searchHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${props.region.city} ${selectedLabel} おでかけ`)}`;
 
   return (
@@ -245,20 +267,11 @@ export function TodayCompass(props: TodayCompassProps) {
               const isUnlucky = unlucky.has(direction);
               const isSelected = direction === selectedDirection;
               return (
-                <g
+                <a
                   key={direction}
-                  role="button"
-                  tabIndex={0}
+                  href={hrefFor({ dir: direction })}
                   aria-label={`${DIRECTION_LABELS[direction]}、${isUnlucky ? "凶" : isLucky ? "吉" : "平"}`}
-                  onClick={() => setSelectedDirection(direction)}
-                  onFocus={() => setFocusedDirection(direction)}
-                  onBlur={() => setFocusedDirection(null)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setSelectedDirection(direction);
-                    }
-                  }}
+                  aria-current={isSelected ? "true" : undefined}
                   className="cursor-pointer"
                 >
                   <path
@@ -271,18 +284,9 @@ export function TodayCompass(props: TodayCompassProps) {
                           : "var(--wg-surface)"
                     }
                     stroke={
-                      isSelected || focusedDirection === direction
-                        ? "var(--wg-gold)"
-                        : "var(--theme-border)"
+                      isSelected ? "var(--wg-gold)" : "var(--theme-border)"
                     }
-                    strokeWidth={
-                      isSelected ? 4 : focusedDirection === direction ? 3 : 1.5
-                    }
-                    strokeDasharray={
-                      focusedDirection === direction && !isSelected
-                        ? "4 3"
-                        : undefined
-                    }
+                    strokeWidth={isSelected ? 4 : 1.5}
                   />
                   <text
                     x={p.x}
@@ -311,7 +315,7 @@ export function TodayCompass(props: TodayCompassProps) {
                   >
                     {isUnlucky ? "凶" : isLucky ? "吉" : "平"}
                   </text>
-                </g>
+                </a>
               );
             })}
             <circle
@@ -361,51 +365,87 @@ export function TodayCompass(props: TodayCompassProps) {
             </p>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2" aria-label="刻を選ぶ">
-            <button
-              type="button"
-              onClick={() => move(-1)}
-              disabled={hourIndex === 0}
-              aria-label="前の刻を選ぶ"
-              className="min-h-11 whitespace-nowrap rounded-full border border-theme-border px-2 disabled:opacity-40"
-            >
-              前
-            </button>
-            <button
-              type="button"
-              onClick={() => setHourIndex(nowIndex)}
+            {hourIndex > 0 ? (
+              <a
+                href={hrefFor({ koku: hourIndex - 1 })}
+                aria-label="前の刻を選ぶ"
+                className="flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-theme-border px-2"
+              >
+                前
+              </a>
+            ) : (
+              <span
+                aria-disabled="true"
+                aria-label="前の刻を選ぶ"
+                className="flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-theme-border px-2 opacity-40"
+              >
+                前
+              </span>
+            )}
+            <a
+              href={hrefFor({ koku: nowIndex })}
               aria-label="現在の刻に戻る"
-              className="min-h-11 whitespace-nowrap rounded-full bg-theme-accent-soft px-2 font-semibold"
+              className="flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-theme-accent-soft px-2 font-semibold"
             >
               今
-            </button>
-            <button
-              type="button"
-              onClick={() => move(1)}
-              disabled={hourIndex === (selectedStar?.hours.length ?? 1) - 1}
-              aria-label="次の刻を選ぶ"
-              className="min-h-11 whitespace-nowrap rounded-full border border-theme-border px-2 disabled:opacity-40"
-            >
-              次
-            </button>
+            </a>
+            {hourIndex < hourCount - 1 ? (
+              <a
+                href={hrefFor({ koku: hourIndex + 1 })}
+                aria-label="次の刻を選ぶ"
+                className="flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-theme-border px-2"
+              >
+                次
+              </a>
+            ) : (
+              <span
+                aria-disabled="true"
+                aria-label="次の刻を選ぶ"
+                className="flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-theme-border px-2 opacity-40"
+              >
+                次
+              </span>
+            )}
           </div>
+          <p className="mt-2 text-center text-xs text-ink-muted">
+            刻・方位・本命星は、リンクか「反映」で切り替えます。
+          </p>
         </div>
 
         <div className="min-w-0 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <label className="text-sm font-semibold">
-              本命星
-              <select
-                value={star}
-                onChange={(event) => setStar(Number(event.target.value))}
-                className="mt-1 block min-h-11 w-full rounded-xl border border-theme-border bg-theme-surface px-3"
+            <form
+              method="get"
+              action="/houi/today#today-compass-heading"
+              className="text-sm font-semibold"
+            >
+              {props.birthYear ? (
+                <input type="hidden" name="birthYear" value={props.birthYear} />
+              ) : null}
+              <input type="hidden" name="pref" value={props.region.prefCode} />
+              <input type="hidden" name="koku" value={hourIndex} />
+              <input type="hidden" name="dir" value={selectedDirection} />
+              <label>
+                本命星
+                <select
+                  name="star"
+                  defaultValue={star}
+                  className="mt-1 block min-h-11 w-full rounded-xl border border-theme-border bg-theme-surface px-3"
+                >
+                  {props.stars.map((item) => (
+                    <option key={item.star} value={item.star}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="mt-2 text-xs text-theme-link underline"
               >
-                {props.stars.map((item) => (
-                  <option key={item.star} value={item.star}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                本命星を反映
+              </button>
+            </form>
             <form
               method="get"
               action="/houi/today"
@@ -413,6 +453,15 @@ export function TodayCompass(props: TodayCompassProps) {
             >
               {props.birthYear ? (
                 <input type="hidden" name="birthYear" value={props.birthYear} />
+              ) : null}
+              {requestedStar != null ? (
+                <input type="hidden" name="star" value={star} />
+              ) : null}
+              {requestedKoku != null ? (
+                <input type="hidden" name="koku" value={hourIndex} />
+              ) : null}
+              {requestedDir ? (
+                <input type="hidden" name="dir" value={selectedDirection} />
               ) : null}
               <label>
                 地域
@@ -488,14 +537,13 @@ export function TodayCompass(props: TodayCompassProps) {
                 {alternativeLucky.length ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {alternativeLucky.map((direction) => (
-                      <button
+                      <a
                         key={direction}
-                        type="button"
-                        onClick={() => setSelectedDirection(direction)}
-                        className="min-h-11 rounded-full border border-theme-good bg-theme-good-soft px-3 font-semibold text-theme-good"
+                        href={hrefFor({ dir: direction })}
+                        className="inline-flex min-h-11 items-center rounded-full border border-theme-good bg-theme-good-soft px-3 font-semibold text-theme-good"
                       >
                         {DIRECTION_LABELS[direction]}（吉）へ切替
-                      </button>
+                      </a>
                     ))}
                   </div>
                 ) : (
