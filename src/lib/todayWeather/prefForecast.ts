@@ -66,6 +66,7 @@ export async function getPrefWeather(
     prefectureCode: pref.code,
     today,
     tomorrow,
+    reportDatetime: forecast.reportDatetime,
     ...(pops.length ? { pop: Math.max(...pops.map((p) => p.pop)) } : {}),
   };
 }
