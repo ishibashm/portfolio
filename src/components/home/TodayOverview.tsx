@@ -343,9 +343,11 @@ export async function TodayOverview({
   origin = TOKYO_ORIGIN,
   registered,
   birth,
+  digestBudgetMs,
 }: {
   origin?: Origin;
   registered?: Origin | null;
+  digestBudgetMs?: number;
   /** 登録の生年月日（本命星の吉方位を盤に出す）。無ければ全員共通の判定だけ */
   birth?: string;
 } = {}) {
@@ -363,6 +365,7 @@ export async function TodayOverview({
     date: board.date,
     places: directionPlaces(origin, data),
     originGroups: originChoiceGroups(registered),
+    digestBudgetMs,
     personal: mine
       ? { star: mine.star, name: mine.name, lucky: mine.lucky }
       : null,

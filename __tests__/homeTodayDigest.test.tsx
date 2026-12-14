@@ -385,8 +385,8 @@ describe("ホームへの置き方", () => {
   const overview = src("src/components/home/TodayOverview.tsx");
 
   it("左右を独立した列にし、スマホは方位・天気と恋愛・指標の順にする", () => {
-    const page = src("src/app/page.tsx");
-    expect(page).toContain("<TodayOverview origin={origin}");
+    const page = src("src/components/home/HomeMain.tsx");
+    expect(page).toMatch(/<TodayOverview\s+origin=\{origin\}/);
     expect(overview).toContain("data-home-dashboard");
     expect(overview).toContain('data-home-column="left"');
     expect(overview).toContain('data-home-column="right"');
@@ -425,10 +425,10 @@ describe("ホームへの置き方", () => {
   });
 
   it("スマホで右の余白を打ち消すのは見出しと札だけ。下の区画には付け直す", () => {
-    const page = src("src/app/page.tsx");
+    const page = src("src/components/home/HomeMain.tsx");
     const gutter = "[var(--shirube-mobile-content-gutter)]";
     expect(page).toContain(`max-sm:-mr-${gutter}`);
-    expect(page.indexOf("<TodayOverview ")).toBeLessThan(
+    expect(page.indexOf("<TodayOverview\n")).toBeLessThan(
       page.indexOf(`max-sm:pr-${gutter}`),
     );
     expect(page.indexOf(`max-sm:pr-${gutter}`)).toBeLessThan(

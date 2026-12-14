@@ -329,10 +329,55 @@ function jstNoonOfYmd(year: number, month: number, day: number): Date {
  * 実際に星が変わる日を走査して求める。おおよその日付を書くより、
  * 「いつからいつまでの話か」を正確に出したほうが記事として使える。
  */
+/*
+  ## 節月の範囲を月ごとに 1 回だけ求める（2026-12-14）
+
+  節入りの前後を 1 日ずつ数えて端を探すので、1 回 10ms かかる（実測）。
+  年・月・流派だけで決まるのに、呼ばれるたびに数え直していた。
+  /bunseki と /houi/*、月の暦（monthlyCalendar）が何度も引く。
+
+  **Date は作り直して返す。**呼び出し側は今のところ読むだけだが、
+  覚えておいたものをそのまま渡すと、誰かが setUTCDate で動かした
+  ときに記憶ごと壊れる。作り直す費用は 0 に等しい。
+*/
+const monthRangeCache = new Map<
+  string,
+  { start: number; end: number; centerStar: StarFrequency }
+>();
+const MONTH_RANGE_CACHE_LIMIT = 600;
+
 export function kigakuMonthRange(
   year: number,
   month: number,
   system: KigakuSystem = "classical",
+): { start: Date; end: Date; centerStar: StarFrequency } {
+  const key = `${year}-${month}-${system}`;
+  const cached = monthRangeCache.get(key);
+  if (cached) {
+    return {
+      start: new Date(cached.start),
+      end: new Date(cached.end),
+      centerStar: cached.centerStar,
+    };
+  }
+
+  const built = kigakuMonthRangeUncached(year, month, system);
+  if (monthRangeCache.size >= MONTH_RANGE_CACHE_LIMIT) {
+    const oldest = monthRangeCache.keys().next();
+    if (!oldest.done) monthRangeCache.delete(oldest.value);
+  }
+  monthRangeCache.set(key, {
+    start: built.start.getTime(),
+    end: built.end.getTime(),
+    centerStar: built.centerStar,
+  });
+  return built;
+}
+
+function kigakuMonthRangeUncached(
+  year: number,
+  month: number,
+  system: KigakuSystem,
 ): { start: Date; end: Date; centerStar: StarFrequency } {
   const starOn = (d: Date) =>
     system === "classical" ? getClassicalMonthStar(d) : getMonthStar(d);

@@ -33,6 +33,7 @@ import { isOffThemeBlogSlug } from "@/lib/offThemeBlog";
 import { NOINDEX_ROBOTS } from "@/lib/siteStructure";
 import { extractHeadings } from "@/lib/blogToc";
 import { primaryPageFor } from "@/lib/articlePrimaryPage";
+import { OperatorByline } from "@/components/OperatorByline";
 
 /**
  * DB に入れた記事は、ビルド時には存在しない。焼き切らずに受ける。
@@ -172,6 +173,7 @@ export default async function BlogPostPage({
               <span className="inline-flex items-center gap-1">
                 <Clock3 className="h-3.5 w-3.5" /> 約{post.readingMinutes}分
               </span>
+              <OperatorByline />
             </div>
 
             <h1 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-tight md:text-4xl md:leading-tight">

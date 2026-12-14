@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { homeOriginRewritePath } from "@/lib/homeOriginRewrite";
 
 import { MobileCompass, nameSizeClass } from "@/components/home/MobileCompass";
 import {
@@ -195,9 +196,29 @@ describe("MobileCompass", () => {
 
 describe("置き方", () => {
   it("ホームは県コードと登録地も解ける起点の解決を使う", () => {
-    const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toContain("resolveHomeOrigin(");
-    expect(page).toContain("<OriginPicker");
+    const main = readFileSync("src/components/home/HomeMain.tsx", "utf8");
+    expect(main).toContain("<OriginPicker");
+    for (const file of [
+      "src/app/home-origin/[slug]/page.tsx",
+      "src/app/home-origin/registered/page.tsx",
+    ])
+      expect(readFileSync(file, "utf8")).toContain("resolveHomeOrigin(");
+  });
+  it("選択欄に出る県コードは、匿名でもその起点の頁へ振り分ける", () => {
+    const values = originChoiceGroups(null).flatMap((g) =>
+      g.choices.map((c) => c.value),
+    );
+    expect(values).toHaveLength(47);
+    for (const value of values)
+      expect(homeOriginRewritePath("/", value, false)).toBe(
+        `/home-origin/${value}`,
+      );
+    expect(homeOriginRewritePath("/", "01", false)).toBe(
+      "/home-origin/sapporo",
+    );
+    expect(homeOriginRewritePath("/", "02", false)).toBe("/home-origin/2");
+    for (const bad of ["0", "48", "99", "nope", "registered"])
+      expect(homeOriginRewritePath("/", bad, false)).toBeNull();
   });
   it("天気と方位の中の選択欄はフォームにしない（入力を持たない約束）", () => {
     const tiles = readFileSync("src/components/home/TodayTiles.tsx", "utf8");

@@ -9,7 +9,7 @@
  * - 方位盤・暦・天気はすぐ出す（暦は手元の計算、天気は上の地図と同じ取得、
  *   家賃・空き家は同梱の統計）。温度計・為替・判断ラインだけ Suspense で
  *   後から流す。頁の最初の 1 バイトを待たせない
- * - 後から流す側は DIGEST_BUDGET_MS まで待ち、間に合わなければ /bunseki
+ * - 後から流す側は digestBudgetMs まで待ち、間に合わなければ /bunseki
  *   への案内に落ちる（取得は裏で続けてキャッシュを温める）
  * - /bunseki への入口は先読みしない（prefetch={false}）。重い頁なので
  * - 色は紺と金。緑・赤は吉凶の判定にだけ使う
@@ -49,7 +49,9 @@ import type {
 import { arbitrageHref, type Origin } from "@/lib/todayWeather/origin";
 import { DIRECTION_LABELS, type CompassDirection } from "@/utils/directionGeo";
 
-const DIGEST_BUDGET_MS = 2500;
+/** 静的な頁（5 分おきの ISR）は作り直しを誰も待たないので長めに待つ。短いと
+ * 「時間がかかっています」の札が焼かれ、次の作り直しまで全員に出る。 */
+const DIGEST_BUDGET_MS = 10_000;
 
 export const TODAY_TILES_HEADING_ID = "today-tiles-heading";
 
@@ -265,11 +267,13 @@ function Pending({ message }: { message: string }) {
 async function WhenEconomyLoader({
   prefCode,
   bunsekiHref,
+  budgetMs,
 }: {
+  budgetMs: number;
   prefCode: number;
   bunsekiHref: string;
 }) {
-  const digest = await getHomeDigestWithin(prefCode, DIGEST_BUDGET_MS);
+  const digest = await getHomeDigestWithin(prefCode, budgetMs);
   if (!digest) {
     return (
       <Pending message="温度計・為替・判断ラインの集計に時間がかかっています。しばらくして開き直すか、多角的な分析の頁で見てください。" />
@@ -303,7 +307,9 @@ export function TodayTiles({
   personal,
   originGroups,
   panel = "both",
+  digestBudgetMs = DIGEST_BUDGET_MS,
 }: {
+  digestBudgetMs?: number;
   data: NationalWeather | null;
   board: TodayBoard;
   origin: Origin;
@@ -474,6 +480,7 @@ export function TodayTiles({
               <WhenEconomyLoader
                 prefCode={prefCode}
                 bunsekiHref={bunsekiHref}
+                budgetMs={digestBudgetMs}
               />
             </Suspense>
           </div>

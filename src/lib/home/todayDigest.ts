@@ -12,6 +12,7 @@
  *   読み方は載せない。今日の行動を選ぶ材料ではなく、計算も重いため
  *   （/bunseki に残す）
  */
+import { unstable_cache } from "next/cache";
 import { cotRowsToPctPoints, cpAnxWSeries } from "@/lib/bunseki/cpAnxW";
 import {
   fetchCabinetWatcher,
@@ -656,6 +657,23 @@ export function getHomeDigest(
   return promise;
 }
 
+/** ホームの ISR（`src/app/page.tsx` の revalidate）と同じ 5 分。 */
+const DIGEST_PAGE_REVALIDATE_SECONDS = 300;
+
+/**
+ * 頁から読む入口。指標の取得は `no-store` の fetch なので、頁の描画から直に
+ * 呼ぶとホーム全体が毎回の動的描画に落ちる（天気を ISR に載せた意味が消える）。
+ * 集計した結果を Next のキャッシュ越しに受け取り、頁を静的なままにする。
+ * 日付を鍵に入れて、日をまたいだ控えを今日のものとして出さない。
+ */
+function digestForPage(prefCode: number): Promise<HomeDigest> {
+  return unstable_cache(
+    () => getHomeDigest(prefCode),
+    ["home-digest", String(prefCode), todayInJapan(new Date())],
+    { revalidate: DIGEST_PAGE_REVALIDATE_SECONDS },
+  )();
+}
+
 /**
  * 待つのは `budgetMs` まで。間に合わなければ null を返し（画面は /bunseki への
  * 案内に落ちる）、取得は裏で続けてキャッシュを温める。
@@ -663,17 +681,17 @@ export function getHomeDigest(
 export async function getHomeDigestWithin(
   prefCode: number,
   budgetMs: number,
-  options: Parameters<typeof getHomeDigest>[1] = {},
+  options?: Parameters<typeof getHomeDigest>[1],
 ): Promise<HomeDigest | null> {
+  const digest = options
+    ? getHomeDigest(prefCode, options)
+    : digestForPage(prefCode);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), budgetMs);
   });
   try {
-    return await Promise.race([
-      getHomeDigest(prefCode, options).catch(() => null),
-      timeout,
-    ]);
+    return await Promise.race([digest.catch(() => null), timeout]);
   } finally {
     if (timer) clearTimeout(timer);
   }

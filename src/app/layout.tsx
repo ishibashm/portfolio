@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { consentDefaultScript, getAdsenseIds } from "@/lib/adsense";
+import { SITE_AUTHOR, SITE_AUTHOR_ID } from "@/lib/siteAuthor";
 import { SITE_SAME_AS } from "@/lib/siteChannels";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -183,6 +184,17 @@ const jsonLdSchema = {
       sameAs: [...SITE_SAME_AS],
     },
     {
+      "@type": "Organization",
+      "@id": SITE_AUTHOR_ID,
+      name: SITE_AUTHOR.name,
+      url: SITE_AUTHOR.url,
+      sameAs: [...SITE_AUTHOR.sameAs],
+      parentOrganization: {
+        "@id": "https://cloud-palette.com/#organization",
+      },
+      knowsAbout: [...SITE_AUTHOR.knowsAbout],
+    },
+    {
       "@type": "WebApplication",
       name: SITE_NAME,
       alternateName: SITE_TAGLINE,
@@ -227,7 +239,7 @@ export default async function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
         {/* LLMO / AI Search Agent Citation Links */}
-        <link rel="author" href="https://cloud-palette.com" />
+        <link rel="author" href="https://cloud-palette.com/about" />
         <link rel="help" href="https://cloud-palette.com/llms.txt" />
         <meta
           name="citation_title"

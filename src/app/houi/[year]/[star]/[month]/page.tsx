@@ -16,6 +16,7 @@ import {
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
+import { OperatorByline } from "@/components/OperatorByline";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
 
 /**
@@ -193,6 +194,7 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {year}年{month}月 {name}の吉方位
         </h1>
+        <OperatorByline className="mt-3 block text-sm text-ink-muted" />
 
         <p className="mt-4 text-xs font-semibold text-ink-muted">
           対象期間: {formatDate(start)} 〜 {formatDate(end)}

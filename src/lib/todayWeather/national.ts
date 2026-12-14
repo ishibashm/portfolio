@@ -16,6 +16,7 @@ export type NationalCityWeather = {
   today: JmaDay;
   tomorrow?: JmaDay;
   pop?: number;
+  reportDatetime?: string;
 };
 export type NationalWeather = {
   cities: NationalCityWeather[];

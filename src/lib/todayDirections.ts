@@ -56,10 +56,46 @@ function summarize(layer: ReturnType<typeof verdicts>) {
   return { lucky, unlucky, neutral, keyed };
 }
 
+/*
+  ## その日の 9 星 × 24 刻を、1 日に 1 回だけ組む（2026-12-14）
+
+  この関数は最初に `now` を `jstNoonOf` でその日の正午に丸め、以降は
+  丸めた `date` と `lon` しか読まない。**同じ日・同じ経度なら、何時に
+  呼んでも答えは同じ**。それなのに、9 星 × 26 刻ぶんの判定（234 回）を
+  訪問のたびに組み直していた。実測で 1 回 30ms。
+
+  /houi/today は searchParams を読む動的描画、/bunseki も動的描画なので、
+  どちらも訪問ごとに丸ごと払っていた。費用は CPU 秒で決まるため、
+  アクセスが増えるとそのまま効く。
+
+  丸めた日付と経度を鍵にして覚えておく。呼び出し側（/houi/today・
+  /bunseki・MCP）は find と map で読むだけで、返したものを書き換えて
+  いないことを確かめた。
+*/
+const todayDirectionsCache = new Map<
+  string,
+  ReturnType<typeof buildTodayDirectionsUncached>
+>();
+const TODAY_DIRECTIONS_CACHE_LIMIT = 200;
+
 export function buildTodayDirections(
   now: Date = new Date(),
   lon = TOKYO_LONGITUDE,
 ) {
+  const key = `${jstNoonOf(now).getTime()}|${lon}`;
+  const cached = todayDirectionsCache.get(key);
+  if (cached) return cached;
+
+  const built = buildTodayDirectionsUncached(now, lon);
+  if (todayDirectionsCache.size >= TODAY_DIRECTIONS_CACHE_LIMIT) {
+    const oldest = todayDirectionsCache.keys().next();
+    if (!oldest.done) todayDirectionsCache.delete(oldest.value);
+  }
+  todayDirectionsCache.set(key, built);
+  return built;
+}
+
+function buildTodayDirectionsUncached(now: Date, lon: number) {
   const date = jstNoonOf(now);
   const tomorrow = new Date(date.getTime() + 86400000);
   const center = getClassicalDayStar(date);
@@ -94,6 +130,7 @@ export function buildTodayDirections(
         }
         return {
           start: slot.startStandard.toISOString(),
+          end: slot.endStandard.toISOString(),
           common: summarize(
             commonLayer(center, slot.kyusei.number as StarFrequency, date),
           ),

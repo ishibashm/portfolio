@@ -14,6 +14,17 @@ import { pageOpenGraph, SITE_URL } from "@/lib/siteUrl";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import { TodayFortunePanel } from "@/components/houi/TodayFortunePanel";
 import { parseBirthYearParam } from "@/lib/todayWeather/birthYear";
+import { honmeiForBirthYear } from "@/lib/todayWeather/birthYear";
+import { TodayCompass } from "@/components/houi/TodayCompass";
+import { getPrefWeather } from "@/lib/todayWeather/prefForecast";
+import { PREFECTURES } from "@/lib/todayWeather/prefectures";
+import { buildTodayCalendarSummary } from "@/lib/bunseki/todayCalendar";
+import {
+  daylightWindow,
+  parseCompassKoku,
+  parseCompassStar,
+} from "@/lib/todayCompass";
+import { MUNICIPALITY_POINTS } from "@/lib/municipalityCoords";
 
 // 生まれ年を searchParams から読むため、訪問ごとに描画される。
 /*
@@ -46,12 +57,29 @@ export default async function TodayPage({ searchParams }: Props = {}) {
     typeof rawBirthYear === "string" &&
     rawBirthYear.trim() !== "";
   const data = buildTodayDirections();
+  const rawPref = typeof query.pref === "string" ? Number(query.pref) : NaN;
+  const prefCode =
+    Number.isInteger(rawPref) && rawPref >= 1 && rawPref <= 47 ? rawPref : 13;
+  const pref =
+    PREFECTURES.find((item) => item.code === prefCode) ?? PREFECTURES[12];
+  const coords = MUNICIPALITY_POINTS.find(
+    (item) => item.pref === pref.name && item.city.startsWith(pref.city),
+  ) ??
+    MUNICIPALITY_POINTS.find((item) => item.pref === pref.name) ?? {
+      lat: 35.6895,
+      lon: 139.6917,
+    };
+  const [weather, calendar] = await Promise.all([
+    getPrefWeather(pref.code).catch(() => null),
+    Promise.resolve(buildTodayCalendarSummary()),
+  ]);
+  const generatedAt = new Date();
   const year = Number(data.date.slice(0, 4));
   const markdown = buildTodayAiExport({
     date: data.date,
     tomorrow: data.tomorrow,
     stars: data.stars,
-    generatedAt: new Date(),
+    generatedAt,
   });
   const shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(`${SITE_URL}/houi/today`)}&text=${encodeURIComponent("今日の吉方位と時間別の方位｜本命星別の早見表")}`;
   return (
@@ -97,6 +125,43 @@ export default async function TodayPage({ searchParams }: Props = {}) {
             本命星が分からない方はこちら
           </Link>
         </header>
+        <TodayCompass
+          date={data.date}
+          generatedAt={generatedAt.toISOString()}
+          stars={data.stars.map((star) => ({
+            star: star.star,
+            name: star.name,
+            hours: [...star.hours, ...star.lateHours].map((hour) => ({
+              branch: hour.branch,
+              time: hour.time,
+              start: hour.start,
+              end: hour.end,
+              lucky: hour.lucky,
+              unlucky: hour.unlucky,
+              common: { unlucky: hour.common.unlucky },
+            })),
+          }))}
+          initialStar={birthYear ? honmeiForBirthYear(birthYear).main : null}
+          birthYear={birthYear}
+          region={{ prefCode: pref.code, prefName: pref.name, city: pref.city }}
+          prefectures={PREFECTURES.map(({ code, name }) => ({ code, name }))}
+          weather={{
+            text: weather?.today.weather ?? null,
+            pop: weather?.pop ?? null,
+            updatedAt: weather?.reportDatetime ?? null,
+          }}
+          daylight={daylightWindow(data.date, coords.lat, coords.lon)}
+          calendar={{
+            rokuyo: calendar.rokuyo,
+            kanshiDay: calendar.kanshiDay,
+            labels: calendar.luckyLabels,
+          }}
+          selection={{
+            star: parseCompassStar(query.star),
+            koku: parseCompassKoku(query.koku),
+            dir: typeof query.dir === "string" ? query.dir : null,
+          }}
+        />
         <section
           aria-labelledby="hours-overview-heading"
           className="wg-card space-y-3 p-5"
