@@ -9,6 +9,7 @@ import {
 } from "../advanced";
 import { diffDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
+import { cleanSortedPointsUntil } from "../datePoints";
 import type { Obs } from "../marketTypes";
 import { clipToWindow, rangeWindow } from "../timeline";
 import type { WeatherDay } from "../weatherHistory";
@@ -139,24 +140,6 @@ export interface BuildChartReadingInput {
   readonly cotJpy?: readonly Obs[];
   readonly weatherDays?: readonly WeatherDay[];
   readonly watcherPoints?: readonly DatePoint[];
-}
-
-function cleanSortedUpTo(
-  points:
-    | readonly { readonly date: string; readonly value: number }[]
-    | undefined,
-  todayJst: string,
-): DatePoint[] {
-  if (!points || points.length === 0) return [];
-  const byDate = new Map<string, number>();
-  for (const p of points) {
-    if (!Number.isFinite(p.value)) continue;
-    if (p.date > todayJst) continue;
-    byDate.set(p.date, p.value);
-  }
-  return Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
 }
 
 function latestContiguousSegment(
@@ -564,7 +547,7 @@ export function buildChartReadingData(
       frequencyLabel: "日次",
       kind: "pct",
       aggregateMode: "close",
-      rawPoints: cleanSortedUpTo(input.usdjpy, todayJst),
+      rawPoints: cleanSortedPointsUntil(input.usdjpy, todayJst),
       formatLevel: (v) => `${v.toFixed(1)}円`,
       formatWidth: (v) => `${v.toFixed(1)}円`,
       formatDelta: (v) => formatSigned(v * 100, 1, "%"),
@@ -577,7 +560,7 @@ export function buildChartReadingData(
       frequencyLabel: "日次",
       kind: "diff",
       aggregateMode: "close",
-      rawPoints: cleanSortedUpTo(input.us10y, todayJst),
+      rawPoints: cleanSortedPointsUntil(input.us10y, todayJst),
       formatLevel: (v) => `${v.toFixed(2)}%`,
       formatWidth: (v) => `${v.toFixed(2)}pt`,
       formatDelta: (v) => formatSigned(v, 2, "pt"),
@@ -590,7 +573,7 @@ export function buildChartReadingData(
       frequencyLabel: "日次",
       kind: "diff",
       aggregateMode: "close",
-      rawPoints: cleanSortedUpTo(input.jp10y, todayJst),
+      rawPoints: cleanSortedPointsUntil(input.jp10y, todayJst),
       formatLevel: (v) => `${v.toFixed(2)}%`,
       formatWidth: (v) => `${v.toFixed(2)}pt`,
       formatDelta: (v) => formatSigned(v, 2, "pt"),
@@ -603,7 +586,7 @@ export function buildChartReadingData(
       frequencyLabel: "週次",
       kind: "diff",
       aggregateMode: "close",
-      rawPoints: cleanSortedUpTo(input.cotJpy, todayJst),
+      rawPoints: cleanSortedPointsUntil(input.cotJpy, todayJst),
       formatLevel: (v) => formatSigned(v, 1, "%"),
       formatWidth: (v) => `${v.toFixed(1)}pt`,
       formatDelta: (v) => formatSigned(v, 1, "pt"),
@@ -629,7 +612,7 @@ export function buildChartReadingData(
       frequencyLabel: "月次",
       kind: "diff",
       aggregateMode: "close",
-      rawPoints: cleanSortedUpTo(input.watcherPoints, todayJst),
+      rawPoints: cleanSortedPointsUntil(input.watcherPoints, todayJst),
       formatLevel: (v) => `DI ${v.toFixed(1)}`,
       formatWidth: (v) => `${v.toFixed(1)}pt`,
       formatDelta: (v) => formatSigned(v, 1, ""),
