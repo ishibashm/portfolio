@@ -1,5 +1,6 @@
 import { addDays, diffDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
+import { cleanSortedPointsUntil } from "../datePoints";
 import { computePercentileRank } from "../decisionSources";
 import { MIN_PERCENTILE_SAMPLE } from "../decisionStats";
 import { RANGES } from "../timeline";
@@ -61,21 +62,6 @@ function shiftIsoYears(iso: string, deltaYears: number): string {
   return `${String(y).padStart(4, "0")}-${m}-${d}`;
 }
 
-function cleanPointsUpTo(
-  points: readonly DatePoint[],
-  todayJst: string,
-): DatePoint[] {
-  const byDate = new Map<string, number>();
-  for (const p of points) {
-    if (!Number.isFinite(p.value)) continue;
-    if (p.date > todayJst) continue;
-    byDate.set(p.date, p.value);
-  }
-  return Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
-}
-
 function formatAnchorValue(value: number, kind: AnchorKind): string {
   const meta = ANCHOR_META[kind];
   const rounded = Number(value.toFixed(meta.digits));
@@ -107,7 +93,7 @@ function formatRangePosPhrase(rangePos: number): string {
  * - 5年の幅での位置と分位：5年窓の実測期間が3年未満（または標本10件未満）なら null（「例が少ない」）。
  */
 export function buildAnchor(input: BuildAnchorInput): AnchorResult {
-  const sorted = cleanPointsUpTo(input.points, input.todayJst);
+  const sorted = cleanSortedPointsUntil(input.points, input.todayJst);
   if (sorted.length === 0) {
     return {
       oneYearAgo: null,
