@@ -1,6 +1,6 @@
 import { addDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
-import { cleanSortedPoints } from "../datePoints";
+import { cleanSortedPointsUntil } from "../datePoints";
 import { percentileOf } from "../decisionStats";
 import { RANGES } from "../timeline";
 
@@ -31,23 +31,6 @@ export interface CrowdMoodResult {
 
 const DEFAULT_WINDOW_YEARS = 5;
 const DEFAULT_TAIL_PCT = 10;
-
-/*
-  todayJst より後を落とす版。正規化そのものは `../datePoints` の 1 つに寄せた
-  （2026-12-14。同じ処理が 3 か所に写されていた）。
-
-  **切るのは正規化の「あと」。**先に filter で新しい配列を作ると、
-  datePoints 側の記憶（鍵は配列そのもの）が毎回外れる。日付だけで切るので
-  順序は変わらず、同じ日付の重複も正規化の時点で潰れている。
-*/
-function cleanSortedPointsUntil(
-  points: readonly DatePoint[] | undefined,
-  todayJst?: string,
-): DatePoint[] {
-  if (!points || points.length === 0) return [];
-  const sorted = cleanSortedPoints(points);
-  return todayJst ? sorted.filter((p) => p.date <= todayJst) : sorted;
-}
 
 function windowDaysFor(windowYears: number): number {
   return windowYears === 5

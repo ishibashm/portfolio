@@ -48,3 +48,22 @@ export function cleanSortedPoints(points: readonly DatePoint[]): DatePoint[] {
   cleanSortedCache.set(points, sorted);
   return sorted.map((p) => ({ date: p.date, value: p.value }));
 }
+
+/**
+ * `todayJst` より後の点を落とした正規化。
+ *
+ * 同じものが `behavior/crowd.ts`・`chart/reading.ts`・`behavior/anchors.ts` に
+ * 写されていた（2026-12-15 に寄せはじめた）。点が無いときは空配列を返す。
+ *
+ * **切るのは正規化の「あと」。**先に filter で新しい配列を作ると、上の記憶
+ * （鍵は配列そのもの）が毎回外れる。日付だけで切るので順序は変わらず、同じ
+ * 日付の重複も正規化の時点で潰れているため、答えは切る順序に依らない。
+ */
+export function cleanSortedPointsUntil(
+  points: readonly DatePoint[] | undefined,
+  todayJst?: string,
+): DatePoint[] {
+  if (!points || points.length === 0) return [];
+  const sorted = cleanSortedPoints(points);
+  return todayJst ? sorted.filter((p) => p.date <= todayJst) : sorted;
+}
