@@ -1,5 +1,6 @@
 import { addDays, diffDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
+import { cleanSortedPointsUntil } from "../datePoints";
 import { quantileSorted } from "./stats";
 
 export const MIN_FAN_SAMPLE = 200;
@@ -55,14 +56,7 @@ export function buildFanBand({
   if (!Number.isInteger(horizonDays) || horizonDays < 1) return null;
   if (!Number.isFinite(lookbackYears) || lookbackYears <= 0) return null;
 
-  const byDate = new Map<string, number>();
-  for (const p of points) {
-    if (p.date > todayJst || !Number.isFinite(p.value)) continue;
-    byDate.set(p.date, p.value);
-  }
-  const sorted: DatePoint[] = Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
+  const sorted: DatePoint[] = cleanSortedPointsUntil(points, todayJst);
 
   if (sorted.length === 0) return null;
 
