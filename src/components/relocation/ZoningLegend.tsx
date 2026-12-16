@@ -83,7 +83,7 @@ export function ZoningLegend({
           </p>
 
           {notice && (
-            <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-xs leading-relaxed text-amber-900">
+            <p className="mt-2 rounded-lg bg-amber-50 dark:bg-theme-gold-soft px-2 py-1.5 text-xs leading-relaxed text-amber-900 dark:text-theme-gold">
               {notice}
             </p>
           )}
@@ -99,7 +99,9 @@ export function ZoningLegend({
                     aria-pressed={active}
                     title={ZONING_SUMMARY[name]}
                     className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors ${
-                      active ? "bg-indigo-50" : "hover:bg-theme-subtle"
+                      active
+                        ? "bg-indigo-50 dark:bg-theme-accent-soft"
+                        : "hover:bg-theme-subtle"
                     }`}
                   >
                     {/* 色の札。名前が必ず隣にあるので、色だけで読ませない */}

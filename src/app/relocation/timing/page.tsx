@@ -1131,7 +1131,7 @@ export default function TimingAnalyticsPage() {
           {scanStale && (
             <p
               role="status"
-              className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900"
+              className="mt-2 rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft p-2.5 text-xs leading-relaxed text-amber-900 dark:text-theme-gold"
             >
               走査したあとで設定か範囲を変えました。下に出ているのは
               <b>前の条件</b>
@@ -1144,14 +1144,14 @@ export default function TimingAnalyticsPage() {
           {pastClippedDays !== null && (
             <p
               role="status"
-              className="mt-1 text-[10px] leading-relaxed text-amber-700"
+              className="mt-1 text-[10px] leading-relaxed text-amber-700 dark:text-theme-gold"
             >
               {`1 回の走査は 2 年までなので、未来 ${futureMonths}か月を優先して過去を ${pastClippedDays} 日ぶんに縮めています。`}
             </p>
           )}
           {!modeInfo(settings?.directionFilterMode ?? "composite")
             .canBeAuspicious && (
-            <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-900">
+            <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft p-2.5 text-[11px] leading-relaxed text-amber-900 dark:text-theme-gold">
               <b>
                 このモードでは三盤吉（S）が 0
                 件になります。めったに無いからではありません。
@@ -1173,7 +1173,11 @@ export default function TimingAnalyticsPage() {
               </button>
             </div>
           )}
-          {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+          {error && (
+            <p className="mt-2 text-xs text-rose-600 dark:text-theme-bad">
+              {error}
+            </p>
+          )}
         </section>
 
         {/* 同行者・合流する人。走査の前でも人を足せるように、結果の外に置く */}
@@ -1198,7 +1202,7 @@ export default function TimingAnalyticsPage() {
               {partyStale && (
                 <p
                   role="status"
-                  className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-900"
+                  className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft p-2.5 text-[11px] leading-relaxed text-amber-900 dark:text-theme-gold"
                 >
                   同行者を変えました。
                   <button
@@ -1215,7 +1219,7 @@ export default function TimingAnalyticsPage() {
               {days &&
                 memberTimelines.length > 0 &&
                 allTimelines.length === 0 && (
-                  <p className="text-xs leading-relaxed text-rose-600">
+                  <p className="text-xs leading-relaxed text-rose-600 dark:text-theme-bad">
                     {`あなたの出発地の緯度が未設定なので、合流先への方位が出せません。/profile か「${coreRouteLabel("/relocation/arbitrage")}」で出発地を入れ直してください。`}
                   </p>
                 )}
@@ -1240,7 +1244,7 @@ export default function TimingAnalyticsPage() {
                     つでもある日を数えています。日を選ぶと、その日に全員で動ける方角と県が下に出ます。行き先はそこから決めます。
                   </p>
                   {partyOpenByMonth.every((m) => m.days === 0) && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-amber-800">
+                    <p className="mt-1.5 text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
                       この範囲では、<b>全員で動ける日がどの県にもありません</b>
                       。期間を延ばすか、まとめ方を変えるか、同行者を分けて動くかの判断になります。
                     </p>
@@ -1305,7 +1309,7 @@ export default function TimingAnalyticsPage() {
                     {`${selectedDate} に全員で動ける方角と県`}
                   </p>
                   {selectedPartyOpen.length === 0 ? (
-                    <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
+                    <p className="mt-0.5 text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
                       この日は、どこへも全員では動けません。上の表で別の日を選んでください。
                     </p>
                   ) : (
@@ -1333,9 +1337,9 @@ export default function TimingAnalyticsPage() {
                                     type="button"
                                     onClick={() => changeDest(name)}
                                     aria-pressed={destPref === name}
-                                    className={`inline-flex min-h-[24px] items-baseline gap-1 rounded-lg border px-2 py-1 text-left text-xs hover:bg-indigo-50 ${
+                                    className={`inline-flex min-h-[24px] items-baseline gap-1 rounded-lg border px-2 py-1 text-left text-xs hover:bg-indigo-50 dark:hover:bg-theme-accent-soft ${
                                       destPref === name
-                                        ? "border-indigo-300 bg-indigo-50 text-indigo-900"
+                                        ? "border-indigo-300 bg-indigo-50 dark:bg-theme-accent-soft text-indigo-900 dark:text-theme-link"
                                         : "border-theme-border text-ink"
                                     }`}
                                   >
@@ -1419,7 +1423,7 @@ export default function TimingAnalyticsPage() {
                       {destLeg.unstable ? (
                         <>
                           ですが、
-                          <b className="text-amber-700">
+                          <b className="text-amber-700 dark:text-theme-gold">
                             近すぎて方位が定まりません
                           </b>
                           。表の行にこの方位の印を付けていますが、当てにしないでください。
@@ -1455,7 +1459,7 @@ export default function TimingAnalyticsPage() {
                       {partyCandidates[0].allClearDays === 0 ? (
                         /* どこも 0 日。隠すと「期間を延ばすか人を減らすか」の
                        判断ができないので、一覧の前に言い切る。 */
-                        <p className="mt-1.5 text-xs leading-relaxed text-amber-800">
+                        <p className="mt-1.5 text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
                           この範囲では、
                           <b>全員で動ける日がどの県にもありません</b>
                           。期間を延ばすか、まとめ方を変えるか、同行者を分けて動くかの判断になります。
@@ -1471,9 +1475,9 @@ export default function TimingAnalyticsPage() {
                               type="button"
                               onClick={() => changeDest(c.name)}
                               aria-pressed={destPref === c.name}
-                              className={`flex min-h-[24px] w-full items-baseline gap-2 rounded-lg px-1.5 py-1 text-left text-xs hover:bg-indigo-50 ${
+                              className={`flex min-h-[24px] w-full items-baseline gap-2 rounded-lg px-1.5 py-1 text-left text-xs hover:bg-indigo-50 dark:hover:bg-theme-accent-soft ${
                                 destPref === c.name
-                                  ? "bg-indigo-50 font-bold text-indigo-900"
+                                  ? "bg-indigo-50 dark:bg-theme-accent-soft font-bold text-indigo-900 dark:text-theme-link"
                                   : "text-ink"
                               }`}
                             >
@@ -1497,7 +1501,7 @@ export default function TimingAnalyticsPage() {
                                 )
                                 .join("・")}
                               {c.hasUnstableLeg && (
-                                <b className="ml-1 text-amber-700">
+                                <b className="ml-1 text-amber-700 dark:text-theme-gold">
                                   近すぎて方位が定まりません
                                 </b>
                               )}
@@ -1574,7 +1578,7 @@ export default function TimingAnalyticsPage() {
                         </div>
                       </div>
                       {partyReport.alwaysBlockedBy.length > 0 && (
-                        <p className="rounded-xl border border-theme-border bg-theme-gold-soft p-2.5 text-xs leading-relaxed text-rose-900">
+                        <p className="rounded-xl border border-theme-border bg-theme-gold-soft p-2.5 text-xs leading-relaxed text-rose-900 dark:text-theme-bad">
                           {partyReport.alwaysBlockedBy
                             .map(
                               (b) =>
@@ -1623,7 +1627,7 @@ export default function TimingAnalyticsPage() {
                       {partyBlocking &&
                         partyBlocking.reasons.length > 0 &&
                         partyBlocking.scanned > 0 && (
-                          <p className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900">
+                          <p className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft p-2.5 text-xs leading-relaxed text-amber-900 dark:text-theme-gold">
                             <b>
                               {partyBlocking.until
                                 ? `${partyBlocking.until} まで ${partyBlocking.scanned} 日ぶん、全員では動けません。`
@@ -1792,14 +1796,16 @@ export default function TimingAnalyticsPage() {
                         key={p.dir}
                         onClick={() => setFocusDir(p.dir)}
                         className={`cursor-pointer border-b border-theme-border last:border-0 ${
-                          activeDir === p.dir ? "bg-indigo-50/60" : ""
+                          activeDir === p.dir
+                            ? "bg-indigo-50/60 dark:bg-theme-accent-soft"
+                            : ""
                         }`}
                       >
                         <td className="py-1.5 pr-2 font-semibold">
                           {p.label}
                           {destDir === p.dir && destPref && (
                             <span
-                              className="ml-1.5 rounded bg-indigo-100 px-1.5 py-0.5 text-[11px] font-bold text-accent"
+                              className="ml-1.5 rounded bg-indigo-100 dark:bg-theme-accent-soft px-1.5 py-0.5 text-[11px] font-bold text-accent"
                               data-dest-row
                             >
                               {destPref}へ
@@ -2011,7 +2017,7 @@ export default function TimingAnalyticsPage() {
                     aria-pressed={luckyOnly}
                     className={`rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
                       luckyOnly
-                        ? "border-amber-400 bg-amber-50 text-amber-800"
+                        ? "border-amber-400 bg-amber-50 dark:bg-theme-gold-soft text-amber-800 dark:text-theme-gold"
                         : "border-theme-border text-ink-muted"
                     }`}
                   >
@@ -2032,7 +2038,7 @@ export default function TimingAnalyticsPage() {
                 </div>
 
                 {filtering && matchedCount === 0 && (
-                  <p className="rounded-lg bg-stone-100 p-3 text-xs text-ink-muted">
+                  <p className="rounded-lg bg-stone-100 dark:bg-theme-subtle p-3 text-xs text-ink-muted">
                     該当なし。選んだ段階の日がこの期間にありません。
                   </p>
                 )}
@@ -2308,9 +2314,9 @@ export default function TimingAnalyticsPage() {
                             <td
                               className={`py-1.5 text-right font-mono ${
                                 ratio >= 1.05
-                                  ? "text-emerald-700"
+                                  ? "text-emerald-700 dark:text-theme-good"
                                   : ratio <= 0.95
-                                    ? "text-rose-700"
+                                    ? "text-rose-700 dark:text-theme-bad"
                                     : ""
                               }`}
                             >

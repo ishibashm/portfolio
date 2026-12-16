@@ -630,7 +630,7 @@ export function ProfileForm() {
           <span>
             {message}
             {status === "saved" && savedAt && (
-              <span className="ml-1 font-normal text-emerald-700">
+              <span className="ml-1 font-normal text-emerald-700 dark:text-theme-good">
                 （{savedAt}）
               </span>
             )}

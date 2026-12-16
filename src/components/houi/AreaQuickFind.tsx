@@ -115,13 +115,13 @@ export function AreaQuickFind({ areas }: { areas: QuickFindArea[] }) {
           <Link
             prefetch={false}
             href={`/houi/area/${near[0]}`}
-            className="font-bold text-rose-700 underline"
+            className="font-bold text-rose-700 dark:text-theme-bad underline"
           >
             {near[2]}
           </Link>
           <a
             href={`#pref-${near[1]}`}
-            className="text-xs text-slate-600 underline"
+            className="text-xs text-slate-600 dark:text-ink-muted underline"
           >
             この県の一覧へ
           </a>
@@ -131,7 +131,7 @@ export function AreaQuickFind({ areas }: { areas: QuickFindArea[] }) {
       <div>
         <label
           htmlFor="area-quick-find"
-          className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600"
+          className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-ink-muted"
         >
           <Search className="h-3.5 w-3.5" aria-hidden />
           市区町村名で探す
@@ -147,7 +147,7 @@ export function AreaQuickFind({ areas }: { areas: QuickFindArea[] }) {
         {query.trim() !== "" && (
           <div className="mt-2" aria-live="polite">
             {hits.length === 0 ? (
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-ink-muted">
                 一覧に「{query.trim()}
                 」は見つかりませんでした。掲載を集計できた市区町村だけが並んでいます。下の県の目次からも探せます。
               </p>
@@ -167,7 +167,7 @@ export function AreaQuickFind({ areas }: { areas: QuickFindArea[] }) {
                   ))}
                 </ul>
                 {hits.length > MAX_RESULTS && (
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-ink-muted">
                     ほか {hits.length - MAX_RESULTS}{" "}
                     件。もう少し詳しく入れると絞れます。
                   </p>

@@ -138,7 +138,10 @@ export function PersonalProfileConfig({
 
       <div className="flex items-center gap-2 mb-4 relative z-10 border-b border-theme-border pb-2 justify-between">
         <div className="flex items-center gap-2">
-          <Database size={14} className="text-blue-700 md:animate-pulse" />
+          <Database
+            size={14}
+            className="text-blue-700 dark:text-theme-link md:animate-pulse"
+          />
           <h2 className="text-[10px] uppercase font-mono tracking-widest text-ink-muted">
             初期設定・ベース同期座標
           </h2>
@@ -147,9 +150,9 @@ export function PersonalProfileConfig({
           <span
             className={`text-[10px] font-mono tracking-widest flex items-center gap-1 ${
               storageMode.tone === "synced"
-                ? "text-emerald-700"
+                ? "text-emerald-700 dark:text-theme-good"
                 : storageMode.tone === "local"
-                  ? "text-amber-700"
+                  ? "text-amber-700 dark:text-theme-gold"
                   : "text-ink-muted"
             }`}
           >
@@ -336,7 +339,7 @@ export function PersonalProfileConfig({
           {showAdvanced && (
             <div className="mt-4 pt-4 border-t border-theme-border">
               <div className="flex items-center gap-1.5 mb-2">
-                <span className="text-[10px] text-purple-700 tracking-wider font-bold">
+                <span className="text-[10px] text-purple-700 dark:text-purple-300 tracking-wider font-bold">
                   日取りの判定に使う要素
                 </span>
               </div>
@@ -361,7 +364,7 @@ export function PersonalProfileConfig({
                         setUsePsychologyScorer?.(e.target.checked)
                       }
                     />
-                    <div className="w-7 h-4 bg-stone-100 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-400 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-slate-900"></div>
+                    <div className="w-7 h-4 bg-stone-100 dark:bg-theme-subtle peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-400 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-slate-900"></div>
                   </label>
                 </div>
 
@@ -382,7 +385,7 @@ export function PersonalProfileConfig({
                       checked={useKigakuScorer ?? true}
                       onChange={(e) => setUseKigakuScorer?.(e.target.checked)}
                     />
-                    <div className="w-7 h-4 bg-stone-100 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-400 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-slate-900"></div>
+                    <div className="w-7 h-4 bg-stone-100 dark:bg-theme-subtle peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-400 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-slate-900"></div>
                   </label>
                 </div>
 
@@ -405,7 +408,7 @@ export function PersonalProfileConfig({
                         setUseAstrologyScorer?.(e.target.checked)
                       }
                     />
-                    <div className="w-7 h-4 bg-stone-100 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-400 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-slate-900"></div>
+                    <div className="w-7 h-4 bg-stone-100 dark:bg-theme-subtle peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-400 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-slate-900"></div>
                   </label>
                 </div>
               </div>
@@ -420,7 +423,7 @@ export function PersonalProfileConfig({
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
             aria-expanded={showAdvanced}
-            className="w-full px-4 py-2 rounded-xl text-xs font-bold border border-theme-border text-slate-600 hover:bg-theme-subtle transition-colors cursor-pointer text-left"
+            className="w-full px-4 py-2 rounded-xl text-xs font-bold border border-theme-border text-slate-600 dark:text-ink-muted hover:bg-theme-subtle transition-colors cursor-pointer text-left"
           >
             {showAdvanced
               ? "▲ 詳細設定を閉じる"

@@ -195,7 +195,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md bg-theme-surface border border-theme-border rounded-3xl p-8 flex flex-col items-center shadow-xl shadow-accent/12 backdrop-blur-xl relative overflow-hidden">
         {/* Top subtle ambient glow */}
         <div className="absolute -top-24 -left-24 w-48 h-48 bg-theme-accent-soft rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-200/40 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-200/40 dark:bg-theme-gold-soft rounded-full blur-3xl"></div>
 
         <h1 className="text-2xl font-bold mb-1 tracking-wider text-ink font-serif">
           Cloud Palette
