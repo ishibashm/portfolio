@@ -69,13 +69,13 @@ function FortuneBlock({
           {list(mainToday.unlucky)}
         </p>
       ) : null}
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-ink-muted">
         1月1日〜節分（2月3日ごろ）生まれの方は前年の{STAR_NAMES[beforeRisshun]}
         {beforeToday
           ? `（吉：${list(beforeToday.lucky)}／凶：${list(beforeToday.unlucky)}）`
           : ""}
         です。生年月日で確かめるときは
-        <Link href="/houi" className="text-rose-600 underline">
+        <Link href="/houi" className="text-theme-link underline">
           本命星の早見
         </Link>
         へ。時間帯は下の本命星別の表で見られます。
@@ -129,7 +129,7 @@ export function TodayFortunePanel({
         invalidBirthYear={invalidBirthYear}
         stars={stars}
       />
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-ink-muted">
         生まれ年はこの表示にだけ使い、保存しません。
       </p>
     </section>

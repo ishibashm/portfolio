@@ -117,7 +117,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
             </Link>
             を使ってください。
           </p>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-muted">
             表示対象：<time dateTime={data.date}>{data.date}</time>
             （日本時間）
           </p>
@@ -232,7 +232,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
               </tbody>
             </table>
           </div>
-          <p className="text-xs leading-relaxed text-slate-600">
+          <p className="text-xs leading-relaxed text-ink-muted">
             時間帯は東京（東経139.6917度）の真太陽時で区切り、時刻は日本標準時で表示します。子の刻は前日から始まります。吉・凶に挙げていない方位は平です。表は横にスクロールできます。
           </p>
         </section>
@@ -310,7 +310,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
                     </tbody>
                   </table>
                 </div>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-ink-muted">
                   吉・凶に挙げていない方位は平です。時盤は既存の時計と同じ簡易算出です。場所に合わせた時間帯は
                   <Link
                     href="/relocation/dashboard"
@@ -321,7 +321,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
                   で確認できます。
                 </p>
                 <h3 className="font-bold">{year}年の月ごとの吉方位・凶方位</h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-ink-muted">
                   月盤（節入り〜翌節入り前）の早見表です。五黄殺・暗剣殺は全員の凶に含みます。
                 </p>
                 <div className="overflow-x-auto">
@@ -376,7 +376,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
             </details>
           ))}
         </section>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink-muted">
           引越しなど長期の移動は、年盤・月盤も合わせて
           <Link href="/houi/planner" className="text-theme-link underline">
             吉方位取りプランナー
