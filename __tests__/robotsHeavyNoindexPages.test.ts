@@ -20,7 +20,11 @@ describe("robots.txt: 重い動的頁はクローラに辿らせない", () => {
       const disallow = Array.isArray(rule.disallow)
         ? rule.disallow
         : [rule.disallow];
-      expect(disallow).toContain("/bunseki");
+      expect(disallow).toContain("/bunseki$");
+      // クエリ付きの組み合わせが負荷の元。$ だけだと素通りする
+      expect(disallow).toContain("/bunseki?");
+      // 前方一致の "/bunseki" は索引する /bunseki/methodology まで止める
+      expect(disallow).not.toContain("/bunseki");
     },
   );
 });

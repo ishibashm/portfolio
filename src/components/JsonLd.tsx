@@ -31,10 +31,12 @@ export function WebPageJsonLd({
   name,
   description,
   path,
+  dateModified,
 }: {
   name: string;
   description: string;
   path: string;
+  dateModified?: string;
 }) {
   return (
     <Script
@@ -46,6 +48,7 @@ export function WebPageJsonLd({
         description,
         inLanguage: "ja",
         publisher: { "@id": `${BASE}/#organization` },
+        ...(dateModified ? { dateModified } : {}),
       }}
     />
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BreadcrumbJsonLd } from "@/components/JsonLd";
+import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 import {
   HOUI_BREADCRUMB_LABEL,
@@ -34,8 +34,8 @@ export async function generateMetadata({
   const parsed = parse(await params);
   if (!parsed) return {};
   const { year } = parsed;
-  const title = `${year}年の吉方位・凶方位｜九星気学の本命星別一覧`;
-  const description = `${year}年の年盤の中宮星と、本命星9つそれぞれの吉方位・凶方位を確認できます。本命星別の詳しい判定や月ごとの方位を調べる入口です。`;
+  const title = `${year}年の吉方位・凶方位｜九星気学の本命星別一覧 | Cloud Palette`;
+  const description = `${year}年の年盤の中宮星と、全員に共通する凶方位、本命星9つそれぞれの吉方位・凶方位がわかります。本命星別の詳しい判定や月ごとの方位を確認できる早見表です。方位の吉凶は占い上の目安です。`;
   return {
     title: { absolute: title },
     description,
@@ -60,6 +60,37 @@ export default async function Page({
     ...getYearDirections(year, star, "classical"),
   }));
   const hasMonths = monthContentYears().includes(year);
+  const commonBad = summaries[0].verdicts.filter(
+    (verdict) =>
+      verdict.kind === "bad" &&
+      summaries.every((summary) =>
+        summary.verdicts.some(
+          (candidate) =>
+            candidate.direction === verdict.direction &&
+            candidate.kind === "bad",
+        ),
+      ),
+  );
+  const commonBadText = commonBad.length
+    ? commonBad.map((verdict) => `${verdict.jp}（${verdict.label}）`).join("、")
+    : "ありません";
+  const directAnswer = `${year}年の吉方位は本命星ごとに異なります。年盤は中宮が${STAR_NAMES[summaries[0].centerStar]}で、全員に共通して凶となる方位は${commonBadText}です。方位の吉凶は占い上の目安です。`;
+  const faq = [
+    {
+      question: `${year}年の吉方位は？`,
+      answer: directAnswer,
+    },
+    {
+      question: `${year}年の年盤の中宮星は？`,
+      answer: `${year}年の年盤の中宮星は${STAR_NAMES[summaries[0].centerStar]}です。年盤は立春の瞬間に切り替わり、1月から立春までは前年の年盤を使います。`,
+    },
+    {
+      question: `${year}年に全員が避けたい方位は？`,
+      answer: commonBad.length
+        ? `${year}年に9つの本命星すべてで凶となる方位は${commonBadText}です。本命星ごとに加わる凶方位もあるため、一覧で確認してください。占い上の目安です。`
+        : `${year}年に9つの本命星すべてで共通して凶となる方位はありません。本命星ごとの凶方位は一覧で確認してください。占い上の目安です。`,
+    },
+  ];
   const adjacentYears = [year - 1, year + 1].filter((y) =>
     contentYears().includes(y),
   );
@@ -72,6 +103,7 @@ export default async function Page({
           { name: `${year}年`, path: `/houi/${year}` },
         ]}
       />
+      <FaqJsonLd items={faq} />
       <article className="max-w-[1700px] mx-auto px-5 py-12">
         <nav aria-label="パンくず" className="text-xs text-slate-500 mb-6">
           <Link href="/houi" className="underline hover:text-ink">
@@ -83,9 +115,14 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif leading-snug">
           {year}年の吉方位・凶方位
         </h1>
-        <p className="mt-5 text-sm leading-relaxed text-ink">
-          {year}年の年盤は、中宮が{STAR_NAMES[summaries[0].centerStar]}
-          です。一般的な九星気学にもとづく、本命星別の早見表です。年盤は立春の瞬間に切り替わります。1月から立春までは前年の年盤を使います。
+        <p
+          data-testid="houi-year-answer"
+          className="mt-5 text-sm font-bold leading-relaxed text-ink"
+        >
+          {directAnswer}
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-ink">
+          一般的な九星気学にもとづく、本命星別の早見表です。年盤は立春の瞬間に切り替わります。1月から立春までは前年の年盤を使います。
         </p>
         <section className="mt-10">
           <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">
@@ -230,6 +267,24 @@ export default async function Page({
             {HOUI_BREADCRUMB_LABEL}に戻る
           </Link>
         </nav>
+        <section className="mt-10" aria-labelledby="faq-heading">
+          <h2
+            id="faq-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            よくある質問
+          </h2>
+          <dl className="mt-5 space-y-5">
+            {faq.map(({ question, answer }) => (
+              <div key={question} className="wg-card p-5">
+                <dt className="font-bold text-ink">{question}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink">
+                  {answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
         <ContentDisclaimer />
       </article>
     </div>

@@ -32,8 +32,16 @@ export default function robots(): MetadataRoute.Robots {
       304 件中 56 件）。
 
       利用者が開く分は今までどおり使える。行儀のよいクローラだけを止める。
+
+      以前は "/bunseki" と書いていたが、robots.txt は前方一致なので
+      /bunseki/methodology 以下（INDEXED_ROBOTS で索引させ、sitemap にも
+      載せている解説頁）まで取りに来られなくなっていた。本体だけに絞る。
+      - "/bunseki$" … 末尾の $ は URL の終わり（Google の robots.txt 仕様）
+      - "/bunseki?" … 負荷の元はクエリの組み合わせなので、こちらも要る。
+        $ だけにすると /bunseki?range=… が素通りになる（? は字面どおり）
     */
-    "/bunseki",
+    "/bunseki$",
+    "/bunseki?",
     ...NON_CORE_DISALLOW,
   ];
 

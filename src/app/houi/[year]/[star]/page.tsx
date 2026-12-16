@@ -18,7 +18,11 @@ import {
 } from "@/lib/kigakuContent";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
-import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/JsonLd";
+import {
+  BreadcrumbJsonLd,
+  FaqJsonLd,
+  WebPageJsonLd,
+} from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { OperatorByline } from "@/components/OperatorByline";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
@@ -45,6 +49,9 @@ import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
   同じ作りの /blog/[slug] は元から true で、この記録が 1 件も無い。
 */
 export const dynamicParams = true;
+
+// このページの本文と構造化データを実際に見直した日。ビルド時刻にはしない。
+const CONTENT_MODIFIED_ON = "2026-12-16";
 
 export function generateStaticParams() {
   return contentYears().flatMap((year) =>
@@ -87,7 +94,7 @@ export async function generateMetadata({
   if (!parsed) return {};
   const { year, star } = parsed;
   const name = STAR_NAMES[star];
-  const title = `${year}年 ${name}の吉方位・凶方位｜1〜12月の月盤一覧と引越し時期`;
+  const title = `${year}年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`;
   const description = yearStarDescription(year, name);
 
   return {
@@ -163,6 +170,39 @@ export default async function Page({
         : "なし",
     };
   });
+  const movingMonths = monthRows.filter((row) => row.bothGood.length > 0);
+  /*
+    FAQ の答えは本文と同じ計算（上の good / bad / monthRows）から作る。
+    手書きの定数にすると、暦や判定を直したときに本文と食い違う。
+    独自モデルと判定が割れる年・星（2027年の四緑木星など）では、
+    片方だけ答えるとスキャナーで独自モデルを選んだ人が別の答えを見るので、
+    本文の「算出方法による違い」と同じく併記する。
+  */
+  const physicalNote = systemsAgree
+    ? ""
+    : `なお、このサイトの独自モデル（中宮${STAR_NAMES[physical.centerStar]}）では吉方位が${physGood.length ? joinDirections(physGood.map((v) => v.jp)) : "なし"}となり、判定が一致しません。`;
+  const faq = [
+    {
+      question: `${year}年の${name}の吉方位は？`,
+      answer: `${
+        good.length
+          ? `一般的な九星気学（中宮${STAR_NAMES[centerStar]}）による判定では、${year}年の${name}の吉方位は${joinDirections(good.map((v) => v.jp))}です。`
+          : `一般的な九星気学（中宮${STAR_NAMES[centerStar]}）による判定では、${year}年の${name}に吉方位にあたる方位はありません。`
+      }${physicalNote}方位の吉凶は占い上の目安です。`,
+    },
+    {
+      question: `${year}年に${name}が避けたい方位は？`,
+      answer: bad.length
+        ? `このページの判定で避けたい方位は${bad.map((v) => `${v.jp}（${v.label}）`).join("、")}です。一般的な九星気学による占い上の目安としてご覧ください。`
+        : `このページの判定では、避けたい方位にあたる方位はありません。一般的な九星気学による占い上の目安としてご覧ください。`,
+    },
+    {
+      question: `${year}年に${name}の引越しに向く月は？`,
+      answer: movingMonths.length
+        ? `年盤と月盤の両方で吉方位がある月は${movingMonths.map((row) => `${row.month}月`).join("・")}です。方位は表の「年月とも吉」で確認できます。時期選びは占い上の目安です。`
+        : `年盤と月盤の両方で吉方位がある月はありません。月ごとの判定は表で確認し、時期選びは占い上の目安としてご覧ください。`,
+    },
+  ];
 
   /*
     前の年・次の年の同じ本命星。年別ページは contentYears() の年だけ作るので、
@@ -201,7 +241,9 @@ export default async function Page({
         name={heading}
         description={yearStarDescription(year, name)}
         path={path}
+        dateModified={CONTENT_MODIFIED_ON}
       />
+      <FaqJsonLd items={faq} />
       <BreadcrumbJsonLd
         items={[
           { name: HOUI_BREADCRUMB_LABEL, path: "/houi" },
@@ -609,6 +651,25 @@ export default async function Page({
             9年周期の一般的な九星気学とは星の巡り方が異なります。一般的な資料と照らし合わせる場合は上段を、スキャナーで独自モデルを選ぶ場合は下段をご覧ください。
           </p>
         </details>
+
+        <section className="mt-10" aria-labelledby="faq-heading">
+          <h2
+            id="faq-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            よくある質問
+          </h2>
+          <dl className="mt-5 space-y-5">
+            {faq.map(({ question, answer }) => (
+              <div key={question} className="wg-card p-5">
+                <dt className="font-bold text-ink">{question}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink">
+                  {answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
         <ContentDisclaimer />
       </article>

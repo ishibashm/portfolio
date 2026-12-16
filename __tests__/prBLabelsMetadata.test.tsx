@@ -22,12 +22,12 @@ describe("PR-B: 検索意図を先頭に置くメタデータ", () => {
         const metadata = await yearMetadata({
           params: Promise.resolve({ year: String(year), star: String(star) }),
         });
-        const title = `${year}年 ${name}の吉方位・凶方位｜1〜12月の月盤一覧と引越し時期`;
+        const title = `${year}年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`;
         expect(metadata.title).toEqual({ absolute: title });
         expect(metadata.description!.length).toBeGreaterThanOrEqual(80);
         expect(metadata.description!.length).toBeLessThanOrEqual(110);
         expect(metadata.openGraph).toMatchObject({
-          title: `${title} | Cloud Palette`,
+          title,
           description: metadata.description,
         });
         expect(metadata.robots).toBeUndefined();
