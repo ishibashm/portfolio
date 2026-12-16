@@ -21,13 +21,13 @@ Cloud Palette（`cloud-palette.com`）— 引越しの方位とタイミング�
 経緯・実測値・過去の事故の記録は `docs/claude-history.md`（自動では読まれない）。
 コード中のコメントにある「CLAUDE.md 3 節」などの古い節番号は、そこの対応表で探す。
 
-| ファイル | 中身 | 読まれるとき |
-|---|---|---|
-| `.claude/rules/lint-and-types.md` | lint の見方、prettier、型、lint 警告の削減、消してはいけない未使用 | コード・テスト・scripts を触るとき |
-| `.claude/rules/direction-fortune.md` | 判定ロジックの手順、方位計算の一本化、真北、暦・生年月日・旧暦は日本時間 | 判定・暦・画面のコードを触るとき |
-| `.claude/rules/database.md` | 本番スキーマとのずれ、dry-run、記事の取り込み、同時実行、ワークフローの待ち行列 | prisma・API・scripts・記事・ワークフローを触るとき |
-| `.claude/rules/data-sources-and-privacy.md` | 設定に初期値を書かない、入力の行き先、取得の規約、巡回の間隔 | API・画面・scripts・ワークフローを触るとき |
-| `.claude/rules/ui-and-maps.md` | 地図の共通部品、props、`.txt` ルートとフォント、頁の横幅 | 画面・部品・`.gitignore` を触るとき |
+| ファイル                                    | 中身                                                                            | 読まれるとき                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `.claude/rules/lint-and-types.md`           | lint の見方、prettier、型、lint 警告の削減、消してはいけない未使用              | コード・テスト・scripts を触るとき                 |
+| `.claude/rules/direction-fortune.md`        | 判定ロジックの手順、方位計算の一本化、真北、暦・生年月日・旧暦は日本時間        | 判定・暦・画面のコードを触るとき                   |
+| `.claude/rules/database.md`                 | 本番スキーマとのずれ、dry-run、記事の取り込み、同時実行、ワークフローの待ち行列 | prisma・API・scripts・記事・ワークフローを触るとき |
+| `.claude/rules/data-sources-and-privacy.md` | 設定に初期値を書かない、入力の行き先、取得の規約、巡回の間隔                    | API・画面・scripts・ワークフローを触るとき         |
+| `.claude/rules/ui-and-maps.md`              | 地図の共通部品、props、`.txt` ルートとフォント、頁の横幅                        | 画面・部品・`.gitignore` を触るとき                |
 
 ## 検証コマンド
 
@@ -84,16 +84,16 @@ PR を出すのはよい。適用の手順を本文に書いて、実行の前�
 
 **一時ファイルは `scratch/` に置く。リポジトリの直下に置かない。**`scratch/` は gitignore 済み。
 
-| 何 | どこ |
-|---|---|
-| 試した出力、使い捨てのスクリプト、途中のファイル | `scratch/`（コミットしない） |
-| アプリのコード | `src/`（画面は `src/app`・`src/components`、計算は `src/utils`・`src/lib`） |
-| テスト | `__tests__/` |
-| DB スキーマと足すだけの DDL | `prisma/schema.prisma`、`prisma/sql/` |
-| 運用・取り込みのスクリプト | `scripts/` |
-| ブログ記事の Markdown | `content/blog/`（本番に出すには DB への取り込みが要る。`database.md`） |
-| 仕様・手順・調査の文書 | `docs/` |
-| AI 向けの詳しい決まり | `.claude/rules/` |
+| 何                                               | どこ                                                                        |
+| ------------------------------------------------ | --------------------------------------------------------------------------- |
+| 試した出力、使い捨てのスクリプト、途中のファイル | `scratch/`（コミットしない）                                                |
+| アプリのコード                                   | `src/`（画面は `src/app`・`src/components`、計算は `src/utils`・`src/lib`） |
+| テスト                                           | `__tests__/`                                                                |
+| DB スキーマと足すだけの DDL                      | `prisma/schema.prisma`、`prisma/sql/`                                       |
+| 運用・取り込みのスクリプト                       | `scripts/`                                                                  |
+| ブログ記事の Markdown                            | `content/blog/`（本番に出すには DB への取り込みが要る。`database.md`）      |
+| 仕様・手順・調査の文書                           | `docs/`                                                                     |
+| AI 向けの詳しい決まり                            | `.claude/rules/`                                                            |
 
 ## ひとりで進めてよい範囲
 
