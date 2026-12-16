@@ -2276,7 +2276,7 @@ function HeroLegend({
           aria-pressed={stlEnabled}
           className={
             stlEnabled
-              ? "inline-flex items-center rounded border border-accent bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white"
+              ? "inline-flex items-center rounded border border-accent bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-on-accent"
               : "inline-flex items-center rounded border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-[10px] font-medium text-accent hover:border-accent"
           }
         >

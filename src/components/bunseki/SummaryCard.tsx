@@ -140,7 +140,7 @@ export function SummaryCard({
                   aria-current={active ? "page" : undefined}
                   className={
                     active
-                      ? "inline-flex min-h-[28px] items-center rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-white"
+                      ? "inline-flex min-h-[28px] items-center rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-on-accent"
                       : "inline-flex min-h-[28px] items-center rounded-full border border-theme-border bg-theme-subtle px-2.5 py-0.5 text-xs font-medium text-accent hover:border-accent"
                   }
                 >
@@ -172,7 +172,7 @@ export function SummaryCard({
                     data-tf-option={key}
                     className={
                       active
-                        ? "inline-flex min-h-[28px] items-center rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-white"
+                        ? "inline-flex min-h-[28px] items-center rounded-full border border-accent bg-accent px-2.5 py-0.5 text-xs font-semibold text-on-accent"
                         : "inline-flex min-h-[28px] items-center rounded-full border border-theme-border bg-theme-subtle px-2.5 py-0.5 text-xs font-medium text-accent hover:border-accent"
                     }
                   >

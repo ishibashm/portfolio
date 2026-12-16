@@ -887,7 +887,7 @@ export default function ArbitrageMapInner({
 
   if (!mounted) {
     return (
-      <div className="w-full h-full bg-stone-100 flex items-center justify-center font-mono text-xs text-ink-muted">
+      <div className="w-full h-full bg-stone-100 dark:bg-theme-subtle flex items-center justify-center font-mono text-xs text-ink-muted">
         [ 地図エンジンの初期化中... ]
       </div>
     );
