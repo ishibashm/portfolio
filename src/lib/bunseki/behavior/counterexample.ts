@@ -1,5 +1,6 @@
 import { addDays, diffDays } from "../anomalyRules";
 import type { DatePoint } from "../correlation";
+import { cleanSortedPoints } from "../datePoints";
 import { percentileOf } from "../decisionStats";
 import { RANGES } from "../timeline";
 
@@ -25,17 +26,6 @@ const DEFAULT_HORIZON_WEEKS = 13;
 const DEFAULT_MIN_SAMPLES = 20;
 const WEEKLY_HORIZON_TOLERANCE_DAYS = 10;
 const MONTHLY_HORIZON_TOLERANCE_DAYS = 15;
-
-function cleanSortedPoints(points: readonly DatePoint[]): DatePoint[] {
-  const byDate = new Map<string, number>();
-  for (const p of points) {
-    if (!Number.isFinite(p.value)) continue;
-    byDate.set(p.date, p.value);
-  }
-  return Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
-}
 
 function shiftIsoMonths(iso: string, deltaMonths: number): string {
   const y = Number(iso.slice(0, 4));
