@@ -271,7 +271,7 @@ export default async function RelocationCalendarPage({ searchParams }: Props) {
                         key={w.from}
                         className={
                           w.allDirectionsBad
-                            ? "border-b bg-rose-100"
+                            ? "border-b bg-theme-bad-soft"
                             : "border-b"
                         }
                       >
