@@ -26,6 +26,38 @@ const paramsFor = (year: string | number) => ({
 });
 
 describe("方位の年ページ", () => {
+  it("2027年の冒頭回答と可視FAQを算出値から作り、JSON-LDと一致させる", async () => {
+    const html = renderToStaticMarkup(await Page(paramsFor(2027)));
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const answer = doc.querySelector('[data-testid="houi-year-answer"]');
+    expect(answer?.textContent).toContain(
+      "2027年の吉方位は本命星ごとに異なります",
+    );
+    expect(answer?.textContent).toContain(
+      STAR_NAMES[getYearDirections(2027, 1, "classical").centerStar],
+    );
+    expect(answer?.textContent).toContain("占い上の目安");
+
+    const faq = [...doc.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent!))
+      .find((data) => data["@type"] === "FAQPage");
+    const visible = [...doc.querySelectorAll("#faq-heading + dl > div")].map(
+      (item) => ({
+        question: item.querySelector("dt")!.textContent!,
+        answer: item.querySelector("dd")!.textContent!,
+      }),
+    );
+    expect(faq.mainEntity).toHaveLength(3);
+    expect(
+      faq.mainEntity.map(
+        (item: { name: string; acceptedAnswer: { text: string } }) => ({
+          question: item.name,
+          answer: item.acceptedAnswer.text,
+        }),
+      ),
+    ).toEqual(visible);
+  });
+
   it("公開対象年を静的生成し、未知のパラメータもページで検証する", () => {
     expect(dynamicParams).toBe(true);
     expect(generateStaticParams()).toEqual(

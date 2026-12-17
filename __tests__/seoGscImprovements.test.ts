@@ -23,7 +23,7 @@ describe("Search Console 向けメタデータ", () => {
         params: Promise.resolve({ year: "2026", star: String(star) }),
       });
       expect(metadata.title).toEqual({
-        absolute: `2026年 ${name}の吉方位・凶方位｜1〜12月の月盤一覧と引越し時期`,
+        absolute: `2026年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`,
       });
       const og = metadata.openGraph as { title?: string } | undefined;
       expect(og?.title?.match(/Cloud Palette/g) ?? []).toHaveLength(1);

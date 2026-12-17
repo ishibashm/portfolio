@@ -38,6 +38,50 @@ function expectedAnswerText(year: number, star: number): string {
 }
 
 describe("/houi/[year]/[star] 冒頭の結論と月別早見表", () => {
+  it("2027年四緑木星の可視FAQとJSON-LDが同じ算出結果を使う", async () => {
+    const html = renderToStaticMarkup(
+      await Page({ params: Promise.resolve({ year: "2027", star: "4" }) }),
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const faq = [...doc.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent!))
+      .find((data) => data["@type"] === "FAQPage");
+    const webPage = [
+      ...doc.querySelectorAll('script[type="application/ld+json"]'),
+    ]
+      .map((script) => JSON.parse(script.textContent!))
+      .find((data) => data["@type"] === "WebPage");
+    const visible = [...doc.querySelectorAll("#faq-heading + dl > div")].map(
+      (item) => ({
+        question: item.querySelector("dt")!.textContent!,
+        answer: item.querySelector("dd")!.textContent!,
+      }),
+    );
+
+    expect(faq.mainEntity).toHaveLength(3);
+    expect(
+      faq.mainEntity.map(
+        (item: { name: string; acceptedAnswer: { text: string } }) => ({
+          question: item.name,
+          answer: item.acceptedAnswer.text,
+        }),
+      ),
+    ).toEqual(visible);
+    expect(visible.map((item) => item.question)).toEqual([
+      "2027年の四緑木星の吉方位は？",
+      "2027年に四緑木星が避けたい方位は？",
+      "2027年に四緑木星の引越しに向く月は？",
+    ]);
+    expect(visible.every((item) => item.answer.includes("占い上の目安"))).toBe(
+      true,
+    );
+    // 2027年の四緑木星は一般的な九星気学と独自モデルで判定が割れる。
+    // 片方だけ答えないよう、吉方位の答えに独自モデルを併記する
+    expect(visible[0].answer).toContain("独自モデル");
+    expect(visible[0].answer).toContain("判定が一致しません");
+    expect(webPage.dateModified).toBe("2026-12-16");
+  });
+
   it("すべての公開年×本命星で data-testid='houi-answer' と月別早見表を先頭に出す", async () => {
     for (const year of contentYears()) {
       for (const star of STARS) {
