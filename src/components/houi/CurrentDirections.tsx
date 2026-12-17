@@ -88,7 +88,7 @@ export function CurrentDirections() {
                 ? `保存済みプロフィール：${result.starName}`
                 : "一般向け（生年月日の登録なし）"}
             </p>
-            <p className="text-lg font-bold text-rose-700">
+            <p className="text-lg font-bold text-theme-good">
               吉方位：
               {result.lucky.join("・") ||
                 (result.starName ? "なし" : "個人の吉方位は未判定")}
@@ -108,14 +108,14 @@ export function CurrentDirections() {
         type="button"
         onClick={locate}
         disabled={locating}
-        className="min-h-11 rounded-lg bg-rose-700 px-4 py-2 text-white disabled:opacity-60"
+        className="min-h-11 rounded-lg bg-accent px-4 py-2 text-on-accent disabled:opacity-60"
       >
         現在地で調べる
       </button>
-      <p className="text-xs text-slate-600" role="status">
+      <p className="text-xs text-ink-muted" role="status">
         {locating ? "現在地を取得しています…" : note}
       </p>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-ink-muted">
         時盤の吉でも日盤の凶を優先します。真太陽時による簡易算出です。
       </p>
     </section>

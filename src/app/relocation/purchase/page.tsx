@@ -106,7 +106,7 @@ function Distribution({
           <span className="w-24 shrink-0 text-right font-mono text-[10px] text-ink-muted">
             {format(b.x0)}
           </span>
-          <div className="h-3.5 flex-1 overflow-hidden rounded-sm bg-stone-100">
+          <div className="h-3.5 flex-1 overflow-hidden rounded-sm bg-stone-100 dark:bg-theme-subtle">
             <div
               className="h-full rounded-sm bg-amber-400"
               style={{ width: `${(b.count / max) * 100}%` }}
@@ -134,16 +134,16 @@ export default function PurchaseAnalyticsPage() {
   if (!stats.generatedAt) {
     return (
       <div className="min-h-screen bg-background text-ink p-6 font-sans">
-        <div className="mx-auto max-w-3xl rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
-          <h1 className="text-lg font-bold text-amber-900">
+        <div className="mx-auto max-w-3xl rounded-3xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft p-8 text-center">
+          <h1 className="text-lg font-bold text-amber-900 dark:text-theme-gold">
             購入の相場分析（準備中）
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-amber-800">
+          <p className="mt-2 text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
             成約価格の集計がまだ一度も走っていません。次回の夜間バッチが完了すると、ここに㎡単価・土地代と建物代の比率・築年数別・都道府県別の相場が並びます。
           </p>
           <Link
             href="/relocation/market"
-            className="mt-4 inline-block rounded-full border border-amber-300 bg-theme-surface px-4 py-2 text-xs font-bold text-amber-900"
+            className="mt-4 inline-block rounded-full border border-amber-300 bg-theme-surface px-4 py-2 text-xs font-bold text-amber-900 dark:text-theme-gold"
           >
             家賃相場の分析を見る
           </Link>
@@ -189,13 +189,13 @@ export default function PurchaseAnalyticsPage() {
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/relocation/arbitrage"
-              className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-bold text-accent hover:bg-theme-accent-soft"
+              className="rounded-full border border-indigo-200 bg-indigo-50 dark:bg-theme-accent-soft px-3 py-1.5 text-[11px] font-bold text-accent hover:bg-theme-accent-soft"
             >
               方位別の成約価格を見る（物件スキャナー）
             </Link>
             <Link
               href="/relocation/market"
-              className="rounded-full border border-theme-border bg-theme-subtle px-3 py-1.5 text-[11px] font-bold text-ink hover:bg-stone-100"
+              className="rounded-full border border-theme-border bg-theme-subtle px-3 py-1.5 text-[11px] font-bold text-ink hover:bg-stone-100 dark:hover:bg-theme-subtle"
             >
               家賃の相場を見る
             </Link>
@@ -268,7 +268,7 @@ export default function PurchaseAnalyticsPage() {
           title="土地代と建物代の比率"
           subtitle="同じ総額でも「土地が高い物件」と「建物が良い物件」は中身が違います。設備の良い家を狙うなら建物寄り、資産として土地を持ちたいなら土地寄りを見ます。"
         >
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft p-3 text-[11px] leading-relaxed text-amber-900 dark:text-theme-gold">
             <strong>この内訳は積算による推定です。</strong>
             成約価格は総額でしか公開されないため、建物の構造・築年数から再調達価格を積み、残りを土地代とみなして按分しています。実際の売買契約書の内訳とは一致しません。
             <strong>傾向を読む用途に限ってください。</strong>

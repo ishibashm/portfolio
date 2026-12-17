@@ -241,7 +241,7 @@ export function FengShuiRoom({ reading }: { reading: FengShuiReading }) {
     >
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-theme-border/70 px-5 py-4">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-rose-600">
+          <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-rose-600 dark:text-theme-bad">
             <Home className="h-3.5 w-3.5" aria-hidden />
             八宅の間取り
           </p>
@@ -328,7 +328,7 @@ export function FengShuiRoom({ reading }: { reading: FengShuiReading }) {
                   onClick={() => setSelection({ type: "item", kind: it.kind })}
                   className={`w-full rounded-2xl border p-3 text-left ${
                     selectedItem?.kind === it.kind
-                      ? "border-amber-500 bg-amber-50"
+                      ? "border-amber-500 bg-amber-50 dark:bg-theme-gold-soft"
                       : "border-theme-border bg-theme-surface"
                   }`}
                 >
@@ -347,7 +347,7 @@ export function FengShuiRoom({ reading }: { reading: FengShuiReading }) {
             );
           })}
         </ul>
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft px-3 py-2 text-xs text-amber-900 dark:text-theme-gold">
           {NOT_A_VERDICT}{" "}
           <Link href={ARTICLE} className="font-semibold underline">
             当て方の説明（記事）

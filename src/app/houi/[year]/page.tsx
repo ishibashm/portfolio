@@ -105,7 +105,10 @@ export default async function Page({
       />
       <FaqJsonLd items={faq} />
       <article className="max-w-[1700px] mx-auto px-5 py-12">
-        <nav aria-label="パンくず" className="text-xs text-slate-500 mb-6">
+        <nav
+          aria-label="パンくず"
+          className="text-xs text-slate-500 dark:text-ink-muted mb-6"
+        >
           <Link href="/houi" className="underline hover:text-ink">
             {HOUI_BREADCRUMB_LABEL}
           </Link>
@@ -140,23 +143,23 @@ export default async function Page({
                   <h3 className="font-bold font-serif">
                     <Link
                       href={`/houi/${year}/${star}`}
-                      className="underline hover:text-slate-600"
+                      className="underline hover:text-slate-600 dark:hover:text-ink-muted"
                     >
                       {STAR_NAMES[star]}の詳しい方位
                     </Link>
                   </h3>
-                  <p className="mt-3 text-sm text-emerald-900">
+                  <p className="mt-3 text-sm text-emerald-900 dark:text-theme-good">
                     吉方位：
                     {good.length ? good.map((v) => v.jp).join("・") : "なし"}
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-rose-900">
+                  <p className="mt-2 text-sm leading-relaxed text-rose-900 dark:text-theme-bad">
                     凶方位：
                     {bad.length
                       ? bad.map((v) => `${v.jp}（${v.label}）`).join("、")
                       : "なし"}
                   </p>
                   {hasMonths && (
-                    <details className="mt-4 text-xs text-slate-600">
+                    <details className="mt-4 text-xs text-slate-600 dark:text-ink-muted">
                       <summary className="cursor-pointer">
                         月別ページを開く
                       </summary>
@@ -192,29 +195,35 @@ export default async function Page({
             本命星の求め方と、年盤の見方は
             <Link
               href="/guide/honmei"
-              className="underline hover:text-slate-600"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
             >
               使い方ガイド（本命星と吉方位）
             </Link>
             にあります。全星を並べた早見表は
-            <Link href="/houi" className="underline hover:text-slate-600">
+            <Link
+              href="/houi"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
               引越しの方位
             </Link>
             、日取りの候補は
-            <Link href="/calendar" className="underline hover:text-slate-600">
+            <Link
+              href="/calendar"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
               引越しの日取り
             </Link>
             、この年の天赦日・一粒万倍日・土用は
             <Link
               href={`/calendar/${year}`}
-              className="underline hover:text-slate-600"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
             >
               {year}年の年間一覧
             </Link>
             、天中殺の期間は
             <Link
               href="/houi/tenchusatsu"
-              className="underline hover:text-slate-600"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
             >
               天中殺の早見
             </Link>
@@ -222,29 +231,38 @@ export default async function Page({
           </p>
           <p className="mt-3 text-sm leading-relaxed text-ink">
             出発地から見た街と家賃の水準は、
-            <Link href="/houi/area" className="underline hover:text-slate-600">
+            <Link
+              href="/houi/area"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
               エリア別の一覧
             </Link>
             と
-            <Link href="/houi/pref" className="underline hover:text-slate-600">
+            <Link
+              href="/houi/pref"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
               都道府県のまとめ
             </Link>
             にあります。判定の考え方の背景は
             <Link
               href="/blog/where-kigaku-and-houi-came-from"
-              className="underline hover:text-slate-600"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
             >
               九星気学と方位はどこから来たのか
             </Link>
             に、この道具が決めないことは
             <Link
               href="/blog/what-this-tool-can-and-cannot-decide"
-              className="underline hover:text-slate-600"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
             >
               何を決められて、何を決められないか
             </Link>
             と
-            <Link href="/about" className="underline hover:text-slate-600">
+            <Link
+              href="/about"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
               このサイトについて
             </Link>
             に書いています。
@@ -258,12 +276,15 @@ export default async function Page({
             <Link
               key={y}
               href={`/houi/${y}`}
-              className="underline hover:text-slate-600"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
             >
               {y}年の方位
             </Link>
           ))}
-          <Link href="/houi" className="underline hover:text-slate-600">
+          <Link
+            href="/houi"
+            className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+          >
             {HOUI_BREADCRUMB_LABEL}に戻る
           </Link>
         </nav>

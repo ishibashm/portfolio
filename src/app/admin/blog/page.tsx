@@ -238,7 +238,7 @@ export default function AdminBlogPage() {
         </div>
 
         {notice && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-theme-good-soft px-4 py-2.5 text-xs text-emerald-800 dark:text-theme-good">
             {notice}
           </div>
         )}
@@ -362,7 +362,7 @@ export default function AdminBlogPage() {
                 <button
                   onClick={remove}
                   disabled={busy}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-theme-border bg-theme-surface text-xs font-semibold text-rose-600 hover:bg-theme-gold-soft"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-theme-border bg-theme-surface text-xs font-semibold text-rose-600 dark:text-theme-bad hover:bg-theme-gold-soft"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   削除
@@ -423,11 +423,11 @@ export default function AdminBlogPage() {
                       </td>
                       <td className="px-4 py-3">
                         {p.published ? (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-theme-good-soft text-emerald-700 dark:text-theme-good font-bold text-[10px]">
                             公開中
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-stone-100 text-ink-muted font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-theme-subtle text-ink-muted font-bold text-[10px]">
                             下書き
                           </span>
                         )}
@@ -475,11 +475,11 @@ export default function AdminBlogPage() {
           次に何をすればよいかを書く。
         */}
         {pendingImport.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 space-y-3">
-            <h2 className="text-sm font-bold text-amber-900">
+          <div className="bg-amber-50 dark:bg-theme-gold-soft border border-amber-200 rounded-3xl p-6 space-y-3">
+            <h2 className="text-sm font-bold text-amber-900 dark:text-theme-gold">
               まだ取り込まれていない記事が {pendingImport.length} 本あります
             </h2>
-            <p className="text-xs leading-relaxed text-amber-800">
+            <p className="text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
               下の記事は <code className="font-mono">content/blog/*.md</code>{" "}
               にはありますが、データベースにはまだ入っていません。
               <strong>読者には表示されています</strong>
@@ -487,7 +487,7 @@ export default function AdminBlogPage() {
               を読むため）が、データベースに行が無いので
               <strong>この画面からは編集できません</strong>。
             </p>
-            <p className="text-xs leading-relaxed text-amber-800">
+            <p className="text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
               編集できるようにするには、GitHub の Actions から
               <strong>
                 「Import blog articles into the database」を mode: apply
@@ -499,13 +499,13 @@ export default function AdminBlogPage() {
               {pendingImport.map((p) => (
                 <li
                   key={p.slug}
-                  className="flex flex-wrap items-baseline gap-x-2 text-xs text-amber-900"
+                  className="flex flex-wrap items-baseline gap-x-2 text-xs text-amber-900 dark:text-theme-gold"
                 >
                   <span className="font-bold">{p.title}</span>
-                  <code className="font-mono text-[10px] text-amber-700">
+                  <code className="font-mono text-[10px] text-amber-700 dark:text-theme-gold">
                     {p.slug}
                   </code>
-                  <span className="font-mono text-[10px] text-amber-700">
+                  <span className="font-mono text-[10px] text-amber-700 dark:text-theme-gold">
                     {toJapanDateString(new Date(p.publishedAt))}
                   </span>
                 </li>

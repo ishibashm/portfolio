@@ -562,7 +562,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
       aria-label="自分の間取りで見る八宅"
     >
       <header className="border-b border-theme-border/70 px-5 py-4">
-        <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-rose-600">
+        <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-rose-600 dark:text-theme-bad">
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
           自分の間取りで見る
         </p>
@@ -650,7 +650,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
             </button>
           </div>
           {mode === "draw" && view === "flat" && (
-            <p className="mb-2 text-xs text-amber-800">
+            <p className="mb-2 text-xs text-amber-800 dark:text-theme-gold">
               空いている所をなぞると、四角い部屋ができます。
             </p>
           )}
@@ -848,10 +848,10 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
 
           {selected && (
             <fieldset
-              className="rounded-2xl border border-amber-300 bg-amber-50/60 p-3"
+              className="rounded-2xl border border-amber-300 bg-amber-50/60 dark:bg-theme-gold-soft p-3"
               aria-label="選んだ部屋"
             >
-              <legend className="px-1 text-xs font-bold text-amber-900">
+              <legend className="px-1 text-xs font-bold text-amber-900 dark:text-theme-gold">
                 選んだ部屋
               </legend>
               <div className="flex flex-wrap gap-2">
@@ -936,7 +936,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
                   setRooms((rs) => rs.filter((r) => r.id !== selected.id));
                   setSelectedId(null);
                 }}
-                className="mt-3 rounded-full border border-rose-300 bg-theme-surface px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-theme-gold-soft"
+                className="mt-3 rounded-full border border-rose-300 bg-theme-surface px-3 py-1 text-xs font-semibold text-rose-700 dark:text-theme-bad hover:bg-theme-gold-soft"
               >
                 この部屋を消す
               </button>
@@ -952,7 +952,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
             <b>{mismatches}</b> 部屋が合いません。
           </p>
           {result.overlaps.length > 0 && (
-            <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft px-3 py-2 text-xs text-amber-900 dark:text-theme-gold">
               重なっている部屋があります。家の中心は、重なった所を 1
               回だけ数えて出しています。
             </p>
@@ -968,7 +968,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
                   }}
                   className={`w-full rounded-2xl border p-3 text-left ${
                     r.room.id === selectedId
-                      ? "border-amber-500 bg-amber-50"
+                      ? "border-amber-500 bg-amber-50 dark:bg-theme-gold-soft"
                       : "border-theme-border bg-theme-surface"
                   }`}
                 >
@@ -990,7 +990,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
                       <span
                         className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
                           r.fit === "match"
-                            ? "border-emerald-300 text-emerald-800"
+                            ? "border-emerald-300 text-emerald-800 dark:text-theme-good"
                             : "border-rose-300 text-theme-gold"
                         }`}
                       >
@@ -1018,17 +1018,17 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
                   {(r.containsCenter || r.sensitive || r.centerDependent) && (
                     <span className="mt-1 flex flex-wrap gap-1 text-xs">
                       {r.containsCenter && (
-                        <span className="rounded bg-stone-100 px-1.5 py-0.5 text-ink">
+                        <span className="rounded bg-stone-100 dark:bg-theme-subtle px-1.5 py-0.5 text-ink">
                           太極を含む
                         </span>
                       )}
                       {r.sensitive && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">
+                        <span className="rounded bg-amber-100 dark:bg-theme-gold-soft px-1.5 py-0.5 text-amber-900 dark:text-theme-gold">
                           境目が近い
                         </span>
                       )}
                       {r.centerDependent && (
-                        <span className="rounded bg-sky-100 px-1.5 py-0.5 text-sky-900">
+                        <span className="rounded bg-sky-100 dark:bg-theme-accent-soft px-1.5 py-0.5 text-sky-900 dark:text-theme-link">
                           中心の取り方で変わる
                         </span>
                       )}
@@ -1038,7 +1038,7 @@ export function FloorPlanFengShui({ reading }: { reading: FengShuiReading }) {
               </li>
             ))}
           </ul>
-          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft px-3 py-2 text-xs text-amber-900 dark:text-theme-gold">
             {NOT_A_VERDICT}{" "}
             <Link href={ARTICLE} className="font-semibold underline">
               当て方の説明（記事）

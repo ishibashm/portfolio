@@ -3827,7 +3827,7 @@ export const SolarTimeClock = () => {
     );
 
   return (
-    <div className="min-h-screen flex flex-col items-center bg-background text-ink font-sans selection:bg-theme-accent-soft pt-0 pb-8 md:pb-16 relative overflow-x-hidden">
+    <div className="palette-flip min-h-screen flex flex-col items-center bg-background text-ink font-sans selection:bg-theme-accent-soft pt-0 pb-8 md:pb-16 relative overflow-x-hidden">
       <div
         className="absolute inset-0 pointer-events-none z-0 opacity-40"
         style={{
@@ -4037,7 +4037,7 @@ export const SolarTimeClock = () => {
                   aria-expanded={on}
                   className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
                     on
-                      ? "border border-stone-800 bg-stone-800 text-white"
+                      ? "border border-accent bg-accent text-on-accent"
                       : "border border-theme-border bg-theme-surface text-ink hover:bg-theme-subtle"
                   }`}
                 >

@@ -8,6 +8,7 @@ import {
 } from "../anomalyRules";
 import { moonPhaseDays } from "../astroCalendar";
 import type { DatePoint } from "../correlation";
+import { cleanSortedPoints } from "../datePoints";
 import { quantileSorted } from "./stats";
 
 export const EVENT_AVG_LABEL =
@@ -242,14 +243,7 @@ export function eventWindowAverage({
     return { ok: false, n: 0, reason: "例が少ない" };
   }
 
-  const byDate = new Map<string, number>();
-  for (const p of points) {
-    if (!Number.isFinite(p.value)) continue;
-    byDate.set(p.date, p.value);
-  }
-  const obs: DatePoint[] = Array.from(byDate.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
+  const obs: DatePoint[] = cleanSortedPoints(points);
 
   const uniqueEvents = Array.from(new Set(eventDates)).sort((a, b) =>
     a.localeCompare(b),

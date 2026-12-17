@@ -863,7 +863,7 @@ export default function ScorecardPanel({
                     onClick={() => setScorecardActiveGridTab("dates")}
                     className={`inline-flex min-h-[24px] items-center justify-center px-3 py-1 rounded transition-all ${
                       scorecardActiveGridTab === "dates"
-                        ? "bg-emerald-600 text-ink font-bold"
+                        ? "bg-accent text-on-accent font-bold"
                         : "text-ink-muted hover:text-ink"
                     }`}
                   >
@@ -873,7 +873,7 @@ export default function ScorecardPanel({
                     onClick={() => setScorecardActiveGridTab("stars")}
                     className={`inline-flex min-h-[24px] items-center justify-center px-3 py-1 rounded transition-all ${
                       scorecardActiveGridTab === "stars"
-                        ? "bg-emerald-600 text-ink font-bold"
+                        ? "bg-accent text-on-accent font-bold"
                         : "text-ink-muted hover:text-ink"
                     }`}
                   >

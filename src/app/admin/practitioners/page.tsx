@@ -108,7 +108,10 @@ export default function AdminPractitionersPage() {
         </p>
       </header>
       {error && (
-        <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
+        <div
+          role="alert"
+          className="rounded-xl bg-red-50 dark:bg-theme-bad-soft p-4 text-red-800 dark:text-theme-bad"
+        >
           {error}
           <button
             type="button"
@@ -121,7 +124,10 @@ export default function AdminPractitionersPage() {
         </div>
       )}
       {notice && (
-        <p role="status" className="text-sm text-green-800">
+        <p
+          role="status"
+          className="text-sm text-green-800 dark:text-theme-good"
+        >
           {notice}
         </p>
       )}

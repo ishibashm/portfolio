@@ -117,7 +117,10 @@ export default function PractitionersPage() {
   return (
     <div className="mx-auto max-w-[1700px] px-4 py-10">
       <nav aria-label="パンくず" className="mb-4 text-xs text-ink-muted">
-        <Link href="/" className="hover:text-rose-600">
+        <Link
+          href="/"
+          className="hover:text-rose-600 dark:hover:text-theme-bad"
+        >
           ホーム
         </Link>
         <span aria-hidden="true"> / </span>
@@ -175,7 +178,7 @@ export default function PractitionersPage() {
                 {p.specialties.map((s) => (
                   <span
                     key={s}
-                    className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-ink-muted"
+                    className="rounded-full bg-stone-100 dark:bg-theme-subtle px-2 py-0.5 text-[11px] text-ink-muted"
                   >
                     {s}
                   </span>
@@ -189,7 +192,7 @@ export default function PractitionersPage() {
                   href={p.websiteUrl}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="mt-3 inline-block text-xs text-emerald-700 underline underline-offset-2"
+                  className="mt-3 inline-block text-xs text-emerald-700 dark:text-theme-good underline underline-offset-2"
                 >
                   詳しく見る
                 </a>
@@ -218,7 +221,7 @@ export default function PractitionersPage() {
         </p>
 
         {done && (
-          <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          <p className="mt-4 rounded-xl bg-emerald-50 dark:bg-theme-good-soft p-3 text-sm text-emerald-800 dark:text-theme-good">
             {done}
           </p>
         )}
@@ -228,7 +231,7 @@ export default function PractitionersPage() {
             {signedIn === false ? (
               <Link
                 href="/login"
-                className="inline-block rounded-full border border-theme-border px-4 py-2 text-xs text-ink-muted transition hover:bg-stone-100"
+                className="inline-block rounded-full border border-theme-border px-4 py-2 text-xs text-ink-muted transition hover:bg-stone-100 dark:hover:bg-theme-subtle"
               >
                 ログインして申し込む
               </Link>
@@ -236,7 +239,7 @@ export default function PractitionersPage() {
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="rounded-full border border-theme-border px-4 py-2 text-xs text-ink-muted transition hover:bg-stone-100"
+                className="rounded-full border border-theme-border px-4 py-2 text-xs text-ink-muted transition hover:bg-stone-100 dark:hover:bg-theme-subtle"
               >
                 掲載を申し込む
               </button>
@@ -290,7 +293,7 @@ export default function PractitionersPage() {
                     onClick={() => toggleSpecialty(s)}
                     className={`rounded-full border px-3 py-1 text-xs transition ${
                       specialties.includes(s)
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                        ? "border-emerald-500 bg-emerald-50 dark:bg-theme-good-soft text-emerald-800 dark:text-theme-good"
                         : "border-theme-border text-ink-muted"
                     }`}
                   >
@@ -325,7 +328,7 @@ export default function PractitionersPage() {
             </Field>
 
             {error && (
-              <p className="rounded-xl bg-theme-gold-soft p-3 text-xs text-rose-700">
+              <p className="rounded-xl bg-theme-gold-soft p-3 text-xs text-rose-700 dark:text-theme-bad">
                 {error}
               </p>
             )}
@@ -355,10 +358,16 @@ export default function PractitionersPage() {
         aria-label="関連ページ"
         className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm"
       >
-        <Link href="/houi" className="underline hover:text-rose-600">
+        <Link
+          href="/houi"
+          className="underline hover:text-rose-600 dark:hover:text-theme-bad"
+        >
           方位の早見表
         </Link>
-        <Link href="/blog" className="underline hover:text-rose-600">
+        <Link
+          href="/blog"
+          className="underline hover:text-rose-600 dark:hover:text-theme-bad"
+        >
           引越しの読みもの
         </Link>
       </nav>

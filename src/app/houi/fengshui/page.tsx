@@ -144,7 +144,10 @@ export default function Page() {
         <FaqJsonLd items={FAQ} />
         {/* 県ページに無くて指摘された（#802）ので、ここには最初から
             付けておく。検索結果に階層が出る。見た目の名も JSON-LD と揃える。 */}
-        <nav aria-label="パンくず" className="text-[11px] text-slate-500">
+        <nav
+          aria-label="パンくず"
+          className="text-[11px] text-slate-500 dark:text-ink-muted"
+        >
           <Link href="/houi" className="underline hover:text-theme-link">
             {HOUI_BREADCRUMB_LABEL}
           </Link>
@@ -302,7 +305,7 @@ export default function Page() {
         */}
         <section className="mt-10 wg-card p-5">
           <h2 className="text-sm font-bold">九星気学の結果と食い違うとき</h2>
-          <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-slate-600">
+          <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-slate-600 dark:text-ink-muted">
             {"八宅は九星気学とは"}
             <b>別の流派</b>
             {
@@ -318,7 +321,7 @@ export default function Page() {
               "。足すと、どちらの流派の答えでもない数字ができるためです。両方をそのまま出すので、どちらを重く見るかは読む人が決めてください。"
             }
           </p>
-          <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-slate-500">
+          <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-slate-500 dark:text-ink-muted">
             {
               "八宅は「住まいの向き」と「その人の本命卦」の組み合わせを見る考え方で、引越しの方位を測る九星気学とは、そもそも見ている対象が違います。同じ 8 方位に同じ名前が並ぶので同種に見えますが、由来は別です。"
             }
@@ -339,7 +342,7 @@ export default function Page() {
               >
                 本命星と吉方位の早見表
               </Link>
-              <span className="ml-1 text-slate-600">
+              <span className="ml-1 text-slate-600 dark:text-ink-muted">
                 生まれ年から本命星を引き、その年の吉方位・五黄殺・暗剣殺・歳破・本命殺を見ます。
               </span>
             </li>
@@ -350,7 +353,7 @@ export default function Page() {
               >
                 吉方位にある街を調べる
               </Link>
-              <span className="ml-1 text-slate-600">
+              <span className="ml-1 text-slate-600 dark:text-ink-muted">
                 いま住んでいる市区町村から見て、どの方位にどの街があるかを引きます。
               </span>
             </li>
@@ -361,7 +364,7 @@ export default function Page() {
               >
                 引越し先を試算する
               </Link>
-              <span className="ml-1 text-slate-600">
+              <span className="ml-1 text-slate-600 dark:text-ink-muted">
                 出発地と目的地を入れて、その移動の方位と時期を確かめます。
               </span>
             </li>

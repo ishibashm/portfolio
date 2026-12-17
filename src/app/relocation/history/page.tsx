@@ -97,7 +97,8 @@ function getRatingLabel(status: string): {
     case "SAFE":
       return {
         rating: "普通",
-        color: "text-ink-muted border border-theme-border/80 bg-stone-100/80",
+        color:
+          "text-ink-muted border border-theme-border/80 bg-stone-100/80 dark:bg-theme-subtle",
       };
     case "WARNING":
       return {
@@ -124,7 +125,8 @@ function getRatingLabel(status: string): {
     default:
       return {
         rating: "普通",
-        color: "text-ink-muted border border-theme-border/80 bg-stone-100/80",
+        color:
+          "text-ink-muted border border-theme-border/80 bg-stone-100/80 dark:bg-theme-subtle",
       };
   }
 }
@@ -676,11 +678,11 @@ export default function RelocationHistoryPage() {
                 ))}
               </div>
             ) : loadError ? (
-              <div className="p-10 rounded-[2.5rem] bg-amber-50/60 border border-amber-200 text-center">
-                <h4 className="font-bold text-amber-900">
+              <div className="p-10 rounded-[2.5rem] bg-amber-50/60 dark:bg-theme-gold-soft border border-amber-200 text-center">
+                <h4 className="font-bold text-amber-900 dark:text-theme-gold">
                   記録を評価できませんでした
                 </h4>
-                <p className="mt-2 text-xs leading-relaxed text-amber-800">
+                <p className="mt-2 text-xs leading-relaxed text-amber-800 dark:text-theme-gold">
                   {loadError}
                 </p>
               </div>
@@ -746,7 +748,7 @@ export default function RelocationHistoryPage() {
                               <Calendar className="w-3.5 h-3.5 text-ink-muted" />{" "}
                               {displayDate}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-100/80 border border-theme-border/80 text-ink-muted leading-none">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-stone-100/80 dark:bg-theme-subtle border border-theme-border/80 text-ink-muted leading-none">
                               {getPrecisionBadge(item.datePrecision)}
                             </span>
                             <span
@@ -831,15 +833,15 @@ export default function RelocationHistoryPage() {
                       </div>
                       <button
                         onClick={() => setSelectedItem(null)}
-                        className="p-1 rounded-lg hover:bg-stone-100/80 border border-transparent hover:border-theme-border/80 text-ink-muted transition-all"
+                        className="p-1 rounded-lg hover:bg-stone-100/80 dark:hover:bg-theme-subtle border border-transparent hover:border-theme-border/80 text-ink-muted transition-all"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     </div>
 
                     {/* Auspice Rating Panel */}
-                    <div className="mt-6 p-5 rounded-2xl bg-stone-100/80 border border-theme-border/80 text-center relative overflow-hidden shadow-inner">
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-stone-100/80 rounded-full blur-2xl"></div>
+                    <div className="mt-6 p-5 rounded-2xl bg-stone-100/80 dark:bg-theme-subtle border border-theme-border/80 text-center relative overflow-hidden shadow-inner">
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-stone-100/80 dark:bg-theme-subtle rounded-full blur-2xl"></div>
                       <span className="text-[10px] uppercase tracking-widest text-ink-muted font-bold block mb-1">
                         総合吉凶評価
                       </span>
@@ -860,7 +862,7 @@ export default function RelocationHistoryPage() {
                           className={`text-[10px] font-mono mt-1 block ${
                             selectedItem.judgment.finalStatus !==
                             selectedItem.evaluation.status
-                              ? "text-amber-600 font-bold"
+                              ? "text-amber-600 dark:text-theme-gold font-bold"
                               : "text-ink-muted"
                           }`}
                         >
@@ -986,7 +988,7 @@ export default function RelocationHistoryPage() {
                       {selectedItem.magneticDirection && (
                         <div className="flex justify-between">
                           <span className="text-ink-muted">磁北で測ると:</span>
-                          <span className="text-amber-600 font-bold">
+                          <span className="text-amber-600 dark:text-theme-gold font-bold">
                             {selectedItem.magneticBearing}° (
                             {selectedItem.magneticDirection}方向)
                           </span>
