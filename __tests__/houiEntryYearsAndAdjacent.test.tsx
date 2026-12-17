@@ -70,7 +70,7 @@ describe("/houi: 3 年ぶんの入口ページ", () => {
     const { generateMetadata } = await import("@/app/houi/page");
     const metadata = generateMetadata();
     expect(metadata.title).toBe(
-      "2027・2028・2029年の吉方位早見表｜本命星と吉方位の調べ方",
+      "2027・2028・2029年 引越しの吉方位早見表",
     );
     expect(metadata.description).toContain("2027〜2029年の吉方位");
   });

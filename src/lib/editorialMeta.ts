@@ -43,3 +43,28 @@ export function metaDescriptionFromIntro(
   }
   return out || fallback;
 }
+
+/**
+ * meta description の上限。検索結果に出るのは全角で 120 字前後まで。
+ */
+export const META_DESCRIPTION_MAX = 120;
+
+/**
+ * 出来上がった description が上限を超えるとき、文の切れ目（「。」）で
+ * 後ろから詰める。途中では切らない。1 文目だけで上限を超えるときは、
+ * 意味を変えないようそのまま返す。
+ */
+export function fitMetaDescription(
+  text: string,
+  max: number = META_DESCRIPTION_MAX,
+): string {
+  if (text.length <= max) return text;
+  const sentences = text.split("。").filter((s) => s.length > 0);
+  let out = "";
+  for (const sentence of sentences) {
+    const next = `${out}${sentence}。`;
+    if (out && next.length > max) break;
+    out = next;
+  }
+  return out || text;
+}

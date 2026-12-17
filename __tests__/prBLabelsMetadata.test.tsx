@@ -58,14 +58,14 @@ describe("PR-B: 検索意図を先頭に置くメタデータ", () => {
   );
   it("地域名・方位と今日の吉方位を先頭に置く", () => {
     expect(areaMetadata.title).toBe(
-      "地域名から方位と家賃相場を調べる｜全国349エリアの引越し先比較",
+      "方位と家賃相場を地域名から調べる｜引越し先比較",
     );
     expect(areaMetadata.openGraph).toMatchObject({
       title: `${areaMetadata.title} | Cloud Palette`,
       description: areaMetadata.description,
     });
     expect(todayMetadata.title).toBe(
-      "今日の吉方位 時間別一覧｜十二支の時間帯ごとの方位と本命星別の早見表",
+      "今日の吉方位 時間別一覧｜十二支の時間帯と本命星別",
     );
     expect(todayMetadata.openGraph).toMatchObject({
       title: `${todayMetadata.title} | Cloud Palette`,

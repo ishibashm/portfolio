@@ -79,6 +79,16 @@ const BLOG_LASTMOD = blogLastmods();
 const { execFileSync } = require("child_process");
 
 const gitDateCache = new Map();
+/*
+ * 本番の Docker ビルドには .git が無い（.dockerignore で外している）。
+ * そのため git の更新日が取れず、データの generatedAt も無い頁
+ * （/about /guide /houi/2027 など約 67 URL）は lastmod が抜けていた。
+ * git が使えないときは、git の更新日を写した
+ * src/data/sitemapSourceDates.json を使う。ビルド時刻は入れない。
+ * 写しが古くなっていないかは __tests__/sitemapSourceDates.test.ts が見張る。
+ */
+const SOURCE_DATES = require("./src/data/sitemapSourceDates.json");
+
 function gitDate(rel) {
   if (gitDateCache.has(rel)) return gitDateCache.get(rel);
   let date;
@@ -92,6 +102,11 @@ function gitDate(rel) {
     date = /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : undefined;
   } catch {
     date = undefined;
+  }
+  if (!date) {
+    const saved = SOURCE_DATES[rel];
+    if (typeof saved === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved))
+      date = saved;
   }
   gitDateCache.set(rel, date);
   return date;
@@ -185,6 +200,12 @@ function sourceFiles(loc) {
       "src/app/guide/page.tsx",
       "src/app/guide/[slug]/page.tsx",
       "src/lib/guideContent.ts",
+    ];
+  }
+  if (/^\/bunseki\/methodology\/[^/]+$/.test(loc)) {
+    return [
+      "src/app/bunseki/methodology/[id]/page.tsx",
+      "src/lib/bunseki/methodologyContent.ts",
     ];
   }
   if (loc.startsWith("/relocation/")) {
@@ -724,6 +745,14 @@ module.exports = {
     "/blog/sort/date",
     /* テーマ外の記事。200 + noindex のまま、サイトマップには出さない。 */
     ...offThemeBlogSlugs.map((slug) => `/blog/${slug}`),
+    /*
+      手法の版ごとの頁（/bunseki/methodology/<id>/v1.0）。最新版は
+      /bunseki/methodology/<id> が正典なので noindex、旧版も
+      METHODOLOGY_POLICY.supersededVersionRobots が noindex
+      （src/app/bunseki/methodology/[id]/[version]/page.tsx）。
+      noindex の頁はサイトマップに載せない。
+    */
+    "/bunseki/methodology/*/*",
   ],
   /* 戻す一覧そのもの。検査が住宅統計と突き合わせるために読む。 */
   additionalPathsSource: AREA_DATA_PATHS,

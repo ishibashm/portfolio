@@ -12,6 +12,8 @@ import {
   STARS,
   STAR_NAMES,
 } from "@/lib/kigakuContent";
+import { PREF_EDITORIAL } from "@/lib/prefEditorial";
+import { prefNameByCode } from "@/lib/prefContent";
 import { pageOpenGraph } from "@/lib/siteUrl";
 
 export const dynamicParams = true;
@@ -34,7 +36,7 @@ export async function generateMetadata({
   const parsed = parse(await params);
   if (!parsed) return {};
   const { year } = parsed;
-  const title = `${year}年の吉方位・凶方位｜九星気学の本命星別一覧 | Cloud Palette`;
+  const title = `${year}年 引越しの吉方位・凶方位｜本命星別一覧 | Cloud Palette`;
   const description = `${year}年の年盤の中宮星と、全員に共通する凶方位、本命星9つそれぞれの吉方位・凶方位がわかります。本命星別の詳しい判定や月ごとの方位を確認できる早見表です。方位の吉凶は占い上の目安です。`;
   return {
     title: { absolute: title },
@@ -288,6 +290,52 @@ export default async function Page({
             {HOUI_BREADCRUMB_LABEL}に戻る
           </Link>
         </nav>
+        {/*
+          都道府県とエリアの入口への内部リンク。文中のリンクとは別に、
+          47 都道府県の頁へ直接つなぐ一覧を置く（サーバーで描く静的なリンクだけ）。
+        */}
+        <section className="mt-10" aria-labelledby="area-links-heading">
+          <h2
+            id="area-links-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            {year}年の吉方位から引越し先を探す
+          </h2>
+          <p className="mt-4 text-sm leading-relaxed text-ink">
+            <Link
+              href="/houi/pref"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
+              都道府県別の家賃相場と方位
+            </Link>
+            ・
+            <Link
+              href="/houi/area"
+              className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+            >
+              地域名から方位と家賃相場を調べる
+            </Link>
+          </p>
+          {/* ul/li にしない。本命星のカードを数える検査（section ul > li）と混ざるため */}
+          <p className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-sm">
+            {Object.keys(PREF_EDITORIAL)
+              .sort()
+              .map((code) => {
+                const name = prefNameByCode(code);
+                if (!name) return null;
+                return (
+                  <Link
+                    key={code}
+                    prefetch={false}
+                    href={`/houi/pref/${code}`}
+                    className="underline hover:text-slate-600 dark:hover:text-ink-muted"
+                  >
+                    {name}
+                  </Link>
+                );
+              })}
+          </p>
+        </section>
         <section className="mt-10" aria-labelledby="faq-heading">
           <h2
             id="faq-heading"

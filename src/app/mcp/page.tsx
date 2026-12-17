@@ -28,7 +28,7 @@ export const revalidate = 86400;
 
 const PAGE_TITLE = "MCPで使う｜AIアシスタントから方位と暦の計算を呼ぶ";
 const PAGE_DESCRIPTION =
-  "cloud-palette.com の公開MCP（https://cloud-palette.com/api/mcp）の案内ページです。方位・暦・市区町村・記事の計算を、Claude・ChatGPT・Cursor・xAI API などから認証なし・読み取り専用で呼び出せます。";
+  "cloud-palette.com の公開MCP（/api/mcp）の案内です。方位・暦・市区町村・記事の計算を、Claude・ChatGPT・Cursor などから認証なし・読み取り専用で呼び出せます。";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

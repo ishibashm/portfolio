@@ -74,7 +74,6 @@ describe("運営者", () => {
       "https://www.youtube.com/@houi-sumai-techo",
       "https://www.youtube.com/@penthouse-focus",
       "https://www.youtube.com/@AIの数式",
-      "https://x.com/cloud8wq",
     ]);
     expect(SITE_AUTHOR.knowsAbout).toEqual(["九星気学", "方位", "暦", "Web"]);
     const layout = readFileSync("src/app/layout.tsx", "utf8");
