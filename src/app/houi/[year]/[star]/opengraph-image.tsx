@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { STAR_NAMES, STARS, contentYears } from "@/lib/kigakuContent";
-import { OG_HEIGHT, OG_WIDTH, ogImage } from "@/lib/og/card";
+import { HOUI_OG_CATEGORY, OG_HEIGHT, OG_WIDTH, ogImage } from "@/lib/og/card";
 
 export const alt = "本命星の吉方位・凶方位";
 export const size = { width: OG_WIDTH, height: OG_HEIGHT };
@@ -18,8 +18,9 @@ export default async function Image({
   if (!contentYears().includes(year) || !STARS.includes(star)) notFound();
   const name = STAR_NAMES[star];
   if (!name) notFound();
+  // C 案の見本（2027年 / 三碧木星の吉方位・凶方位）に合わせ、年で改行する。
   return ogImage({
-    eyebrow: "本命星",
-    title: `${year}年 ${name}の吉方位・凶方位`,
+    eyebrow: HOUI_OG_CATEGORY,
+    title: `${year}年\n${name}の吉方位・凶方位`,
   });
 }
