@@ -33,7 +33,7 @@ export function EmailLogin({ next }: { next: string }) {
     return (
       <p
         role="status"
-        className="mt-4 w-full rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-800"
+        className="mt-4 w-full rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-theme-good-soft p-3 text-xs leading-relaxed text-emerald-800 dark:text-theme-good"
       >
         {EMAIL_LOGIN_TEXT.sent}
       </p>
@@ -62,9 +62,9 @@ export function EmailLogin({ next }: { next: string }) {
   return (
     <form onSubmit={submit} className="mt-4 w-full" data-email-login>
       <div className="mb-3 flex items-center gap-3 text-[11px] text-ink-muted">
-        <span className="h-px flex-1 bg-stone-200" />
+        <span className="h-px flex-1 bg-stone-200 dark:bg-theme-subtle" />
         または
-        <span className="h-px flex-1 bg-stone-200" />
+        <span className="h-px flex-1 bg-stone-200 dark:bg-theme-subtle" />
       </div>
       <label
         htmlFor="login-email"
@@ -82,7 +82,10 @@ export function EmailLogin({ next }: { next: string }) {
         className="mt-1 min-h-11 w-full rounded-xl border border-theme-border bg-theme-surface px-3 text-sm"
       />
       {error && (
-        <p role="alert" className="mt-2 text-xs text-red-600">
+        <p
+          role="alert"
+          className="mt-2 text-xs text-red-600 dark:text-theme-bad"
+        >
           {error}
         </p>
       )}

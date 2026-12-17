@@ -130,7 +130,7 @@ export function FengShuiLookup() {
           )}
           <button
             type="button"
-            className="mt-2 text-xs text-rose-600 underline hover:text-rose-700"
+            className="mt-2 text-xs text-rose-600 dark:text-theme-bad underline hover:text-rose-700 dark:hover:text-theme-bad"
             onClick={() => setNumeric(!numeric)}
           >
             {numeric ? "ボタンで選ぶ" : "数字で入れる"}
@@ -159,7 +159,7 @@ export function FengShuiLookup() {
         </div>
       </div>
 
-      <p className="mt-3 text-xs leading-relaxed text-slate-600">
+      <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-ink-muted">
         八宅は<b>生まれ年と性別</b>
         で本命卦が決まります。性別を使うのはこの流派の作りによるもので、
         <b>入力はこの端末にだけ残り、送信しません</b>。年は九星気学と同じく
@@ -170,7 +170,7 @@ export function FengShuiLookup() {
       </p>
 
       {!reading && (
-        <p className="mt-4 text-xs text-slate-500">
+        <p className="mt-4 text-xs text-slate-500 dark:text-ink-muted">
           生まれ年と性別を入れると、八宅の 8 方位が出ます。
         </p>
       )}
@@ -191,7 +191,7 @@ export function FengShuiLookup() {
                 key={d.direction}
                 className={`rounded-xl border p-3 ${
                   d.auspicious
-                    ? "border-emerald-300 bg-emerald-50"
+                    ? "border-emerald-300 bg-emerald-50 dark:bg-theme-good-soft"
                     : "border-rose-300 bg-theme-gold-soft"
                 }`}
               >
@@ -223,7 +223,7 @@ export function FengShuiLookup() {
         </div>
       )}
 
-      <p className="mt-5 border-t border-theme-border pt-4 text-xs leading-relaxed text-slate-600">
+      <p className="mt-5 border-t border-theme-border pt-4 text-xs leading-relaxed text-slate-600 dark:text-ink-muted">
         <b>九星気学の判定とは足し合わせません。</b>
         流派が違うものを足すと、どちらの答えでもない数字になります。両方が吉の方位もあれば、片方だけの方位もあります。どちらを重く見るかは決めていません。
       </p>

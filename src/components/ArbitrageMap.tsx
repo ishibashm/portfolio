@@ -7,7 +7,7 @@ import React from "react";
 const ArbitrageMapInner = dynamic(() => import("./ArbitrageMapInner"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full bg-stone-100 border border-theme-border rounded-2xl flex items-center justify-center font-mono text-xs text-ink-muted animate-pulse">
+    <div className="w-full h-full bg-stone-100 dark:bg-theme-subtle border border-theme-border rounded-2xl flex items-center justify-center font-mono text-xs text-ink-muted animate-pulse">
       [ 地図システムを読み込み中... ]
     </div>
   ),

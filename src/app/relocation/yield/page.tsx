@@ -190,7 +190,7 @@ export default function YieldPage() {
                             />
                             {p.prefecture}
                             {!reliable && (
-                              <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
+                              <span className="rounded bg-stone-100 dark:bg-theme-subtle px-1.5 py-0.5 text-[10px] font-bold text-ink-muted">
                                 参考
                               </span>
                             )}
@@ -212,7 +212,7 @@ export default function YieldPage() {
         </section>
 
         {/* 断り書きは畳まない */}
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/60 dark:bg-theme-gold-soft p-4">
           <h2 className="text-sm font-bold text-ink">
             この数字で分からないこと
           </h2>

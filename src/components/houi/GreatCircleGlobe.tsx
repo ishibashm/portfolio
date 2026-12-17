@@ -224,7 +224,7 @@ export function GreatCircleGlobe({ areas }: { areas: QuickFindArea[] }) {
       aria-label="地球儀の上の方位"
     >
       <header className="space-y-3 border-b border-theme-border/70 px-5 py-4">
-        <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-rose-600">
+        <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-rose-600 dark:text-theme-bad">
           <Globe2 className="h-3.5 w-3.5" aria-hidden />
           地球儀で見る方位
         </p>
@@ -236,7 +236,7 @@ export function GreatCircleGlobe({ areas }: { areas: QuickFindArea[] }) {
         </p>
         {!pref && <p className="text-sm font-bold text-ink">どこから？</p>}
         {error && (
-          <p role="alert" className="text-sm text-rose-700">
+          <p role="alert" className="text-sm text-rose-700 dark:text-theme-bad">
             {error}
           </p>
         )}

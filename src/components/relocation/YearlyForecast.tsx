@@ -111,7 +111,7 @@ export function YearlyForecast({
               key={m.month}
               className={`rounded-xl border p-2.5 ${
                 isBest
-                  ? "border-emerald-400 bg-emerald-50/40"
+                  ? "border-emerald-400 bg-emerald-50/40 dark:bg-theme-good-soft"
                   : "border-theme-border"
               }`}
             >
@@ -126,7 +126,7 @@ export function YearlyForecast({
 
               {/* 段階の内訳。塗りはサイト共通の TIER_FILL */}
               <span
-                className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-stone-100"
+                className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-stone-100 dark:bg-theme-subtle"
                 aria-hidden
               >
                 {(["S", "A", "B", "C", "D", "X"] as DayTier[]).map((t) =>
@@ -154,7 +154,7 @@ export function YearlyForecast({
                 {m.total} 日のうち動ける日 {m.open} 日
               </span>
               {m.counts.BLOCKED > 0 && (
-                <span className="mt-0.5 block text-[10px] font-bold text-amber-800">
+                <span className="mt-0.5 block text-[10px] font-bold text-amber-800 dark:text-theme-gold">
                   天中殺 {m.counts.BLOCKED} 日
                 </span>
               )}

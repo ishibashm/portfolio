@@ -45,7 +45,10 @@ export default function AppraisalPage() {
           </p>
           <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
             入力した内容は保存していません。この画面を閉じると残りません。方位や日取りの道具の順番は
-            <Link href="/guide" className="underline hover:text-rose-600">
+            <Link
+              href="/guide"
+              className="underline hover:text-rose-600 dark:hover:text-theme-bad"
+            >
               使い方ガイド
             </Link>
             にあります。

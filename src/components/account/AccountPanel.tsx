@@ -206,7 +206,10 @@ export function AccountPanel() {
       {/* 2. 使用中のプロフィールの登録内容 ------------------------ */}
       <div className="space-y-2">
         <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-          <UserCheck className="h-4 w-4 text-emerald-600" aria-hidden />
+          <UserCheck
+            className="h-4 w-4 text-emerald-600 dark:text-theme-good"
+            aria-hidden
+          />
           使用中のプロフィール
           {activeId && (
             <span className="text-xs font-semibold text-ink-muted">

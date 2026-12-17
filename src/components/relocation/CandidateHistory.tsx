@@ -263,7 +263,7 @@ function CandidateCard({
               </li>
             )}
             {c.judgment.doyouSatsu && (
-              <li className="rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 font-semibold text-orange-700">
+              <li className="rounded-full border border-orange-300 bg-orange-50 dark:bg-theme-gold-soft px-2 py-0.5 font-semibold text-orange-700 dark:text-theme-gold">
                 土用殺の方位
               </li>
             )}

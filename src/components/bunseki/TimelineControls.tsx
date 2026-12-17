@@ -44,7 +44,7 @@ export function TimelineControls({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "rounded-full border border-accent bg-accent px-3 py-1 text-xs font-semibold text-white"
+                  ? "rounded-full border border-accent bg-accent px-3 py-1 text-xs font-semibold text-on-accent"
                   : "rounded-full border border-theme-border bg-theme-subtle px-3 py-1 text-xs font-medium text-accent hover:border-accent"
               }
             >

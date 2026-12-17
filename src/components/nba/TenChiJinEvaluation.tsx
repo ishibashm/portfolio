@@ -649,8 +649,8 @@ export function TenChiJinEvaluation({
                   }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-bold tracking-wide text-[11px] transition-colors ${
                     verdict.band === "danger"
-                      ? "bg-red-600 dark:bg-rose-700 text-white hover:bg-red-700 dark:hover:bg-rose-700"
-                      : "bg-stone-800 dark:bg-slate-700 text-white hover:bg-stone-900 dark:hover:bg-slate-700"
+                      ? "bg-red-600 dark:bg-theme-bad-soft text-white hover:bg-red-700 dark:hover:bg-theme-bad-soft"
+                      : "bg-stone-800 dark:bg-theme-subtle text-white hover:bg-stone-900 dark:hover:bg-theme-border"
                   }`}
                 >
                   {verdict.actionLabel}

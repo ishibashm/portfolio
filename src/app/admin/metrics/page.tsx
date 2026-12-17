@@ -197,11 +197,12 @@ function relTime(iso: string | null): string {
 function delta(cur: number, prev: number): { text: string; cls: string } {
   if (prev === 0) {
     return cur > 0
-      ? { text: "新規", cls: "text-emerald-600" }
+      ? { text: "新規", cls: "text-emerald-600 dark:text-theme-good" }
       : { text: "±0", cls: "text-ink-muted" };
   }
   const pct = Math.round(((cur - prev) / prev) * 100);
-  if (pct > 0) return { text: `▲ +${pct}%`, cls: "text-emerald-600" };
+  if (pct > 0)
+    return { text: `▲ +${pct}%`, cls: "text-emerald-600 dark:text-theme-good" };
   if (pct < 0) return { text: `▼ ${pct}%`, cls: "text-rose-500" };
   return { text: "±0%", cls: "text-ink-muted" };
 }
@@ -225,7 +226,7 @@ function Sparkline({ values }: { values: number[] }) {
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
-        className="text-blue-800/70"
+        className="text-blue-800/70 dark:text-theme-link"
         vectorEffect="non-scaling-stroke"
       />
     </svg>
@@ -290,7 +291,7 @@ function BarRow({
       >
         {label}
       </span>
-      <div className="flex-1 h-3 bg-stone-100 rounded overflow-hidden">
+      <div className="flex-1 h-3 bg-stone-100 dark:bg-theme-subtle rounded overflow-hidden">
         <div
           className="h-full bg-blue-500/70"
           style={{ width: `${(value / Math.max(1, max)) * 100}%` }}
@@ -392,7 +393,7 @@ function DailyChart({
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
-          className="text-blue-800"
+          className="text-blue-800 dark:text-theme-link"
           vectorEffect="non-scaling-stroke"
         />
         <path
@@ -485,9 +486,9 @@ function IntradayChart({
         <span
           className={`font-mono font-bold ${
             diff > 0
-              ? "text-emerald-600"
+              ? "text-emerald-600 dark:text-theme-good"
               : diff < 0
-                ? "text-rose-600"
+                ? "text-rose-600 dark:text-theme-bad"
                 : "text-ink-muted"
           }`}
         >
@@ -509,7 +510,7 @@ function IntradayChart({
               <div className="relative w-full h-16 bg-theme-subtle rounded-sm overflow-hidden">
                 {/* 昨日（薄い棒・後ろ） */}
                 <div
-                  className="absolute bottom-0 left-0 right-0 bg-stone-200"
+                  className="absolute bottom-0 left-0 right-0 bg-stone-200 dark:bg-theme-subtle"
                   style={{ height: `${(prev / max) * 100}%` }}
                 />
                 {/* 今日（濃い棒・手前）。まだ来ていない時刻は描かない。
@@ -529,7 +530,7 @@ function IntradayChart({
                   future
                     ? "text-stone-300"
                     : delta > 0
-                      ? "text-emerald-600"
+                      ? "text-emerald-600 dark:text-theme-good"
                       : delta < 0
                         ? "text-rose-500"
                         : "text-stone-300"
@@ -621,7 +622,7 @@ function FlagBadge({ on, label }: { on: boolean; label: string }) {
     <span
       className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${
         on
-          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          ? "bg-emerald-50 dark:bg-theme-good-soft text-emerald-700 dark:text-theme-good border-emerald-200"
           : "bg-theme-subtle text-stone-300 border-theme-border"
       }`}
     >
@@ -678,7 +679,7 @@ function ScopeSwitch({
             className={`px-3 py-1 rounded-md text-[11px] font-bold transition-colors ${
               includeInternal === o.value
                 ? "bg-stone-800 text-white"
-                : "text-ink-muted hover:bg-stone-100"
+                : "text-ink-muted hover:bg-stone-100 dark:hover:bg-theme-subtle"
             }`}
           >
             {o.label}
@@ -807,7 +808,7 @@ function OptOutToggle() {
         </button>
       </div>
       {unavailable && (
-        <p className="text-xs text-amber-700">
+        <p className="text-xs text-amber-700 dark:text-theme-gold">
           このブラウザでは設定を保存できませんでした（プライベートウィンドウ、または保存を止める設定）。管理者としてログインしている間は、サーバ側の判定で除外されます。
         </p>
       )}
@@ -1017,7 +1018,11 @@ export default function AdminMetricsPage() {
                             ? `${unset.length}件が未設定のため出せません`
                             : "固定費のみ"
                         }
-                        subCls={unset.length > 0 ? "text-amber-600" : undefined}
+                        subCls={
+                          unset.length > 0
+                            ? "text-amber-600 dark:text-theme-gold"
+                            : undefined
+                        }
                         icon={<Wallet className="w-4 h-4" />}
                       />
                       <KpiCard
@@ -1060,7 +1065,7 @@ export default function AdminMetricsPage() {
                           <div
                             className={`shrink-0 font-mono text-xs ${
                               c.monthlyYen === null
-                                ? "text-amber-600"
+                                ? "text-amber-600 dark:text-theme-gold"
                                 : "text-ink"
                             }`}
                           >
@@ -1073,7 +1078,7 @@ export default function AdminMetricsPage() {
                     <p className="mt-3 text-xs leading-relaxed text-ink-muted">
                       金額は <code>src/lib/operatingCosts.ts</code>{" "}
                       に書いてあります。実額が分かったものから埋めてください。
-                      <strong className="text-amber-600">
+                      <strong className="text-amber-600 dark:text-theme-gold">
                         推測の額は入れていません
                       </strong>
                       。0 円と「未設定」は別物として扱います。従量課金と GCP
@@ -1095,7 +1100,7 @@ export default function AdminMetricsPage() {
               </p>
 
               {s.externalApi.status === "error" && (
-                <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-theme-gold-soft px-3 py-2 text-xs text-amber-700 dark:text-theme-gold">
                   {s.externalApi.message}
                 </p>
               )}
@@ -1125,7 +1130,7 @@ export default function AdminMetricsPage() {
                   }
                   subCls={
                     s.externalApi.totalEstimateYen === null
-                      ? "text-amber-600"
+                      ? "text-amber-600 dark:text-theme-gold"
                       : undefined
                   }
                   icon={<Wallet className="w-4 h-4" />}
@@ -1153,7 +1158,7 @@ export default function AdminMetricsPage() {
                           入力 {row.inputTokens.toLocaleString()} / 出力{" "}
                           {row.outputTokens.toLocaleString()} tokens
                           {row.untrackedCalls > 0 && (
-                            <span className="ml-1 text-amber-600">
+                            <span className="ml-1 text-amber-600 dark:text-theme-gold">
                               （未計測 {row.untrackedCalls} 回）
                             </span>
                           )}
@@ -1166,7 +1171,7 @@ export default function AdminMetricsPage() {
                         <div
                           className={`font-mono text-[10px] ${
                             row.estimateYen === null
-                              ? "text-amber-600"
+                              ? "text-amber-600 dark:text-theme-gold"
                               : "text-ink-muted"
                           }`}
                         >
@@ -1210,7 +1215,9 @@ export default function AdminMetricsPage() {
                       : (s.gcpBilling.message ?? "未設定")
                   }
                   subCls={
-                    s.gcpBilling.status === "ok" ? undefined : "text-amber-600"
+                    s.gcpBilling.status === "ok"
+                      ? undefined
+                      : "text-amber-600 dark:text-theme-gold"
                   }
                   icon={<Wallet className="w-4 h-4" />}
                 />
@@ -1226,8 +1233,8 @@ export default function AdminMetricsPage() {
                   sub="Cloud Billing Export → BigQuery"
                   subCls={
                     s.gcpBilling.status === "ok"
-                      ? "text-emerald-600"
-                      : "text-amber-600"
+                      ? "text-emerald-600 dark:text-theme-good"
+                      : "text-amber-600 dark:text-theme-gold"
                   }
                   icon={<Wallet className="w-4 h-4" />}
                 />
@@ -1347,7 +1354,7 @@ export default function AdminMetricsPage() {
               </h2>
               <p className="text-xs text-ink-muted mb-4">
                 記事は読まれているか、読んだ人が道具まで来ているか。
-                <span className="text-amber-600">
+                <span className="text-amber-600 dark:text-theme-gold">
                   到達率は同じ日に両方を見た割合です。
                 </span>
                 閲覧の記録は日をまたいで同じ人を追えないので、「記事を読んで後日また来て使った」は測れません。実際より低く出ます。
@@ -1486,7 +1493,7 @@ export default function AdminMetricsPage() {
                         >
                           <a
                             href={post.path}
-                            className="w-56 xl:w-80 truncate text-ink-muted hover:text-rose-600 hover:underline"
+                            className="w-56 xl:w-80 truncate text-ink-muted hover:text-rose-600 dark:hover:text-theme-bad hover:underline"
                             title={`${post.title}（${post.path}）`}
                           >
                             {post.title}
@@ -1494,7 +1501,7 @@ export default function AdminMetricsPage() {
                           <span className="w-16 text-right font-mono text-[10px] text-ink-muted">
                             {post.daysSincePublished}日前
                           </span>
-                          <div className="flex-1 h-3 bg-stone-100 rounded overflow-hidden">
+                          <div className="flex-1 h-3 bg-stone-100 dark:bg-theme-subtle rounded overflow-hidden">
                             <div
                               className="h-full bg-blue-500/70"
                               style={{
@@ -1666,7 +1673,9 @@ export default function AdminMetricsPage() {
                 自分以外のアカウントが居るかを確かめるための一覧です。設定の中身（生年月日・座標・APIキー）はサーバが返さず、有無だけをバッジで出します。
               </p>
               {usersError && (
-                <p className="text-sm text-rose-700">{usersError}</p>
+                <p className="text-sm text-rose-700 dark:text-theme-bad">
+                  {usersError}
+                </p>
               )}
               {!users && !usersError && (
                 <p className="text-sm text-ink-muted">読み込んでいます…</p>

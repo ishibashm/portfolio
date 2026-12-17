@@ -454,7 +454,7 @@ export default async function Page({
                 </p>
               )}
               {tooClose.length > 0 && (
-                <p className="mt-2 rounded-xl border border-violet-200 bg-violet-50/80 px-3 py-2 text-xs leading-relaxed text-violet-900">
+                <p className="mt-2 rounded-xl border border-violet-200 bg-violet-50/80 dark:bg-violet-950/40 px-3 py-2 text-xs leading-relaxed text-violet-900 dark:text-violet-300">
                   <b>
                     近すぎて一覧から外れている方位:{" "}
                     {tooClose
@@ -478,7 +478,7 @@ export default async function Page({
                 </p>
               )}
               {notListed.length > 0 && (
-                <div className="mt-2 rounded-xl border border-sky-200 bg-sky-50/80 px-3 py-2 text-xs leading-relaxed text-sky-900">
+                <div className="mt-2 rounded-xl border border-sky-200 bg-sky-50/80 dark:bg-theme-accent-soft px-3 py-2 text-xs leading-relaxed text-sky-900 dark:text-theme-link">
                   <p>
                     <b>
                       街はあるが、この一覧に候補が入らない方位:{" "}
