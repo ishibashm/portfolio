@@ -19,8 +19,10 @@ export const YOUTUBE_CHANNELS = [
   },
 ] as const;
 
-/** Organization.sameAs。YouTube 3 つと X。順序を変えると宣言がずれる。 */
+/**
+ * Organization.sameAs。YouTube 3 つ。順序を変えると宣言がずれる。
+ * X（@cloud8wq）は 2026-12-17 の判断で外した。/about の X へのリンクは残す。
+ */
 export const SITE_SAME_AS = [
   ...YOUTUBE_CHANNELS.map((channel) => channel.url),
-  "https://x.com/cloud8wq",
 ] as const;

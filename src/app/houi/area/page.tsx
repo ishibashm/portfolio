@@ -15,7 +15,7 @@ import {
 import { GreatCircleGlobe } from "@/components/houi/GreatCircleGlobe";
 import { pageOpenGraph } from "@/lib/siteUrl";
 
-const TITLE = "地域名から方位と家賃相場を調べる｜全国349エリアの引越し先比較";
+const TITLE = "方位と家賃相場を地域名から調べる｜引越し先比較";
 const DESCRIPTION =
   "出発地の市区町村を選ぶと、八方位それぞれにある街と家賃相場を一覧で比較できます。解説付き349エリアのほか全国47都道府県から引越し先を探せます（方位の吉凶は占い上の目安です）。";
 

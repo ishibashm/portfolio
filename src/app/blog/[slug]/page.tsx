@@ -30,7 +30,7 @@ import {
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { isAgentLogSlug } from "@/lib/agentLog";
 import { isOffThemeBlogSlug } from "@/lib/offThemeBlog";
-import { NOINDEX_ROBOTS } from "@/lib/siteStructure";
+import { NOINDEX_ROBOTS, SITE_NAME } from "@/lib/siteStructure";
 import { extractHeadings } from "@/lib/blogToc";
 import { primaryPageFor } from "@/lib/articlePrimaryPage";
 import { OperatorByline } from "@/components/OperatorByline";
@@ -74,7 +74,15 @@ export async function generateMetadata({
 
   const path = `/blog/${post.slug}`;
   return {
-    title: post.title,
+    /*
+      title の後ろに付く「 | Cloud Palette」（16 字）まで含めて 45 字を
+      超える記事は、サイト名を付けずに記事名だけを出す。検索結果で
+      記事名の後ろが切れないようにするため。記事名そのものは変えない。
+    */
+    title:
+      `${post.title} | ${SITE_NAME}`.length > 45
+        ? { absolute: post.title }
+        : post.title,
     description: post.description,
     alternates: { canonical: path },
     openGraph: pageOpenGraph(path, post.title, post.description, {

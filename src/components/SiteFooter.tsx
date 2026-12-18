@@ -18,6 +18,9 @@ import { SITE_NAME, SITE_TAGLINE } from "@/lib/siteStructure";
  * 辿り着けない。
  */
 export const SITE_FOOTER_LINKS = [
+  /* 記事一覧と吉方位の入口。どの頁からも辿れるようにフッターに置く。 */
+  { href: "/blog", label: "記事一覧" },
+  { href: "/houi", label: "引越しの吉方位" },
   { href: "/guide", label: "使い方ガイド" },
   { href: "/practitioners", label: "鑑定士の掲載" },
   { href: "/owners", label: "オーナーの方へ" },

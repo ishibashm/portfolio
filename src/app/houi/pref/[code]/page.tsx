@@ -37,7 +37,10 @@ import { officialRentsForPref } from "@/lib/officialRentForPlace";
 import { OfficialRentNote } from "@/components/houi/OfficialRentNote";
 import type { EstatRentSnapshot } from "@/utils/estatRent";
 import { HOUI_BREADCRUMB_LABEL, DIRECTION_LABELS } from "@/lib/kigakuContent";
-import { metaDescriptionFromIntro } from "@/lib/editorialMeta";
+import {
+  fitMetaDescription,
+  metaDescriptionFromIntro,
+} from "@/lib/editorialMeta";
 import { editorialFirst } from "@/lib/editorialAreaLinks";
 import { AREA_EDITORIAL } from "@/lib/areaEditorial";
 import { ESTAT_API_CREDIT } from "@/lib/estatCredit";
@@ -131,10 +134,12 @@ export async function generateMetadata({
   const pref = prefNameByCode(code);
   if (!pref || !PREF_EDITORIAL[code]) return {};
   const title = `${pref}の家賃相場と方位別の市区町村`;
-  const description = `${pref}の家賃相場（住宅・土地統計調査）。${metaDescriptionFromIntro(
-    PREF_EDITORIAL[code]?.intro,
-    `${pref}の市区町村ごとの家賃相場（住宅・土地統計調査）と、県の中心から見た八方位ごとの市区町村を一覧にしました。吉方位から引越し先を選ぶときの比較に。`,
-  )}`;
+  const description = fitMetaDescription(
+    `${pref}の家賃相場（住宅・土地統計調査）。${metaDescriptionFromIntro(
+      PREF_EDITORIAL[code]?.intro,
+      `${pref}の市区町村ごとの家賃相場（住宅・土地統計調査）と、県の中心から見た八方位ごとの市区町村を一覧にしました。吉方位から引越し先を選ぶときの比較に。`,
+    )}`,
+  );
   return {
     title,
     description,
