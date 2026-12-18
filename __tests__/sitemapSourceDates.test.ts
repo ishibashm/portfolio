@@ -26,6 +26,24 @@ function gitAvailable(): boolean {
   }
 }
 
+/**
+ * 浅い clone（CI の actions/checkout は fetch-depth: 2）では、境目の commit が
+ * すべてのファイルを足したように見え、git log の日付が本当の更新日にならない。
+ * そこでは比べても意味が無いので飛ばす。
+ */
+function gitHistoryComplete(): boolean {
+  if (!gitAvailable()) return false;
+  try {
+    const out = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    }).trim();
+    return out === "false";
+  } catch {
+    return false;
+  }
+}
+
 function gitDate(rel: string): string | undefined {
   const out = execFileSync("git", ["log", "-1", "--format=%cs", "--", rel], {
     cwd: ROOT,
@@ -40,7 +58,7 @@ const saved = JSON.parse(
 ) as Record<string, string>;
 
 describe("サイトマップの更新日の写し", () => {
-  it.skipIf(!gitAvailable())("git の更新日と一致する", () => {
+  it.skipIf(!gitHistoryComplete())("git の更新日と一致する", () => {
     const stale = Object.entries(saved)
       .filter(
         ([file, date]) =>
