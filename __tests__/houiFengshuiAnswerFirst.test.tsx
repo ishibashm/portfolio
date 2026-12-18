@@ -15,6 +15,7 @@ import {
   type Sex,
 } from "@/utils/fengShuiEngine";
 import { DIRECTION_LABELS } from "@/utils/directionGeo";
+import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 
 vi.mock("@/components/houi/FengShuiLookup", () => ({
   FengShuiLookup: () => <div data-testid="lookup" />,
@@ -168,5 +169,39 @@ describe("/houi/fengshui: 冒頭に答え・計算式と例・吉方位表", () 
     expect(html.indexOf("fengshui-answer")).toBeLessThan(
       html.indexOf("fengshui-formula-heading"),
     );
+  });
+});
+
+describe("末尾の注記「このページの位置づけ」の流派", () => {
+  const text = (node: React.ReactElement) =>
+    new DOMParser().parseFromString(renderToStaticMarkup(node), "text/html")
+      .body.textContent ?? "";
+
+  it("/houi/fengshui では八宅風水・本命卦の言い方にする", () => {
+    const page = doc().body.textContent ?? "";
+    expect(page).toContain("八宅風水という古典的な考え方にもとづく");
+    expect(page).toContain(
+      "このページは生まれ年と性別から本命卦を引くためのもので",
+    );
+    expect(page).not.toContain("本命星だけで引ける早見表");
+    expect(page).not.toContain("九星気学という古典的な考え方にもとづく");
+  });
+
+  it("既定（九星気学のページ）の文言は変えない", () => {
+    const note = text(<ContentDisclaimer />);
+    expect(note).toContain("九星気学という古典的な考え方にもとづく");
+    expect(note).toContain(
+      "このページは本命星だけで引ける早見表なので、実際に動く前にご自身の出発地を入れて確認してください。",
+    );
+    expect(note).not.toContain("八宅風水という古典的な考え方");
+  });
+});
+
+describe("生まれ年・男女別の本命卦早見表の幅", () => {
+  it("スマホで横にはみ出さないよう、最小幅を固定しない", () => {
+    const table = doc().querySelector('[data-testid="honmei-gua-year-table"]');
+    expect(table).not.toBeNull();
+    expect(table?.className).not.toMatch(/min-w-/);
+    expect(table?.className).toContain("w-full");
   });
 });

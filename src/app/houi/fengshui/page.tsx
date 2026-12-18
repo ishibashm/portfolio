@@ -254,20 +254,20 @@ export default function Page() {
           <div className="mt-3 max-h-[36rem] overflow-auto rounded-xl border border-theme-border">
             <table
               data-testid="honmei-gua-year-table"
-              className="w-full min-w-[20rem] border-collapse text-left text-xs"
+              className="w-full table-fixed border-collapse text-left text-xs"
             >
               <caption className="sr-only">
                 1900年から2050年までの男女別本命卦
               </caption>
               <thead className="sticky top-0 z-10 bg-theme-surface shadow-sm">
                 <tr className="border-b border-theme-border">
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="px-1.5 py-2 sm:px-3">
                     生まれ年
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="px-1.5 py-2 sm:px-3">
                     男性
                   </th>
-                  <th scope="col" className="px-3 py-2">
+                  <th scope="col" className="px-1.5 py-2 sm:px-3">
                     女性
                   </th>
                 </tr>
@@ -278,13 +278,16 @@ export default function Page() {
                     key={row.year}
                     className="border-b border-theme-border odd:bg-theme-subtle/40"
                   >
-                    <th scope="row" className="px-3 py-2 font-semibold">
+                    <th
+                      scope="row"
+                      className="whitespace-nowrap px-1.5 py-2 font-semibold sm:px-3"
+                    >
                       {row.year}年
                     </th>
-                    <td className="px-3 py-2">
+                    <td className="whitespace-nowrap px-1.5 py-2 sm:px-3">
                       {GUA_NAME[row.male]}命（{groupOf(row.male)}）
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="whitespace-nowrap px-1.5 py-2 sm:px-3">
                       {GUA_NAME[row.female]}命（{groupOf(row.female)}）
                     </td>
                   </tr>
