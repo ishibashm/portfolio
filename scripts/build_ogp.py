@@ -1,92 +1,77 @@
 #!/usr/bin/env python3
-"""public/ogp.png（サイト共通の共有カード 1200x630）を作り直す。
+"""public/ogp.png（サイト共通の共有カード 1200x630）を C 案で作り直す。
 
-文言は src/lib/siteUrl.ts の SITE_TAGLINE と揃える。タグラインを変えたら
-HEADLINE を直してこのスクリプトを流し直す:
+ホーム・/houi・/guide・/blog 一覧など、頁ごとの opengraph-image が無い頁が
+使う共通の画像。見た目は src/lib/og/card.tsx（next/og で描く頁ごとの画像）と
+同じ C 案（紺の帯と明朝体）に揃える。
 
     python3 scripts/build_ogp.py
 
-必要なもの: Pillow, numpy, Noto Serif/Sans CJK JP（fonts-noto-cjk）。
+必要なもの: Pillow（libraqm 付き）, src/lib/og/ の同梱フォント。
 """
 from pathlib import Path
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+ROOT = Path(__file__).resolve().parent.parent
 W, H = 1200, 630
-OUT = Path(__file__).resolve().parent.parent / "public" / "ogp.png"
+OUT = ROOT / "public" / "ogp.png"
 
-KICKER = "CLOUD PALETTE"
+# 帯の左のカテゴリ。共通画像なので、サイト全体の主題を出す。
+CATEGORY = "引越しの方位と家賃相場"
+SITE = "Cloud Palette"
 # SITE_TAGLINE「引越し先を方位と家賃相場で比較して決める」を 2 行に割る
-HEADLINE = ["引越し先を方位と", "家賃相場で比較して決める"]
-SUB = "九星気学の方位盤と賃貸物件のデータを、同じ基準で突き合わせます。"
+TITLE = ["引越し先を方位と", "家賃相場で比較して決める"]
+SUB = "九星気学の方位と家賃相場を、同じ基準で比べます。"
 
-RED = (197, 49, 79)
-INK = (28, 25, 23)
-GRAY = (84, 88, 84)
+BG = "#faf7f5"
+NAVY = "#1e3a6e"
+CRIMSON = "#af3950"
+SUB_COLOR = "#57534e"
+PAD_X = 80
 
-FONT_DIR = Path("/usr/share/fonts/opentype/noto")
-SERIF_BOLD = (FONT_DIR / "NotoSerifCJK-Bold.ttc", 0)
-SANS_REG = (FONT_DIR / "NotoSansCJK-Regular.ttc", 0)
-SANS_BOLD = (FONT_DIR / "NotoSansCJK-Bold.ttc", 0)
-
-
-def font(spec, size):
-    path, _ = spec
-    # ttc の中から JP の面を選ぶ
-    for idx in range(10):
-        try:
-            f = ImageFont.truetype(str(path), size, index=idx)
-        except OSError:
-            break
-        if "JP" in f.getname()[0]:
-            return f
-    return ImageFont.truetype(str(path), size)
+SERIF = ROOT / "src" / "lib" / "og" / "NotoSerifJP-Bold.subset.otf"
+SANS = ROOT / "src" / "lib" / "og" / "NotoSansJP-Bold.ttf"
 
 
-def background():
-    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-    t = (x / W * 0.6 + y / H * 0.4)[..., None]
-    top_left = np.array([253, 243, 245], np.float32)
-    bottom_right = np.array([252, 246, 237], np.float32)
-    img = top_left * (1 - t) + bottom_right * t
-
-    def blob(cx, cy, r, color, strength):
-        d = np.sqrt((x - cx) ** 2 + (y - cy) ** 2) / r
-        a = (np.exp(-(d**2) * 2.2) * strength)[..., None]
-        return a, np.array(color, np.float32)
-
-    for cx, cy, r, color, s in [
-        (1170, 90, 430, (247, 208, 210), 0.95),  # 右上の淡い紅
-        (20, 630, 330, (212, 235, 224), 0.95),  # 左下の淡い若草
-    ]:
-        a, c = blob(cx, cy, r, color, s)
-        img = img * (1 - a) + c * a
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
-
-
-def draw_tracked(draw, xy, text, fnt, fill, tracking):
+def draw_tracked(draw, xy, text, fnt, fill, tracking, anchor_right=None):
+    widths = [draw.textlength(ch, font=fnt) for ch in text]
+    total = sum(widths) + tracking * max(0, len(text) - 1)
     x, y = xy
-    for ch in text:
-        draw.text((x, y), ch, font=fnt, fill=fill)
-        x += draw.textlength(ch, font=fnt) + tracking
+    if anchor_right is not None:
+        x = anchor_right - total
+    for ch, w in zip(text, widths):
+        draw.text((x, y), ch, font=fnt, fill=fill, anchor="lm")
+        x += w + tracking
 
 
 def main():
-    img = background()
+    img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    left = 90
 
-    draw_tracked(d, (left, 126), KICKER, font(SANS_BOLD, 22), RED, 7)
+    # 上の紺の帯
+    d.rectangle([0, 0, W, 103], fill=NAVY)
+    draw_tracked(d, (PAD_X, 52), CATEGORY, ImageFont.truetype(str(SANS), 36), BG, 2)
+    draw_tracked(d, (0, 52), SITE, ImageFont.truetype(str(SANS), 30), BG, 2, anchor_right=W - PAD_X)
 
-    head = font(SERIF_BOLD, 76)
-    for i, line in enumerate(HEADLINE):
-        draw_tracked(d, (left, 182 + i * 98), line, head, INK, 2)
+    # 題・紅の線・補足を、帯と下の線の間で上下中央に置く
+    title_font = ImageFont.truetype(str(SERIF), 72)
+    line_h = 72 * 1.32
+    block_h = line_h * len(TITLE) + 36 + 6 + 26 + 36 * 1.2
+    top = 104 + ((H - 14 - 104) - block_h) / 2
+    for i, line in enumerate(TITLE):
+        draw_tracked(d, (PAD_X, top + line_h * i + line_h / 2), line, title_font, NAVY, 2)
+    rule_y = top + line_h * len(TITLE) + 36
+    d.rectangle([PAD_X, rule_y, PAD_X + 119, rule_y + 5], fill=CRIMSON)
+    sub_font = ImageFont.truetype(str(SANS), 36)
+    d.text((PAD_X, rule_y + 6 + 26 + 36 * 0.6), SUB, font=sub_font, fill=SUB_COLOR, anchor="lm")
+    if PAD_X + d.textlength(SUB, font=sub_font) > W - PAD_X:
+        raise SystemExit("補足が右の余白を越えます")
 
-    d.text((left, 418), SUB, font=font(SANS_REG, 26), fill=GRAY)
-    d.rectangle([left, 503, left + 103, 507], fill=RED)
+    # 下の紺の線
+    d.rectangle([0, H - 14, W, H - 1], fill=NAVY)
 
-    img = img.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).convert("RGB")
+    img = img.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
     img.save(OUT, optimize=True)
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
 

@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+// og:image の日本語フォント（ゴシックと明朝）。
+const OG_FONTS = [
+  "./src/lib/og/NotoSansJP-Bold.ttf",
+  "./src/lib/og/NotoSerifJP-Bold.subset.otf",
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -26,9 +32,10 @@ const nextConfig: NextConfig = {
       standalone の追跡は import.meta.url だけでは漏れることがあるので、
       画像を出す経路に明示する。
     */
-    "/blog/[slug]": ["./src/lib/og/NotoSansJP-Bold.ttf"],
-    "/houi/pref/[code]": ["./src/lib/og/NotoSansJP-Bold.ttf"],
-    "/houi/[year]/[star]": ["./src/lib/og/NotoSansJP-Bold.ttf"],
+    "/blog/[slug]": OG_FONTS,
+    "/houi/pref/[code]": OG_FONTS,
+    "/houi/[year]": OG_FONTS,
+    "/houi/[year]/[star]": OG_FONTS,
   },
   async rewrites() {
     /*

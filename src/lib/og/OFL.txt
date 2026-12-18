@@ -1,3 +1,7 @@
+このファイルは、同じフォルダの次の 2 つのフォントに共通のライセンス（SIL Open Font License 1.1）。
+- NotoSansJP-Bold.ttf: Noto Sans JP Bold
+- NotoSerifJP-Bold.subset.otf: Noto Serif CJK JP Bold を一部の字に絞ったもの（© 2017-2024 Adobe）
+
 Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
