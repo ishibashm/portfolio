@@ -46,10 +46,10 @@ describe("timeline", () => {
 
   it("builds hrefs preserving pref and tf, and prevents removing the last selected series", () => {
     expect(buildQueryHref("3m", ["temp", "usdjpy"])).toBe(
-      "/bunseki?range=3m&s=usdjpy,temp#timeline",
+      "/bunseki?s=usdjpy,temp#timeline",
     );
     expect(buildQueryHref("3m", ["temp", "usdjpy"], 23, "d")).toBe(
-      "/bunseki?range=3m&s=usdjpy,temp&pref=23#timeline",
+      "/bunseki?s=usdjpy,temp&pref=23#timeline",
     );
     expect(buildQueryHref("1y", ["temp", "usdjpy"], 23, "w")).toBe(
       "/bunseki?range=1y&s=usdjpy,temp&pref=23&tf=w#timeline",

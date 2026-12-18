@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BunsekiQueryButton } from "@/components/bunseki/BunsekiQueryButton";
 import type { Tf } from "@/lib/bunseki/chart";
 import {
   buildQueryHref,
@@ -38,7 +38,7 @@ export function TimelineControls({
         {RANGE_KEYS.map((key) => {
           const active = key === range;
           return (
-            <Link
+            <BunsekiQueryButton
               key={key}
               href={buildQueryHref(key, selected, queryPref, tf, stl)}
               aria-current={active ? "page" : undefined}
@@ -49,7 +49,7 @@ export function TimelineControls({
               }
             >
               {RANGES[key].label}
-            </Link>
+            </BunsekiQueryButton>
           );
         })}
       </div>
@@ -62,7 +62,7 @@ export function TimelineControls({
           {series.map((def) => {
             const active = selectedSet.has(def.id);
             return (
-              <Link
+              <BunsekiQueryButton
                 key={def.id}
                 href={toggleSeriesHref(
                   { range, selected, pref: queryPref, tf, stl },
@@ -76,12 +76,12 @@ export function TimelineControls({
                 }
               >
                 {def.label}
-              </Link>
+              </BunsekiQueryButton>
             );
           })}
         </div>
         <p className="text-xs text-ink-muted">
-          リンクで系列を足し引きできます（最低1系列が残ります）。
+          ボタンで系列を足し引きできます（最低1系列が残ります）。
         </p>
       </div>
     </div>

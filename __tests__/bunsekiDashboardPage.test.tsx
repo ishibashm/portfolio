@@ -543,9 +543,9 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain(">今日 12/5<");
     expect(summaryHtml).toContain(">これから<");
     expect(summaryHtml).not.toContain(FUTURE_ZOOM_NOTE);
-    expect(summaryHtml).toContain('value="3m"');
+    expect(summaryHtml).not.toMatch(/<a[^>]+href="\/bunseki\?/);
     expect(summaryHtml).toMatch(
-      /aria-current="page"[^>]*href="\/bunseki\?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp"/,
+      /aria-current="page"[^>]*data-bunseki-href="\/bunseki"/,
     );
     expect(html).toContain("対象期間：3か月");
 
@@ -739,8 +739,8 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("次に決める時期");
     expect(summaryHtml).toContain("地域：東京都（既定）");
     expect(summaryHtml).toContain('name="pref"');
-    expect(summaryHtml).toContain('name="range"');
-    expect(summaryHtml).toContain('name="s"');
+    expect(summaryHtml).not.toContain('name="range"');
+    expect(summaryHtml).not.toContain('name="s"');
 
     // Weather is in the weather row, not duplicated in a separate weather spotlight
     expect(rowBlocks.get("weather")).toContain("東京の気温");
@@ -1000,7 +1000,7 @@ describe("BunsekiDashboardPage", () => {
 
     // Timeline SVG, monthly series toggles, astro lanes & notes
     expect(html).toContain("重ねて見る（グラフ）");
-    expect(html).toContain("range=3m");
+    expect(html).not.toContain("range=3m");
     expect(html).toContain("range=1y");
     expect(html).toContain("range=5y");
     expect(html).toContain("原油（WTI）");
@@ -1199,14 +1199,12 @@ describe("BunsekiDashboardPage", () => {
     expect(aichiRows.get("watcher")).toContain("東海");
     expect(aichiRows.get("housing")).toContain("マンション");
     expect(aichiRows.get("housing")).toContain("愛知");
+    expect(summaryHtml).toContain('data-bunseki-href="/bunseki?pref=23"');
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
+      'data-bunseki-href="/bunseki?range=1y&amp;pref=23"',
     );
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=1y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
-    );
-    expect(summaryHtml).toContain(
-      'href="/bunseki?range=5y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23"',
+      'data-bunseki-href="/bunseki?range=5y&amp;pref=23"',
     );
     expect(html).toContain("愛知県 マンション価格指数");
     expect(html).toContain("景気ウォッチャー 東海DI");
@@ -1276,9 +1274,10 @@ describe("BunsekiDashboardPage", () => {
     });
     const html = renderToStaticMarkup(element);
 
+    expect(html).not.toMatch(/<a[^>]+href="\/bunseki\?/);
     expect(html).toContain('aria-current="page"');
     expect(html).toContain(
-      'href="/bunseki?range=1y&amp;s=usdjpy,wti#timeline"',
+      'data-bunseki-href="/bunseki?range=1y&amp;s=usdjpy,wti#timeline"',
     );
     expect(html).toContain("対象期間：1年");
     expect(html).toContain("選択系列：ドル円・原油（WTI）");
@@ -1358,22 +1357,22 @@ describe("BunsekiDashboardPage", () => {
     expect(summaryHtml).toContain("月足");
     expect(summaryHtml).toContain("年足");
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=w"',
+      'data-bunseki-href="/bunseki?pref=23&amp;tf=w"',
     );
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=m"',
+      'data-bunseki-href="/bunseki?pref=23&amp;tf=m"',
     );
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=y"',
+      'data-bunseki-href="/bunseki?pref=23&amp;tf=y"',
     );
     expect(summaryHtml).toMatch(/aria-current="true"[^>]*data-tf-option="w"/);
 
     // Range links and region form preserve tf=w & pref=23
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=1y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=w"',
+      'data-bunseki-href="/bunseki?range=1y&amp;pref=23&amp;tf=w"',
     );
     expect(summaryHtml).toContain(
-      'href="/bunseki?range=5y&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;pref=23&amp;tf=w"',
+      'data-bunseki-href="/bunseki?range=5y&amp;pref=23&amp;tf=w"',
     );
     expect(summaryHtml).toContain('name="tf" value="w"');
 
@@ -1427,7 +1426,7 @@ describe("BunsekiDashboardPage", () => {
 
     expect(summaryM).toContain("月足は5年表示");
     expect(summaryM).toMatch(
-      /aria-current="page"[^>]*href="\/bunseki\?range=3m&amp;s=usdjpy,us10y,jp10y,cpanxw,temp&amp;tf=m"/,
+      /aria-current="page"[^>]*data-bunseki-href="\/bunseki\?tf=m"/,
     );
     expect(blocksM.get("usdjpy")).toContain('data-hero-candles="true"');
     const mCount = /data-candle-count="(\d+)"/.exec(blocksM.get("usdjpy")!);
@@ -1509,16 +1508,22 @@ describe("BunsekiDashboardPage", () => {
     // Toggle link switches off stl while keeping range, s, pref, tf
     expect(summaryStl).toContain("傾向線 切");
     expect(summaryStl).toContain(
-      'href="/bunseki?range=1y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=w"',
+      'data-bunseki-href="/bunseki?range=1y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=w"',
     );
     // Range, tf links and region form preserve stl=1
     expect(summaryStl).toContain(
-      'href="/bunseki?range=5y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=w&amp;stl=1"',
+      'data-bunseki-href="/bunseki?range=5y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=w&amp;stl=1"',
     );
     expect(summaryStl).toContain(
-      'href="/bunseki?range=1y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=m&amp;stl=1"',
+      'data-bunseki-href="/bunseki?range=1y&amp;s=usdjpy,temp&amp;pref=23&amp;tf=m&amp;stl=1"',
     );
     expect(summaryStl).toContain('name="stl" value="1"');
+    // 地域フォームは正規の順（range, s, pref, tf, stl）で送り、301 を挟まない
+    const formOrder = ["range", "s", "pref", "tf", "stl"].map((n) =>
+      summaryStl.indexOf(`name="${n}"`),
+    );
+    expect(formOrder.every((i) => i >= 0)).toBe(true);
+    expect([...formOrder].sort((x, y) => x - y)).toEqual(formOrder);
   });
 
   it("changes ThermometerGauge SVG liquid height, fill color, and active bold zone by level, renders 56-72px SVG, and renders fallback wording", () => {

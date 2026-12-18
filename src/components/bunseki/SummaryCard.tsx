@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BunsekiQueryButton } from "@/components/bunseki/BunsekiQueryButton";
 import { HeroTimeline } from "@/components/bunseki/HeroTimeline";
 import { HourlyBand } from "@/components/bunseki/HourlyBand";
 import { ThermometerGauge } from "@/components/bunseki/ThermometerGauge";
@@ -21,6 +22,10 @@ import {
   type TimelineSeriesId,
 } from "@/lib/bunseki/timeline";
 import type { TodaySpotlight } from "@/lib/bunseki/todaySpotlight";
+import {
+  buildBunsekiHref,
+  isDefaultBunsekiSelected,
+} from "@/lib/bunseki/query";
 import { PREFECTURES } from "@/lib/todayWeather/prefectures";
 
 interface SummaryCardProps {
@@ -48,10 +53,13 @@ function rangeHref(
   tf?: Tf,
   stl?: boolean,
 ): string {
-  const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
-  const tfPart = tf && tf !== "d" ? `&tf=${tf}` : "";
-  const stlPart = stl ? "&stl=1" : "";
-  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}${tfPart}${stlPart}`;
+  return buildBunsekiHref({
+    range,
+    selected,
+    pref: queryPref,
+    tf,
+    stl,
+  });
 }
 
 function tfHref(
@@ -61,9 +69,13 @@ function tfHref(
   queryPref?: number,
   stl?: boolean,
 ): string {
-  const prefPart = queryPref !== undefined ? `&pref=${queryPref}` : "";
-  const stlPart = stl ? "&stl=1" : "";
-  return `/bunseki?range=${range}&s=${selected.join(",")}${prefPart}&tf=${tf}${stlPart}`;
+  return buildBunsekiHref({
+    range,
+    selected,
+    pref: queryPref,
+    tf,
+    stl,
+  });
 }
 
 function stlToggleHref(
@@ -134,7 +146,7 @@ export function SummaryCard({
             {RANGE_KEYS.map((key) => {
               const active = key === range;
               return (
-                <Link
+                <BunsekiQueryButton
                   key={key}
                   href={rangeHref(key, selected, queryPref, tf, stl)}
                   aria-current={active ? "page" : undefined}
@@ -145,7 +157,7 @@ export function SummaryCard({
                   }
                 >
                   {RANGES[key].label}
-                </Link>
+                </BunsekiQueryButton>
               );
             })}
           </div>
@@ -166,7 +178,7 @@ export function SummaryCard({
                       ｜
                     </span>
                   )}
-                  <Link
+                  <BunsekiQueryButton
                     href={tfHref(range, selected, key, queryPref, stl)}
                     aria-current={active ? "true" : undefined}
                     data-tf-option={key}
@@ -177,7 +189,7 @@ export function SummaryCard({
                     }
                   >
                     {TF_LABEL[key]}
-                  </Link>
+                  </BunsekiQueryButton>
                 </span>
               );
             })}
@@ -308,6 +320,13 @@ export function SummaryCard({
             action="/bunseki"
             className="flex flex-wrap items-center gap-1.5 text-xs"
           >
+            {/* 送信される順を正規の順（range, s, pref, tf, stl）にそろえ、301 を挟まない */}
+            {range !== "3m" && (
+              <input type="hidden" name="range" value={range} />
+            )}
+            {!isDefaultBunsekiSelected(selected) && (
+              <input type="hidden" name="s" value={selected.join(",")} />
+            )}
             <select
               name="pref"
               aria-label="地域を選ぶ"
@@ -320,8 +339,6 @@ export function SummaryCard({
                 </option>
               ))}
             </select>
-            <input type="hidden" name="range" value={range} />
-            <input type="hidden" name="s" value={selected.join(",")} />
             {tf !== "d" && <input type="hidden" name="tf" value={tf} />}
             {stl && <input type="hidden" name="stl" value="1" />}
             <button
