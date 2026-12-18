@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { BunsekiQueryButton } from "@/components/bunseki/BunsekiQueryButton";
 import { diffDays } from "@/lib/bunseki/anomalyRules";
 import type { Ohlc } from "@/lib/bunseki/chart";
 import type { DatePoint } from "@/lib/bunseki/correlation";
@@ -2270,7 +2270,7 @@ function HeroLegend({
       )}
       {showFutureZoomNote && <span>{FUTURE_ZOOM_NOTE}</span>}
       {stlToggleHref && (
-        <Link
+        <BunsekiQueryButton
           href={stlToggleHref}
           data-hero-stl-toggle="true"
           aria-pressed={stlEnabled}
@@ -2281,7 +2281,7 @@ function HeroLegend({
           }
         >
           {stlEnabled ? "傾向線 切" : "傾向線 入"}
-        </Link>
+        </BunsekiQueryButton>
       )}
     </div>
   );

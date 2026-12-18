@@ -8,6 +8,13 @@ import {
   WEATHER_HISTORY_SOURCE,
   type WeatherHistorySource,
 } from "./weatherHistory";
+import {
+  BUNSEKI_DEFAULT_RANGE,
+  BUNSEKI_DEFAULT_SELECTED,
+  BUNSEKI_SERIES_ORDER,
+  buildBunsekiHref,
+  type BunsekiSeriesId,
+} from "./query";
 
 export const RANGES = {
   "3m": { label: "3か月", days: 92 },
@@ -16,22 +23,9 @@ export const RANGES = {
 } as const;
 
 export type RangeKey = keyof typeof RANGES;
-export const DEFAULT_RANGE: RangeKey = "3m";
+export const DEFAULT_RANGE: RangeKey = BUNSEKI_DEFAULT_RANGE;
 
-export type TimelineSeriesId =
-  | "usdjpy"
-  | "us10y"
-  | "jp10y"
-  | "wti"
-  | "cot-vix"
-  | "cot-es"
-  | "cot-jpy"
-  | "cpanxw"
-  | "temp"
-  | "precip"
-  | "mansion-aichi"
-  | "watcher-tokai"
-  | "cpi-car";
+export type TimelineSeriesId = BunsekiSeriesId;
 
 export type ChangeKind = "pct" | "diff" | "level";
 export type SeriesFrequency = "daily" | "weekly" | "monthly";
@@ -214,18 +208,11 @@ export const TIMELINE_SERIES: readonly TimelineSeriesDef[] = [
   },
 ];
 
-const SERIES_ORDER: readonly TimelineSeriesId[] = TIMELINE_SERIES.map(
-  (s) => s.id,
-);
+const SERIES_ORDER: readonly TimelineSeriesId[] = BUNSEKI_SERIES_ORDER;
 const VALID_SERIES_SET = new Set<string>(SERIES_ORDER);
 
-export const DEFAULT_SELECTED: readonly TimelineSeriesId[] = [
-  "usdjpy",
-  "us10y",
-  "jp10y",
-  "cpanxw",
-  "temp",
-];
+export const DEFAULT_SELECTED: readonly TimelineSeriesId[] =
+  BUNSEKI_DEFAULT_SELECTED;
 
 /**
  * 縦軸に「期間の最初を100」ではなく z スコア（平均0・標準偏差1）を採る理由：
@@ -345,10 +332,10 @@ export function buildQueryHref(
   stl?: boolean,
 ): string {
   const ordered = normalizeSelected(selected);
-  const prefPart = pref !== undefined ? `&pref=${pref}` : "";
-  const tfPart = tf && tf !== "d" ? `&tf=${tf}` : "";
-  const stlPart = stl ? "&stl=1" : "";
-  return `/bunseki?range=${range}&s=${ordered.join(",")}${prefPart}${tfPart}${stlPart}#timeline`;
+  return buildBunsekiHref(
+    { range, selected: ordered, pref, tf, stl },
+    "#timeline",
+  );
 }
 
 export function toggleSeriesHref(

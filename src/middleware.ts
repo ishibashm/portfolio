@@ -5,6 +5,7 @@ import { isSameOrigin } from "@/lib/apiGuard";
 import { requestLimiter } from "@/lib/requestSecurity";
 import { updateSession } from "@/utils/supabase/middleware";
 import { isGonePath } from "@/lib/gonePaths";
+import { canonicalizeBunsekiQuery } from "@/lib/bunseki/query";
 
 /**
  * Sub-app subdomains are served by rewriting onto an internal path.
@@ -67,6 +68,18 @@ export async function middleware(request: NextRequest) {
     const dest = request.nextUrl.clone();
     dest.pathname = houiTarget;
     return NextResponse.redirect(dest, 301);
+  }
+
+  // 大量クロールで高価な描画へ入る前に、/bunseki の条件を一意なURLへ寄せる。
+  if (url.pathname === "/bunseki") {
+    const canonical = canonicalizeBunsekiQuery(url.searchParams);
+    if (canonical.changed) {
+      const dest = request.nextUrl.clone();
+      dest.search = canonical.search ? `?${canonical.search}` : "";
+      const response = NextResponse.redirect(dest, 301);
+      response.headers.set("Cache-Control", "public, max-age=86400");
+      return response;
+    }
   }
 
   // Personal MCP authenticates every request with its own Bearer boundary.
