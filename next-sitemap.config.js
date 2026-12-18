@@ -87,6 +87,7 @@ const gitDateCache = new Map();
  * src/data/sitemapSourceDates.json を使う。ビルド時刻は入れない。
  * 写しが古くなっていないかは __tests__/sitemapSourceDates.test.ts が見張る。
  */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const SOURCE_DATES = require("./src/data/sitemapSourceDates.json");
 
 function gitDate(rel) {
