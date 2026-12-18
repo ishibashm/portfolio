@@ -6,6 +6,7 @@ import {
   EAST_GROUP,
   GUA_NAME,
   WEST_GROUP,
+  buildHonmeiGuaYearRows,
   honmeiGua,
   honmeiGuaSteps,
   readFengShui,
@@ -51,6 +52,38 @@ describe("本命卦の計算の途中（honmeiGuaSteps）", () => {
         readFengShui(1985, sex),
       );
     }
+  });
+});
+
+describe("男女別の本命卦早見表", () => {
+  it("年の両端・世紀の境界・5の例外を含め、個別計算と一致する", () => {
+    const rows = buildHonmeiGuaYearRows(1900, 2050);
+    expect(rows).toHaveLength(151);
+    expect(rows[0].year).toBe(1900);
+    expect(rows.at(-1)?.year).toBe(2050);
+    for (const row of rows) {
+      expect(row.male, `${row.year} male`).toBe(honmeiGua(row.year, "male"));
+      expect(row.female, `${row.year} female`).toBe(
+        honmeiGua(row.year, "female"),
+      );
+    }
+    expect(rows.find((row) => row.year === 1999)).toBeDefined();
+    expect(rows.find((row) => row.year === 2000)).toBeDefined();
+    expect(rows.find((row) => row.year === 1990)).toMatchObject({
+      male: 1,
+      female: 8,
+    });
+  });
+
+  it("画面にも全151年を同じ順で出す", () => {
+    const rows = [
+      ...doc().querySelectorAll(
+        '[data-testid="honmei-gua-year-table"] tbody tr',
+      ),
+    ];
+    expect(rows).toHaveLength(151);
+    expect(rows[0].textContent).toContain("1900年");
+    expect(rows.at(-1)?.textContent).toContain("2050年");
   });
 });
 

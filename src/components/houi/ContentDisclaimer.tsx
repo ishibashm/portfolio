@@ -11,7 +11,12 @@ import { GuideAvatar } from "@/components/guide/GuideCharacter";
  * 広告を載せるページでもあるので、体調・金銭に関する判断の根拠として
  * 使われない形にしておきたい。
  */
-export function ContentDisclaimer() {
+export function ContentDisclaimer({
+  tradition = "九星気学",
+}: {
+  /** 注記で名乗る流派。/houi/fengshui だけ「八宅風水」を渡す。 */
+  tradition?: "九星気学" | "八宅風水";
+} = {}) {
   return (
     <aside className="mt-10 flex items-start gap-3 rounded-2xl border border-theme-border dark:border-theme-border bg-theme-subtle dark:bg-theme-subtle p-5 sm:gap-4">
       {/*
@@ -24,7 +29,7 @@ export function ContentDisclaimer() {
           このページの位置づけ
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-ink-muted">
-          ここに書いた吉凶は、九星気学という古典的な考え方にもとづく
+          ここに書いた吉凶は、{tradition}という古典的な考え方にもとづく
           <b>参考情報</b>
           です。医療・健康・法律・投資に関する助言ではありません。体調や金銭の判断は、それぞれの専門家にご相談ください。
         </p>

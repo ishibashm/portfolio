@@ -13,6 +13,7 @@ import {
   EAST_GROUP,
   GUA_NAME,
   WEST_GROUP,
+  buildHonmeiGuaYearRows,
   honmeiGuaSteps,
   readFengShuiByGua,
   type Gua,
@@ -50,9 +51,9 @@ import { DIRECTION_LABELS } from "@/utils/directionGeo";
   表示が付く語は「八宅風水」「八宅風水 生年月日」で、以前の「風水（八宅）」
   の書き方では検索語がそのまま title に出ない
 */
-const TITLE = "八宅風水 生年月日で自動計算・本命卦と吉方位を調べる";
+const TITLE = "八宅風水 自動計算・生年月日から本命卦と吉方位を調べる";
 const DESCRIPTION =
-  "八宅風水を生年月日と性別から自動計算。あなたの本命卦を調べ、四吉方・四凶方を一覧で確認できます。住まいの向きとの関係、九星気学との違い、結果が食い違うときの読み方も説明します。";
+  "登録不要。八宅風水の本命卦を、生年月日のうち立春基準の生まれ年と性別から自動計算。1900〜2050年の男女別早見表と、四吉方・四凶方を確認できます。九星気学とは別の考え方として掲載しています。";
 
 const FAQ = [
   {
@@ -110,6 +111,8 @@ const EXAMPLES: { year: number; sex: Sex }[] = [
   { year: 1990, sex: "female" },
   { year: 2005, sex: "male" },
 ];
+
+const HONMEI_GUA_YEAR_ROWS = buildHonmeiGuaYearRows(1900, 2050);
 
 /** 式の途中を日本語 1 行にする（数字は honmeiGuaSteps の結果）。 */
 function exampleLine(year: number, sex: Sex): string {
@@ -177,10 +180,24 @@ export default function Page() {
           className="mt-6 wg-card p-5"
         >
           <h2 id="fengshui-formula-heading" className="text-sm font-bold">
-            本命卦の出し方（計算式と例）
+            本命卦を調べる3つの手順
           </h2>
+          <ol className="mt-3 grid gap-2 text-xs leading-relaxed text-ink sm:grid-cols-3">
+            <li className="rounded-xl bg-theme-subtle p-3">
+              <b className="block text-accent">1. 生まれ年を確認</b>
+              立春より前の生まれは、前年を使います。
+            </li>
+            <li className="rounded-xl bg-theme-subtle p-3">
+              <b className="block text-accent">2. 男女別の式で計算</b>
+              生まれ年の下2桁を使い、9で割った余りを出します。
+            </li>
+            <li className="rounded-xl bg-theme-subtle p-3">
+              <b className="block text-accent">3. 数字を卦に置き換え</b>
+              余りが5のときだけ、男性は坤、女性は艮として扱います。
+            </li>
+          </ol>
           <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink">
-            生まれ年は立春（2月3〜4日ごろ）で切った年を使います。余りが0のときは9とみなします。
+            このページでは、生まれ年を立春（2月3〜4日ごろ）で切って計算します。余りが0のときは9とみなします。
           </p>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
@@ -222,6 +239,59 @@ export default function Page() {
               <li key={`${year}-${sex}`}>{exampleLine(year, sex)}</li>
             ))}
           </ul>
+        </section>
+
+        <section
+          aria-labelledby="fengshui-year-table-heading"
+          className="mt-6 wg-card p-5"
+        >
+          <h2 id="fengshui-year-table-heading" className="text-sm font-bold">
+            生まれ年・男女別の本命卦早見表（1900〜2050年）
+          </h2>
+          <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
+            立春より前に生まれた方は、表の前年の行を見ます。立春当日は時刻で年が切り替わるため、上の自動計算で生まれ時刻を確認してください。表は個別計算と同じ式から生成しています。
+          </p>
+          <div className="mt-3 max-h-[36rem] overflow-auto rounded-xl border border-theme-border">
+            <table
+              data-testid="honmei-gua-year-table"
+              className="w-full min-w-[20rem] border-collapse text-left text-xs"
+            >
+              <caption className="sr-only">
+                1900年から2050年までの男女別本命卦
+              </caption>
+              <thead className="sticky top-0 z-10 bg-theme-surface shadow-sm">
+                <tr className="border-b border-theme-border">
+                  <th scope="col" className="px-3 py-2">
+                    生まれ年
+                  </th>
+                  <th scope="col" className="px-3 py-2">
+                    男性
+                  </th>
+                  <th scope="col" className="px-3 py-2">
+                    女性
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {HONMEI_GUA_YEAR_ROWS.map((row) => (
+                  <tr
+                    key={row.year}
+                    className="border-b border-theme-border odd:bg-theme-subtle/40"
+                  >
+                    <th scope="row" className="px-3 py-2 font-semibold">
+                      {row.year}年
+                    </th>
+                    <td className="px-3 py-2">
+                      {GUA_NAME[row.male]}命（{groupOf(row.male)}）
+                    </td>
+                    <td className="px-3 py-2">
+                      {GUA_NAME[row.female]}命（{groupOf(row.female)}）
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section
@@ -371,7 +441,7 @@ export default function Page() {
           </ul>
         </section>
 
-        <ContentDisclaimer />
+        <ContentDisclaimer tradition="八宅風水" />
       </div>
     </div>
   );

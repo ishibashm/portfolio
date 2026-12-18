@@ -35,14 +35,14 @@ describe("Search Console 向けメタデータ", () => {
 
   it("八宅風水の自動計算を title と description の先頭に置く", () => {
     expect(fengShuiMetadata.title).toBe(
-      "八宅風水 生年月日で自動計算・本命卦と吉方位を調べる",
+      "八宅風水 自動計算・生年月日から本命卦と吉方位を調べる",
     );
     // layout の title.template（"%s | Cloud Palette"）と混ぜないよう、全角の区切りを使わない
     expect(String(fengShuiMetadata.title)).not.toMatch(/[｜|]/);
+    expect(String(fengShuiMetadata.title)).toMatch(/^八宅風水 自動計算/);
     expect(String(fengShuiMetadata.title)).not.toContain("Cloud Palette");
-    expect(fengShuiMetadata.description).toMatch(
-      /^八宅風水を生年月日と性別から自動計算/,
-    );
+    expect(fengShuiMetadata.description).toMatch(/^登録不要。八宅風水の本命卦/);
+    expect(fengShuiMetadata.description).toContain("立春基準");
   });
 });
 
