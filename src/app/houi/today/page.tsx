@@ -124,6 +124,13 @@ export default async function TodayPage({ searchParams }: Props = {}) {
           <Link href="/houi" className="inline-block text-theme-link underline">
             本命星が分からない方はこちら
           </Link>
+          <p className="text-sm leading-relaxed text-ink-muted">
+            住まいの向きと本命卦から方位を見る場合は、九星気学とは別の
+            <Link href="/houi/fengshui" className="text-theme-link underline">
+              八宅風水の自動計算
+            </Link>
+            を使えます。
+          </p>
         </header>
         <TodayCompass
           date={data.date}

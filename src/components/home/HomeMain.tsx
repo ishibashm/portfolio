@@ -125,6 +125,12 @@ export function HomeMain({
               className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"
             >
               今年の引越しの方位を本命星別に見る
+            </Link>{" "}
+            <Link
+              href="/houi/fengshui"
+              className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"
+            >
+              八宅風水で本命卦と吉方位を見る
             </Link>
           </div>
         </div>
