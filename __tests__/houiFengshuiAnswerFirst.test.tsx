@@ -6,6 +6,7 @@ import {
   EAST_GROUP,
   GUA_NAME,
   WEST_GROUP,
+  buildHonmeiGuaYearRows,
   honmeiGua,
   honmeiGuaSteps,
   readFengShui,
@@ -14,6 +15,7 @@ import {
   type Sex,
 } from "@/utils/fengShuiEngine";
 import { DIRECTION_LABELS } from "@/utils/directionGeo";
+import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 
 vi.mock("@/components/houi/FengShuiLookup", () => ({
   FengShuiLookup: () => <div data-testid="lookup" />,
@@ -51,6 +53,38 @@ describe("本命卦の計算の途中（honmeiGuaSteps）", () => {
         readFengShui(1985, sex),
       );
     }
+  });
+});
+
+describe("男女別の本命卦早見表", () => {
+  it("年の両端・世紀の境界・5の例外を含め、個別計算と一致する", () => {
+    const rows = buildHonmeiGuaYearRows(1900, 2050);
+    expect(rows).toHaveLength(151);
+    expect(rows[0].year).toBe(1900);
+    expect(rows.at(-1)?.year).toBe(2050);
+    for (const row of rows) {
+      expect(row.male, `${row.year} male`).toBe(honmeiGua(row.year, "male"));
+      expect(row.female, `${row.year} female`).toBe(
+        honmeiGua(row.year, "female"),
+      );
+    }
+    expect(rows.find((row) => row.year === 1999)).toBeDefined();
+    expect(rows.find((row) => row.year === 2000)).toBeDefined();
+    expect(rows.find((row) => row.year === 1990)).toMatchObject({
+      male: 1,
+      female: 8,
+    });
+  });
+
+  it("画面にも全151年を同じ順で出す", () => {
+    const rows = [
+      ...doc().querySelectorAll(
+        '[data-testid="honmei-gua-year-table"] tbody tr',
+      ),
+    ];
+    expect(rows).toHaveLength(151);
+    expect(rows[0].textContent).toContain("1900年");
+    expect(rows.at(-1)?.textContent).toContain("2050年");
   });
 });
 
@@ -135,5 +169,39 @@ describe("/houi/fengshui: 冒頭に答え・計算式と例・吉方位表", () 
     expect(html.indexOf("fengshui-answer")).toBeLessThan(
       html.indexOf("fengshui-formula-heading"),
     );
+  });
+});
+
+describe("末尾の注記「このページの位置づけ」の流派", () => {
+  const text = (node: React.ReactElement) =>
+    new DOMParser().parseFromString(renderToStaticMarkup(node), "text/html")
+      .body.textContent ?? "";
+
+  it("/houi/fengshui では八宅風水・本命卦の言い方にする", () => {
+    const page = doc().body.textContent ?? "";
+    expect(page).toContain("八宅風水という古典的な考え方にもとづく");
+    expect(page).toContain(
+      "このページは生まれ年と性別から本命卦を引くためのもので",
+    );
+    expect(page).not.toContain("本命星だけで引ける早見表");
+    expect(page).not.toContain("九星気学という古典的な考え方にもとづく");
+  });
+
+  it("既定（九星気学のページ）の文言は変えない", () => {
+    const note = text(<ContentDisclaimer />);
+    expect(note).toContain("九星気学という古典的な考え方にもとづく");
+    expect(note).toContain(
+      "このページは本命星だけで引ける早見表なので、実際に動く前にご自身の出発地を入れて確認してください。",
+    );
+    expect(note).not.toContain("八宅風水という古典的な考え方");
+  });
+});
+
+describe("生まれ年・男女別の本命卦早見表の幅", () => {
+  it("スマホで横にはみ出さないよう、最小幅を固定しない", () => {
+    const table = doc().querySelector('[data-testid="honmei-gua-year-table"]');
+    expect(table).not.toBeNull();
+    expect(table?.className).not.toMatch(/min-w-/);
+    expect(table?.className).toContain("w-full");
   });
 });

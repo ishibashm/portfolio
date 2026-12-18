@@ -238,6 +238,36 @@ export function honmeiGuaSteps(
   return { base, remainder: n, replaced: false, gua: n as Gua };
 }
 
+export interface HonmeiGuaYearRow {
+  year: number;
+  male: Gua;
+  female: Gua;
+}
+
+/**
+ * 男女別の本命卦早見表を、個別計算と同じロジックから作る。
+ * 表側に卦を手書きすると honmeiGua の修正時に食い違うため、年だけを受け取る。
+ */
+export function buildHonmeiGuaYearRows(
+  startYear: number,
+  endYear: number,
+): HonmeiGuaYearRow[] {
+  if (!Number.isInteger(startYear) || !Number.isInteger(endYear)) {
+    throw new Error("年は整数で指定してください");
+  }
+  if (startYear > endYear) {
+    throw new Error("開始年は終了年以前にしてください");
+  }
+  return Array.from({ length: endYear - startYear + 1 }, (_, index) => {
+    const year = startYear + index;
+    return {
+      year,
+      male: honmeiGua(year, "male"),
+      female: honmeiGua(year, "female"),
+    };
+  });
+}
+
 export interface FengShuiDirection {
   direction: CompassDirection;
   youxing: YouXing;

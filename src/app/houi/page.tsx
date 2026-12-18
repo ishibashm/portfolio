@@ -515,7 +515,7 @@ export default function Page() {
         */}
         <section className="mt-10">
           <h2 className="text-xl font-bold font-serif border-b border-theme-border dark:border-theme-border pb-2">
-            風水（八宅）で見る 8 方位
+            八宅風水で見る 8 方位
           </h2>
           <p className="text-xs text-ink-muted mt-3 leading-relaxed">
             九星気学とは<b>別の流派</b>
@@ -526,7 +526,7 @@ export default function Page() {
             href="/houi/fengshui"
             className="mt-4 inline-flex items-center gap-2 rounded-full border border-theme-border bg-theme-surface px-5 py-2.5 text-xs font-bold text-accent transition-colors hover:bg-theme-accent-soft"
           >
-            風水（八宅）で自分の吉方位を調べる →
+            八宅風水の本命卦と吉方位を自動計算 →
           </Link>
         </section>
 
