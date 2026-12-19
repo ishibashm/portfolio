@@ -6,6 +6,7 @@ import type {
   HomeDigestIndicator,
   HomeDigestRange,
 } from "@/lib/home/todayDigest";
+import { MoneyFlowHomeMini } from "@/components/bunseki/MoneyFlowDashboard";
 
 const RANGE_DAYS: Record<HomeDigestRange, number> = {
   "1m": 31,
@@ -230,6 +231,7 @@ export function EconomicDecisionGrid({
           ) : null}
         </div>
       ) : null}
+      <MoneyFlowHomeMini />
     </div>
   );
 }

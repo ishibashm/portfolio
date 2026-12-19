@@ -9,6 +9,7 @@ import { DecisionDetailsSections } from "@/components/bunseki/DecisionDetailsSec
 import { EventComparisonTables } from "@/components/bunseki/EventComparisonTables";
 import { LicenseVerdictsSection } from "@/components/bunseki/LicenseVerdictsSection";
 import { MarketTile } from "@/components/bunseki/MarketTile";
+import { MoneyFlowDashboard } from "@/components/bunseki/MoneyFlowDashboard";
 import { ParallelGrid } from "@/components/bunseki/ParallelGrid";
 import {
   StlSection,
@@ -744,6 +745,9 @@ export default async function BunsekiDashboardPage({
           cabinetWatcher={cabinetWatcherRes}
           cpiItems={cpiItemsRes}
         />
+
+        {/* 公的統計の保存済みスナップショット。暦・占いの時間軸とは合算しない。 */}
+        <MoneyFlowDashboard />
 
         {/* 詳細8：相関の表（変化どうし） */}
         <details id="correlation" className="wg-card p-4 sm:p-5">
