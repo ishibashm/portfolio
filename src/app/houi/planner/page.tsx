@@ -63,7 +63,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   searchParams,
-}: Props = {}): Promise<Metadata> {
+}: Props): Promise<Metadata> {
   const query = (await searchParams) ?? {};
   const plain = Object.keys(query).length === 0;
   return {
@@ -115,9 +115,7 @@ function resolvePlannerOrigin(
   return { origin: TOKYO_ORIGIN, fromKey: undefined, registered: false };
 }
 
-export default async function KichihouiPlannerPage({
-  searchParams,
-}: Props = {}) {
+export default async function KichihouiPlannerPage({ searchParams }: Props) {
   const query = (await searchParams) ?? {};
   const parsed = parsePlannerQuery(query);
   // 登録プロフィールは personal_cloud_opt_in が true のときだけ返る。

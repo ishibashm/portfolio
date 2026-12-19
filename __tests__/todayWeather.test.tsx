@@ -217,7 +217,7 @@ describe("今日の方位", () => {
     // 「真太陽時」は検索語から外し、本文（刻の基準）に回した。
     expect(String(metadata.title)).not.toContain("真太陽時");
     expect(metadata.description).not.toContain("真太陽時");
-    const html = renderToStaticMarkup(await TodayPage());
+    const html = renderToStaticMarkup(await TodayPage({}));
     for (const phrase of [
       "今日の吉方位は、本命星ごとの日盤",
       "時間別の方位",

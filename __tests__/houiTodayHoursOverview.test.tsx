@@ -26,7 +26,7 @@ describe("/houi/today: 本命星を選ぶ前に時間帯ごとの表が見える
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const { default: TodayPage } = await import("@/app/houi/today/page");
-    const html = renderToStaticMarkup(await TodayPage());
+    const html = renderToStaticMarkup(await TodayPage({}));
     const doc = parse(html);
     const section = doc.querySelector(
       'section[aria-labelledby="hours-overview-heading"]',

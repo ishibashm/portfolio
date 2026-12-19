@@ -51,7 +51,7 @@ type Props = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function TodayPage({ searchParams }: Props = {}) {
+export default async function TodayPage({ searchParams }: Props) {
   const query = (await searchParams) ?? {};
   const birthYear = parseBirthYearParam(query.birthYear);
   const rawBirthYear = query.birthYear;
