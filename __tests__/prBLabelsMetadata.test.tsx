@@ -22,7 +22,12 @@ describe("PR-B: 検索意図を先頭に置くメタデータ", () => {
         const metadata = await yearMetadata({
           params: Promise.resolve({ year: String(year), star: String(star) }),
         });
-        const title = `${year}年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`;
+        // 2027年四緑木星はタイトルを据え置き（利用者の判断待ち）、ほかは
+        // 2026-12-20 のブリーフの型（月別の早見表と引越しのタイミング）
+        const title =
+          year === 2027 && star === 4
+            ? `${year}年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`
+            : `${year}年 ${name}の吉方位・凶方位｜月別の早見表と引越しのタイミング | Cloud Palette`;
         expect(metadata.title).toEqual({ absolute: title });
         expect(metadata.description!.length).toBeGreaterThanOrEqual(80);
         expect(metadata.description!.length).toBeLessThanOrEqual(110);

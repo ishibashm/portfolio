@@ -103,8 +103,11 @@ function legacyYearStarDescription(year: number, name: string): string {
   return `${year}年の${name}の吉方位と避けたい方位（五黄殺・暗剣殺・歳破・本命殺）を、年盤と1〜12月の月盤一覧で比較できます。引越しや旅行の時期選びの早見表です（方位の吉凶は占い上の目安です）。`;
 }
 
-/** 説明文の上限。検索結果で切られない長さ（120 文字）に収める */
-export const YEAR_STAR_DESCRIPTION_MAX = 120;
+/**
+ * 説明文の上限。検索結果で切られにくい長さに収める。既存の検査
+ * （prBLabelsMetadata の 80〜110 文字）に合わせて 110 文字にしている。
+ */
+export const YEAR_STAR_DESCRIPTION_MAX = 110;
 
 /**
  * 説明文。方位の中身はそのページの判定（一般的な九星気学）から作る。
