@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import GuideCharacter from "@/components/guide/GuideCharacter";
 import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
-import { HOUI_BREADCRUMB_LABEL } from "@/lib/kigakuContent";
+import { HOUI_BREADCRUMB_LABEL, contentYears } from "@/lib/kigakuContent";
 import { TenchusatsuChecker } from "@/components/houi/TenchusatsuChecker";
 import { tenchusatsuTimeline } from "@/lib/tenchusatsuTimeline";
 import { JUNISHI, TENCHUSATSU_GROUPS } from "@/utils/tenchusatsuCore";
@@ -157,6 +157,20 @@ export default function TenchusatsuPage() {
           <Link href="/blog/houi-and-tenchusatsu">
             方位判定に天中殺は必要？九星気学との違い
           </Link>
+          {/*
+            天中殺は生年月日で、方位と日取りは年・月で決まる。天中殺を確かめた後に
+            見る頁（年の吉方位と年間の日取り）へつなぐ。対象年は /houi/{年} と同じ。
+          */}
+          {contentYears()
+            .slice(0, 2)
+            .flatMap((y) => [
+              <Link key={`houi-${y}`} href={`/houi/${y}`}>
+                {y}年の吉方位・凶方位（本命星別一覧）
+              </Link>,
+              <Link key={`calendar-${y}`} href={`/calendar/${y}`}>
+                {y}年の天赦日・一粒万倍日と引越しに向く日
+              </Link>,
+            ])}
         </nav>
       </div>
     </main>
