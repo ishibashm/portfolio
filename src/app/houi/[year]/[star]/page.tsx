@@ -12,7 +12,6 @@ import {
   STARS,
   contentYears,
   getYearDirections,
-  getMonthDirections,
   monthContentYears,
   MONTHS,
 } from "@/lib/kigakuContent";
@@ -26,6 +25,7 @@ import {
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { OperatorByline } from "@/components/OperatorByline";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
+import { yearStarMonthRows } from "@/lib/houiYearStarMonths";
 
 /**
  * 「2026年 一白水星 吉方位」のような検索に直接応える静的ページ。
@@ -138,38 +138,7 @@ export default async function Page({
 
   const path = `/houi/${year}/${star}`;
   const heading = `${year}年 ${name}の吉方位・凶方位【月別】`;
-  const prevYearVerdicts = getYearDirections(
-    year - 1,
-    star,
-    "classical",
-  ).verdicts;
-  const monthRows = MONTHS.map((month) => {
-    const { verdicts: monthly } = getMonthDirections(
-      year,
-      month,
-      star,
-      "classical",
-    );
-    const monthlyGood = monthly.filter((v) => v.kind === "good");
-    const monthlyBad = monthly.filter((v) => v.kind === "bad");
-    const annual = month === 1 ? prevYearVerdicts : verdicts;
-    const bothGood = monthlyGood.filter((v) =>
-      annual.some((a) => a.direction === v.direction && a.kind === "good"),
-    );
-    return {
-      month,
-      monthlyGood,
-      monthlyBad,
-      bothGood,
-      bothText: bothGood.length ? bothGood.map((v) => v.jp).join("・") : "—",
-      goodText: monthlyGood.length
-        ? monthlyGood.map((v) => v.jp).join("・")
-        : "なし",
-      badText: monthlyBad.length
-        ? monthlyBad.map((v) => `${v.jp}（${v.label}）`).join("、")
-        : "なし",
-    };
-  });
+  const monthRows = yearStarMonthRows(year, star);
   const movingMonths = monthRows.filter((row) => row.bothGood.length > 0);
   /*
     FAQ の答えは本文と同じ計算（上の good / bad / monthRows）から作る。
