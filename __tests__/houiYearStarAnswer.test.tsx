@@ -80,9 +80,13 @@ describe("/houi/[year]/[star] 冒頭の結論と月別早見表", () => {
       visible.slice(0, 3).every((item) => item.answer.includes("占い上の目安")),
     ).toBe(true);
     // 2027年の四緑木星は一般的な九星気学と独自モデルで判定が割れる。
-    // 片方だけ答えないよう、吉方位の答えに独自モデルを併記する
-    expect(visible[0].answer).toContain("独自モデル");
-    expect(visible[0].answer).toContain("判定が一致しません");
+    // FAQ は表と同じ一般的な九星気学の答えを 1 つだけ書き、独自モデルの値
+    // （南・南西）は並べない。違いは「算出方法による違い」へ案内する（監査 P1-6）
+    expect(visible[0].answer).toContain("吉方位は北西です。");
+    expect(visible[0].answer).not.toContain("判定が一致しません");
+    expect(visible[0].answer).not.toMatch(/南西|南と/);
+    expect(visible[0].answer).toContain("「算出方法による違い」");
+    expect(doc.body.textContent).toContain("本サイト独自モデル");
     expect(webPage.dateModified).toBe("2026-12-20");
   });
 
