@@ -152,7 +152,7 @@ export default function TenchusatsuPage() {
           className="flex flex-col gap-3 text-theme-link underline"
         >
           <Link href="/blog/moving-during-tenchusatsu">
-            天中殺の引っ越しは大丈夫？避けられない時の対処法
+            天中殺の引越しの影響と対処法（天中殺の引っ越しは大丈夫？）
           </Link>
           <Link href="/blog/houi-and-tenchusatsu">
             方位判定に天中殺は必要？九星気学との違い
