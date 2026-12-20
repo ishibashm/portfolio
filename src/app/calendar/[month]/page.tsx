@@ -15,7 +15,12 @@ import { calendarMonthNote } from "@/lib/calendarMonthNotes";
 import { isPastCalendarMonth } from "@/lib/calendarMonths";
 import { STAR_NAMES, houiMonthHref } from "@/lib/kigakuContent";
 import { STAR_MEANINGS } from "@/lib/kigakuMeanings";
-import { BreadcrumbJsonLd } from "@/components/JsonLd";
+import {
+  BreadcrumbJsonLd,
+  FaqJsonLd,
+  WebPageJsonLd,
+} from "@/components/JsonLd";
+import { BEST_DAY_RULE, pickBestMovingDay } from "@/lib/calendarBestDay";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { TimingFactPanels } from "@/components/timing/TimingFactPanels";
 import { YearCalendarView } from "@/components/calendar/YearCalendarView";
@@ -57,6 +62,68 @@ function parseYear(slug: string): number | null {
   if (!/^\d{4}$/.test(slug)) return null;
   const year = Number(slug);
   return contentYears().includes(year) ? year : null;
+}
+
+// 月別ページの本文と構造化データを実際に見直した日。ビルド時刻にはしない。
+const MONTH_CONTENT_MODIFIED_ON = "2026-12-20";
+
+/** "2027-03-06" → "3月6日" */
+function monthDayLabel(iso: string): string {
+  return `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
+}
+
+function monthDescription(
+  year: number,
+  month: number,
+  cal: ReturnType<typeof buildMonthlyCalendar>,
+): string {
+  const days = cal.recommended.map((d) => `${d.day}日`).join("・");
+  return cal.recommended.length > 0
+    ? `${year}年${month}月で引越しに向くのは${days}。大安・天赦日・一粒万倍日と土用を突き合わせた一覧です。本命星ごとの吉方位も併記しています。`
+    : `${year}年${month}月は、六曜と土用を突き合わせると引越しに向く日がありません。理由と、前後の月の候補を載せています。`;
+}
+
+/**
+ * 月別ページの「よくある質問」。画面と FAQPage の両方にこの配列を渡す
+ * （文言を 2 か所に書かない）。値は同じ頁の暦の計算から作る。
+ */
+function monthFaq(
+  year: number,
+  month: number,
+  cal: ReturnType<typeof buildMonthlyCalendar>,
+): { question: string; answer: string }[] {
+  const best = pickBestMovingDay(cal);
+  const ym = `${year}年${month}月`;
+  const yearPage = contentYears().includes(year);
+  return [
+    {
+      question: `${ym}で引越しにいちばん良い日は？`,
+      answer: best
+        ? `${month}月${best.day.day}日（${weekdayLabel(best.day.weekday)}）です。${best.marks.join("・")}にあたります。${BEST_DAY_RULE}暦の上の目安で、方位と天中殺は人によって違います。`
+        : `${ym}は、六曜と土用を突き合わせると引越しに向く日がありません。前後の月の候補をご覧ください。暦の上の目安です。`,
+    },
+    {
+      question: `${ym}で引越しに向く日は？`,
+      answer:
+        cal.recommended.length > 0
+          ? `${cal.recommended.map((d) => `${d.day}日`).join("・")}の${cal.recommended.length}日です。仏滅・赤口と土用（間日を除く）を外し、大安あるいは天赦日・一粒万倍日にあたる日を挙げています。`
+          : `条件を満たす日はありません。仏滅・赤口と土用（間日を除く）を外し、大安あるいは天赦日・一粒万倍日にあたる日を探しています。`,
+    },
+    {
+      question: `${ym}の月盤はいつからいつまでですか？`,
+      answer: `${monthDayLabel(cal.termStart)}から${monthDayLabel(cal.termEnd)}までで、中宮は${STAR_NAMES[cal.centerStar]}です。九星気学の月は暦の1日ではなく節入りで切り替わります。`,
+    },
+    {
+      question: `${ym}に土用はありますか？`,
+      answer: cal.doyou
+        ? `あります。${cal.doyou.start}から${cal.doyou.end}までが土用で、間日を除いて引越しに向く日から外しています。`
+        : `${ym}に土用の期間はありません。`,
+    },
+    {
+      question: `${ym}の本命星ごとの吉方位はどこで確認できますか？`,
+      answer: `このページの「本命星ごとの吉方位」の表で、${monthDayLabel(cal.termStart)}から${monthDayLabel(cal.termEnd)}までの月盤の吉方位と避けたい方位を確認できます。${yearPage ? `1年を通した吉方位と引越しに向く月は「${year}年の吉方位・凶方位」の一覧にあります。` : ""}`,
+    },
+  ];
 }
 
 function yearMetadata(year: number): Metadata {
@@ -103,13 +170,9 @@ export async function generateMetadata({
   if (!parsed) return {};
   const { year, month } = parsed;
   const cal = buildMonthlyCalendar(year, month);
-  const days = cal.recommended.map((d) => `${d.day}日`).join("・");
 
   const title = `${year}年${month}月の引越しに向く日`;
-  const description =
-    cal.recommended.length > 0
-      ? `${year}年${month}月で引越しに向くのは${days}。大安・天赦日・一粒万倍日と土用を突き合わせた一覧です。本命星ごとの吉方位も併記しています。`
-      : `${year}年${month}月は、六曜と土用を突き合わせると引越しに向く日がありません。理由と、前後の月の候補を載せています。`;
+  const description = monthDescription(year, month, cal);
   const canonical = `/calendar/${year}-${String(month).padStart(2, "0")}`;
 
   return {
@@ -142,6 +205,12 @@ export default async function Page({
   const cal = buildMonthlyCalendar(year, month);
   const slug = `${year}-${String(month).padStart(2, "0")}`;
   const note = calendarMonthNote(year, month);
+  const best = pickBestMovingDay(cal);
+  const faq = monthFaq(year, month, cal);
+  const hasYearPage = contentYears().includes(year);
+  const weekendCount = cal.recommended.filter(
+    (d) => d.weekday === 0 || d.weekday === 6,
+  ).length;
 
   const upcoming = calendarMonths();
   const published = publishedCalendarMonths();
@@ -163,6 +232,13 @@ export default async function Page({
           { name: `${year}年${month}月`, path: `/calendar/${slug}` },
         ]}
       />
+      <WebPageJsonLd
+        name={`${year}年${month}月の引越しに向く日`}
+        description={monthDescription(year, month, cal)}
+        path={`/calendar/${slug}`}
+        dateModified={MONTH_CONTENT_MODIFIED_ON}
+      />
+      <FaqJsonLd items={faq} />
       {/* 幅は全画面で 1700px に揃える（1/3 と同じ理由）。 */}
       <article className="max-w-[1700px] mx-auto px-5 py-12 bg-background text-ink">
         <nav className="text-xs text-ink-muted mb-6">
@@ -191,6 +267,42 @@ export default async function Page({
             </Link>
             から確かめてください。
           </p>
+        )}
+
+        {best && (
+          <section
+            aria-labelledby="calendar-best-day-heading"
+            data-testid="calendar-best-day"
+            data-calendar-best-day=""
+            className="mt-5 rounded-2xl border border-theme-border bg-theme-gold-soft p-5"
+          >
+            <h2
+              id="calendar-best-day-heading"
+              className="text-sm font-bold text-theme-gold"
+            >
+              {month}月でいちばん良い日（1日厳選）
+            </h2>
+            <p className="mt-2 text-2xl font-bold font-serif text-ink">
+              {month}月{best.day.day}日（{weekdayLabel(best.day.weekday)}）
+              <span className="ml-2 text-sm font-bold text-theme-good">
+                {best.marks.join("・")}
+              </span>
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-ink">
+              {best.marks.length >= 2
+                ? `${best.marks.join("と")}が重なる日です。`
+                : `${best.marks[0]}にあたる日です。`}
+              {best.inTerm
+                ? `${monthDayLabel(cal.termStart)}からの${month}月の月盤に入るので、下の本命星ごとの吉方位の表をそのまま使えます。`
+                : `${monthDayLabel(cal.termStart)}の節入りより前なので、方位は前の月の月盤で確かめてください。`}
+              {best.isWeekend &&
+                `向く日${cal.recommended.length}日のうち土日は${weekendCount}日で、その1日です。`}
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+              {BEST_DAY_RULE}
+              暦の上の目安で、方位と天中殺は人によって違います。
+            </p>
+          </section>
         )}
 
         <p className="mt-5 text-sm leading-relaxed text-ink">
@@ -341,7 +453,26 @@ export default async function Page({
             <Link href="/houi" className="text-accent hover:underline">
               生まれ年から引ける早見表
             </Link>
-            をご覧ください。天中殺は生年月日ごとに決まるため、この表には含めていません。
+            をご覧ください。天中殺は生年月日ごとに決まるため、この表には含めていません（
+            <Link
+              href="/houi/tenchusatsu"
+              className="text-accent hover:underline"
+            >
+              天中殺の早見
+            </Link>
+            ）。
+            {hasYearPage && (
+              <>
+                1年を通した吉方位と引越しに向く月は
+                <Link
+                  href={`/houi/${year}`}
+                  className="text-accent hover:underline"
+                >
+                  {year}年の吉方位・凶方位（本命星別一覧）
+                </Link>
+                にあります。
+              </>
+            )}
           </p>
         </section>
 
@@ -431,6 +562,29 @@ export default async function Page({
         </div>
 
         <TimingFactPanels year={year} month={month} />
+
+        <section
+          className="mt-10"
+          aria-labelledby="faq-heading"
+          data-calendar-faq=""
+        >
+          <h2
+            id="faq-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            よくある質問
+          </h2>
+          <dl className="mt-5 space-y-5">
+            {faq.map(({ question, answer }) => (
+              <div key={question} className="wg-card p-5">
+                <dt className="font-bold text-ink">{question}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-ink">
+                  {answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
         <section className="mt-10">
           <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">

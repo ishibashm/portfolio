@@ -73,6 +73,13 @@ const SPECIFIC_BEFORE: Record<string, number> = {
  */
 const YEAR_LINK_SPECIFIC = 5;
 
+/**
+ * 2026-12-20 に全頁へ足した「{年}年の吉方位・凶方位（本命星別一覧）」への
+ * 一文（/houi/{年}）。上と同じく文は全頁で同じで、年の数字だけが数えられる
+ * （測り直すと 18 頁とも +5 で揃った）。
+ */
+const HOUI_YEAR_LINK_SPECIFIC = 5;
+
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 const SLUGS = Object.keys(CALENDAR_MONTH_NOTES);
 
@@ -166,8 +173,12 @@ function textNodes(html: string): string[] {
   if (!article) throw new Error("article が無い");
   // 別パネル（天文の事実・公表日程。2026-12 に足した）は月の説明とは別の
   // 部品で、ここで測る「月固有の説明」の対象ではないので外す。
+  // 「いちばん良い日」と「よくある質問」（2026-12-20 に足した）も同じ扱い。
+  // どちらも暦の計算から組む定型の文で、月ごとに書き分けた説明ではない。
   article
-    .querySelectorAll("nav, script, style, [data-timing-fact-panels]")
+    .querySelectorAll(
+      "nav, script, style, [data-timing-fact-panels], [data-calendar-best-day], [data-calendar-faq]",
+    )
     .forEach((el) => el.remove());
   const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
   const nodes: string[] = [];
@@ -321,7 +332,10 @@ describe("月別カレンダーの月固有の説明", () => {
     const after = specificCounts(pages);
     for (const slug of SLUGS) {
       expect(
-        after.get(slug)! - SPECIFIC_BEFORE[slug] - YEAR_LINK_SPECIFIC,
+        after.get(slug)! -
+          SPECIFIC_BEFORE[slug] -
+          YEAR_LINK_SPECIFIC -
+          HOUI_YEAR_LINK_SPECIFIC,
         slug,
       ).toBe(countChars(CALENDAR_MONTH_NOTES[slug]));
     }
