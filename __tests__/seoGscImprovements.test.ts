@@ -22,14 +22,16 @@ describe("Search Console 向けメタデータ", () => {
       const metadata = await generateYearStarMetadata({
         params: Promise.resolve({ year: "2026", star: String(star) }),
       });
+      // 2026-12-20 にブリーフの型へ（2027年四緑木星・2028年七赤金星だけ据え置き）
       expect(metadata.title).toEqual({
-        absolute: `2026年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`,
+        absolute: `2026年 ${name}の吉方位・凶方位｜月別の早見表と引越しのタイミング | Cloud Palette`,
       });
       const og = metadata.openGraph as { title?: string } | undefined;
       expect(og?.title?.match(/Cloud Palette/g) ?? []).toHaveLength(1);
-      expect(metadata.description).toContain(
-        `2026年の${name}の吉方位と避けたい方位（五黄殺・暗剣殺・歳破・本命殺）を、年盤と1〜12月の月盤一覧で比較できます`,
+      expect(metadata.description).toMatch(
+        new RegExp(`^${name}の2026年(の吉方位は|は吉方位にあたる方位がなく)`),
       );
+      expect(metadata.description).toContain("年盤と月盤がそろう引越しの月");
     },
   );
 

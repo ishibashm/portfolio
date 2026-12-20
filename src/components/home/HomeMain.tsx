@@ -152,7 +152,7 @@ export function HomeMain({
       <div className="flex w-full flex-col items-center gap-4 max-sm:pr-[var(--shirube-mobile-content-gutter)]">
         <AgentEntry />
         <PurposeLinks />
-        <HonmeiStarLinks year={year} />
+        <HonmeiStarLinks year={year} withNextYear />
         <QuickProfileBar />
 
         {/* 中核ページへの導線。siteStructure の定義がそのまま並ぶので、

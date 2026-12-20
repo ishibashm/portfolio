@@ -14,6 +14,8 @@ import {
   STARS,
   STAR_NAMES,
 } from "@/lib/kigakuContent";
+import { movingMonthRows } from "@/lib/houiYearStarMonths";
+import { isPublishedCalendarMonth } from "@/lib/calendarMonths";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -47,7 +49,12 @@ describe("方位の年ページ", () => {
         answer: item.querySelector("dd")!.textContent!,
       }),
     );
-    expect(faq.mainEntity).toHaveLength(3);
+    expect(faq.mainEntity).toHaveLength(6);
+    expect(
+      [...doc.querySelectorAll('script[type="application/ld+json"]')]
+        .map((script) => JSON.parse(script.textContent!))
+        .filter((data) => data["@type"] === "FAQPage"),
+    ).toHaveLength(1);
     expect(
       faq.mainEntity.map(
         (item: { name: string; acceptedAnswer: { text: string } }) => ({
@@ -130,6 +137,52 @@ describe("方位の年ページ", () => {
           .map((y) => `/houi/${y}`),
         "/houi",
       ]);
+      // 9 星 × 吉方位 × 引越しに向く月の早見表は、本命星別ページと同じ計算
+      const quickRows = doc.querySelectorAll(
+        '[data-testid="houi-year-quick-table"] tbody > tr',
+      );
+      expect(quickRows).toHaveLength(9);
+      quickRows.forEach((row, index) => {
+        const star = STARS[index];
+        expect(row.querySelector("a")!.getAttribute("href")).toBe(
+          `/houi/${year}/${star}`,
+        );
+        const moving = movingMonthRows(year, star);
+        expect(row.querySelectorAll("td")[1].textContent).toBe(
+          moving.length
+            ? moving.map((r) => `${r.month}月（${r.bothText}）`).join("、")
+            : "なし",
+        );
+      });
+      // 引越しの方位とタイミング: 公開中の月の日取り・年間一覧・天中殺へ
+      const moving = doc.querySelector('[data-testid="houi-year-moving"]')!;
+      const movingHrefs = [...moving.querySelectorAll("a")].map((a) =>
+        a.getAttribute("href"),
+      );
+      expect(movingHrefs).toContain(`/calendar/${year}`);
+      expect(movingHrefs).toContain("/houi/tenchusatsu");
+      expect(movingHrefs).toContain("/houi/pref");
+      for (const m of [2, 3]) {
+        const href = `/calendar/${year}-0${m}`;
+        expect(movingHrefs.includes(href)).toBe(
+          isPublishedCalendarMonth(year, m),
+        );
+      }
+      expect(
+        movingHrefs.includes("/blog/spring-2027-moving-directions-by-star"),
+      ).toBe(year === 2027);
+      const webPage = [
+        ...doc.querySelectorAll('script[type="application/ld+json"]'),
+      ]
+        .map((script) => JSON.parse(script.textContent!))
+        .filter((data) => data["@type"] === "WebPage");
+      expect(webPage).toHaveLength(1);
+      expect(webPage[0].description).toBe(
+        doc.querySelector('[data-testid="houi-year-answer"]')!.textContent,
+      );
+      expect(
+        doc.querySelector('[data-testid="houi-calc-rules"] time'),
+      ).not.toBeNull();
       expect(doc.body.textContent).toContain("このページの位置づけ");
       expect(doc.body.textContent).toContain("この一覧の使い方");
       const usageHrefs = [...doc.querySelectorAll("a")].map((a) =>

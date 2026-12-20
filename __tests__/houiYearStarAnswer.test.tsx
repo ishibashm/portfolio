@@ -58,7 +58,7 @@ describe("/houi/[year]/[star] 冒頭の結論と月別早見表", () => {
       }),
     );
 
-    expect(faq.mainEntity).toHaveLength(3);
+    expect(faq.mainEntity).toHaveLength(6);
     expect(
       faq.mainEntity.map(
         (item: { name: string; acceptedAnswer: { text: string } }) => ({
@@ -71,15 +71,23 @@ describe("/houi/[year]/[star] 冒頭の結論と月別早見表", () => {
       "2027年の四緑木星の吉方位は？",
       "2027年に四緑木星が避けたい方位は？",
       "2027年に四緑木星の引越しに向く月は？",
+      "2027年の吉方位はいつから使いますか？",
+      "年の吉方位と月の吉方位、どちらを優先しますか？",
+      "方位の起点はどこから測りますか？",
     ]);
-    expect(visible.every((item) => item.answer.includes("占い上の目安"))).toBe(
-      true,
-    );
+    // 判定を答える 3 問は必ず「占い上の目安」と添える
+    expect(
+      visible.slice(0, 3).every((item) => item.answer.includes("占い上の目安")),
+    ).toBe(true);
     // 2027年の四緑木星は一般的な九星気学と独自モデルで判定が割れる。
-    // 片方だけ答えないよう、吉方位の答えに独自モデルを併記する
-    expect(visible[0].answer).toContain("独自モデル");
-    expect(visible[0].answer).toContain("判定が一致しません");
-    expect(webPage.dateModified).toBe("2026-12-16");
+    // FAQ は表と同じ一般的な九星気学の答えを 1 つだけ書き、独自モデルの値
+    // （南・南西）は並べない。違いは「算出方法による違い」へ案内する（監査 P1-6）
+    expect(visible[0].answer).toContain("吉方位は北西です。");
+    expect(visible[0].answer).not.toContain("判定が一致しません");
+    expect(visible[0].answer).not.toMatch(/南西|南と/);
+    expect(visible[0].answer).toContain("「算出方法による違い」");
+    expect(doc.body.textContent).toContain("本サイト独自モデル");
+    expect(webPage.dateModified).toBe("2026-12-20");
   });
 
   it("すべての公開年×本命星で data-testid='houi-answer' と月別早見表を先頭に出す", async () => {
@@ -111,12 +119,15 @@ describe("/houi/[year]/[star] 冒頭の結論と月別早見表", () => {
         }
         expect(answerText).toBe(expectedAnswerText(year, star));
 
-        // 結論段落の直後が早見表セクションで、その後に既存の年盤導入文が続く
+        // 結論段落の直後が要点ボックス、その直後が早見表セクションで、
+        // その後に既存の年盤導入文が続く（2026-12-20 に要点ボックスを挟んだ）
         const tableSection = doc.querySelector(
           'section[aria-labelledby="houi-month-table-heading"]',
         );
+        const summary = doc.querySelector('[data-testid="houi-summary"]');
         expect(tableSection).not.toBeNull();
-        expect(answer!.nextElementSibling).toBe(tableSection);
+        expect(answer!.nextElementSibling).toBe(summary);
+        expect(summary!.nextElementSibling).toBe(tableSection);
         expect(
           tableSection!.querySelector("#houi-month-table-heading")?.textContent,
         ).toBe(`${year}年 ${name}の月ごとの吉方位・凶方位（早見表）`);

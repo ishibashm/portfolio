@@ -12,9 +12,10 @@ import {
   STARS,
   contentYears,
   getYearDirections,
-  getMonthDirections,
   monthContentYears,
   MONTHS,
+  kigakuMonthRange,
+  formatDate,
 } from "@/lib/kigakuContent";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { AreaEntryLinks } from "@/components/houi/AreaEntryLinks";
@@ -26,6 +27,10 @@ import {
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { OperatorByline } from "@/components/OperatorByline";
 import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
+import { risshunLabel, yearStarMonthRows } from "@/lib/houiYearStarMonths";
+import { isPublishedCalendarMonth } from "@/lib/calendarMonths";
+import { HouiCalcRules } from "@/components/houi/HouiCalcRules";
+import { MovingQuotePrSlot } from "@/components/houi/MovingQuotePrSlot";
 
 /**
  * 「2026年 一白水星 吉方位」のような検索に直接応える静的ページ。
@@ -51,7 +56,7 @@ import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
 export const dynamicParams = true;
 
 // このページの本文と構造化データを実際に見直した日。ビルド時刻にはしない。
-const CONTENT_MODIFIED_ON = "2026-12-16";
+const CONTENT_MODIFIED_ON = "2026-12-20";
 
 export function generateStaticParams() {
   return contentYears().flatMap((year) =>
@@ -81,8 +86,69 @@ function joinDirections(names: string[]): string {
   return names.join("・");
 }
 
-function yearStarDescription(year: number, name: string): string {
+/*
+  タイトル・説明文・H1 を据え置く頁（2026-12-20）。
+
+  2027年四緑木星（検索順位が下がり気味）と2028年七赤金星（表示回数が最も多い）は、
+  型を変えると順位が動く恐れがある。ほかの 16 頁で新しい型を試し、結果を見てから
+  利用者が判断する（ブリーフの提案どおり、この 2 頁は後回し）。
+*/
+const HEADLINE_FROZEN = new Set(["2027/4", "2028/7"]);
+
+function isHeadlineFrozen(year: number, star: number): boolean {
+  return HEADLINE_FROZEN.has(`${year}/${star}`);
+}
+
+function legacyYearStarDescription(year: number, name: string): string {
   return `${year}年の${name}の吉方位と避けたい方位（五黄殺・暗剣殺・歳破・本命殺）を、年盤と1〜12月の月盤一覧で比較できます。引越しや旅行の時期選びの早見表です（方位の吉凶は占い上の目安です）。`;
+}
+
+/**
+ * 説明文の上限。検索結果で切られにくい長さに収める。既存の検査
+ * （prBLabelsMetadata の 80〜110 文字）に合わせて 110 文字にしている。
+ */
+export const YEAR_STAR_DESCRIPTION_MAX = 110;
+
+/**
+ * 説明文。方位の中身はそのページの判定（一般的な九星気学）から作る。
+ * 凶方位が多くて長くなる星は、殺の名前を外し、それでも長ければ方位を省く。
+ */
+function yearStarDescription(year: number, star: number): string {
+  const name = STAR_NAMES[star];
+  if (isHeadlineFrozen(year, star)) {
+    return legacyYearStarDescription(year, name);
+  }
+  const { verdicts } = getYearDirections(year, star, "classical");
+  const good = verdicts.filter((v) => v.kind === "good");
+  const bad = verdicts.filter((v) => v.kind === "bad");
+  const tail =
+    "月別の早見表、年盤と月盤がそろう引越しの月、吉方位の街と家賃の調べ方をまとめています。";
+  const goodText = good.length
+    ? `${name}の${year}年の吉方位は${good.map((v) => v.jp).join("・")}`
+    : `${name}の${year}年は吉方位にあたる方位がなく`;
+  const candidates = [
+    `${goodText}、避けたい方位は${bad.map((v) => `${v.jp}（${v.label}）`).join("・")}です。${tail}`,
+    `${goodText}、避けたい方位は${bad.map((v) => v.jp).join("・")}です。${tail}`,
+    `${goodText}です。${tail}`,
+  ];
+  return (
+    candidates.find((c) => c.length <= YEAR_STAR_DESCRIPTION_MAX) ??
+    candidates[candidates.length - 1]
+  );
+}
+
+function yearStarTitle(year: number, star: number): string {
+  const name = STAR_NAMES[star];
+  return isHeadlineFrozen(year, star)
+    ? `${year}年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`
+    : `${year}年 ${name}の吉方位・凶方位｜月別の早見表と引越しのタイミング | Cloud Palette`;
+}
+
+function yearStarHeading(year: number, star: number): string {
+  const name = STAR_NAMES[star];
+  return isHeadlineFrozen(year, star)
+    ? `${year}年 ${name}の吉方位・凶方位【月別】`
+    : `${year}年 ${name}の吉方位・凶方位と引越しのタイミング【月別】`;
 }
 
 export async function generateMetadata({
@@ -93,9 +159,8 @@ export async function generateMetadata({
   const parsed = parse(await params);
   if (!parsed) return {};
   const { year, star } = parsed;
-  const name = STAR_NAMES[star];
-  const title = `${year}年 ${name}の吉方位・凶方位｜月盤一覧と引越し時期 | Cloud Palette`;
-  const description = yearStarDescription(year, name);
+  const title = yearStarTitle(year, star);
+  const description = yearStarDescription(year, star);
 
   return {
     title: { absolute: title },
@@ -137,50 +202,37 @@ export default async function Page({
   } as const;
 
   const path = `/houi/${year}/${star}`;
-  const heading = `${year}年 ${name}の吉方位・凶方位【月別】`;
-  const prevYearVerdicts = getYearDirections(
-    year - 1,
-    star,
-    "classical",
-  ).verdicts;
-  const monthRows = MONTHS.map((month) => {
-    const { verdicts: monthly } = getMonthDirections(
-      year,
-      month,
-      star,
-      "classical",
-    );
-    const monthlyGood = monthly.filter((v) => v.kind === "good");
-    const monthlyBad = monthly.filter((v) => v.kind === "bad");
-    const annual = month === 1 ? prevYearVerdicts : verdicts;
-    const bothGood = monthlyGood.filter((v) =>
-      annual.some((a) => a.direction === v.direction && a.kind === "good"),
-    );
+  const heading = yearStarHeading(year, star);
+  const monthRows = yearStarMonthRows(year, star);
+  const movingMonths = monthRows.filter((row) => row.bothGood.length > 0);
+  // 「引越しに向く月と方位」の表。期間は節入りで区切った月盤の効く範囲。
+  const movingMonthDetails = movingMonths.map((row) => {
+    const range = kigakuMonthRange(year, row.month);
+    const mm = String(row.month).padStart(2, "0");
     return {
-      month,
-      monthlyGood,
-      monthlyBad,
-      bothGood,
-      bothText: bothGood.length ? bothGood.map((v) => v.jp).join("・") : "—",
-      goodText: monthlyGood.length
-        ? monthlyGood.map((v) => v.jp).join("・")
-        : "なし",
-      badText: monthlyBad.length
-        ? monthlyBad.map((v) => `${v.jp}（${v.label}）`).join("、")
-        : "なし",
+      ...row,
+      period: `${formatDate(range.start)}〜${formatDate(range.end)}`,
+      calendarHref: isPublishedCalendarMonth(year, row.month)
+        ? `/calendar/${year}-${mm}`
+        : null,
     };
   });
-  const movingMonths = monthRows.filter((row) => row.bothGood.length > 0);
+  const movingMonthsText = movingMonths.length
+    ? movingMonths.map((row) => `${row.month}月（${row.bothText}）`).join("、")
+    : "なし";
+  const risshun = risshunLabel(year);
   /*
     FAQ の答えは本文と同じ計算（上の good / bad / monthRows）から作る。
     手書きの定数にすると、暦や判定を直したときに本文と食い違う。
-    独自モデルと判定が割れる年・星（2027年の四緑木星など）では、
-    片方だけ答えるとスキャナーで独自モデルを選んだ人が別の答えを見るので、
-    本文の「算出方法による違い」と同じく併記する。
+    独自モデルと判定が割れる年・星（2027年の四緑木星など）でも、FAQ には
+    頁の表と同じ一般的な九星気学の答えを 1 つだけ書く（2026-12-20）。
+    以前は独自モデルの吉方位を FAQ に併記していたが、FAQPage と AI の回答に
+    「答えが 2 つある」と読まれ、読者も迷う（監査 P1-6）。独自モデルの値は
+    頁の下の「算出方法による違い」に残し、FAQ からはそこへ案内するだけにする。
   */
   const physicalNote = systemsAgree
     ? ""
-    : `なお、このサイトの独自モデル（中宮${STAR_NAMES[physical.centerStar]}）では吉方位が${physGood.length ? joinDirections(physGood.map((v) => v.jp)) : "なし"}となり、判定が一致しません。`;
+    : "スキャナーで独自モデルを選んだときの違いは、このページの「算出方法による違い」に載せています。";
   const faq = [
     {
       question: `${year}年の${name}の吉方位は？`,
@@ -201,6 +253,20 @@ export default async function Page({
       answer: movingMonths.length
         ? `年盤と月盤の両方で吉方位がある月は${movingMonths.map((row) => `${row.month}月`).join("・")}です。方位は表の「年月とも吉」で確認できます。時期選びは占い上の目安です。`
         : `年盤と月盤の両方で吉方位がある月はありません。月ごとの判定は表で確認し、時期選びは占い上の目安としてご覧ください。`,
+    },
+    {
+      question: `${year}年の吉方位はいつから使いますか？`,
+      answer: `${year}年の年盤は、立春の${risshun}（日本時間・計算値）から使います。1月1日から立春の前までは${year - 1}年の年盤で判定します。`,
+    },
+    {
+      question: "年の吉方位と月の吉方位、どちらを優先しますか？",
+      answer:
+        "引越しでは、年盤と月盤の両方で吉になる方位と月を選ぶ考え方が一般的です。年盤で吉でも月盤で凶の月は避け、このページの「年月とも吉」で確かめてください。考え方は流派によって異なり、占い上の目安です。",
+    },
+    {
+      question: "方位の起点はどこから測りますか？",
+      answer:
+        "今住んでいる場所（出発地）から見た向きで、真北を基準に測ります。同じ引越し先でも、出発地が違えば方位が変わります。方位磁針の北（磁北）とは数度ずれるのでご注意ください。",
     },
   ];
 
@@ -239,7 +305,7 @@ export default async function Page({
       */}
       <WebPageJsonLd
         name={heading}
-        description={yearStarDescription(year, name)}
+        description={yearStarDescription(year, star)}
         path={path}
         dateModified={CONTENT_MODIFIED_ON}
       />
@@ -286,6 +352,52 @@ export default async function Page({
             </span>
           )}
         </p>
+
+        {/*
+          要点ボックス。冒頭の一文（上）を補う 3 行で、値はすべて下の表と同じ計算。
+          要約を先に読みたい人と、AI の回答に引用される答えのために置く。
+        */}
+        <section
+          aria-labelledby="houi-summary-heading"
+          data-testid="houi-summary"
+          className="mt-5 rounded-2xl border border-theme-border bg-theme-gold-soft p-5"
+        >
+          <h2
+            id="houi-summary-heading"
+            className="text-sm font-bold text-theme-gold"
+          >
+            要点：{year}年 {name}
+          </h2>
+          <dl className="mt-3 grid gap-2 text-sm leading-relaxed sm:grid-cols-[auto_1fr] sm:gap-x-4">
+            <dt className="font-bold text-ink">1年の吉方位</dt>
+            <dd className="text-theme-good">
+              {good.length ? good.map((v) => v.jp).join("・") : "なし"}
+            </dd>
+            <dt className="font-bold text-ink">避けたい方位</dt>
+            <dd className="text-theme-bad">
+              {bad.length
+                ? bad.map((v) => `${v.jp}（${v.label}）`).join("、")
+                : "なし"}
+            </dd>
+            <dt className="font-bold text-ink">引越しに向く月</dt>
+            <dd className="text-ink">
+              {movingMonths.length
+                ? `${movingMonthsText}（年盤と月盤の両方で吉）`
+                : "この年は年盤と月盤がそろう月がありません"}
+            </dd>
+          </dl>
+          <p className="mt-3 text-xs leading-relaxed text-ink">
+            年盤は立春の{risshun}
+            （日本時間・計算値）に切り替わります。ほかの本命星は
+            <Link
+              href={`/houi/${year}`}
+              className="underline hover:text-accent"
+            >
+              {year}年の本命星別一覧
+            </Link>
+            で確認できます。方位の吉凶は占い上の目安です。
+          </p>
+        </section>
 
         <section aria-labelledby="houi-month-table-heading" className="mt-6">
           <h2
@@ -355,6 +467,10 @@ export default async function Page({
               </tbody>
             </table>
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+            各月は節入り（毎月5〜8日ごろ）から始まり、暦の1日ではありません。1月の「年月とも吉」は前年（
+            {year - 1}年）の年盤で判定しています。
+          </p>
         </section>
 
         {adjacentYears.length > 0 && (
@@ -504,6 +620,132 @@ export default async function Page({
           )}
         </section>
 
+        <section aria-labelledby="houi-moving-months-heading" className="mt-10">
+          <h2
+            id="houi-moving-months-heading"
+            className="text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            {name}が{year}年に引越しに向く月と方位
+          </h2>
+          <p className="mt-4 text-sm leading-relaxed text-ink">
+            引越しは、年盤と月盤の両方で吉になる方位と月を選ぶのが一般的な考え方です。
+            {movingMonths.length > 0
+              ? `${name}の${year}年でこの条件に合うのは、${movingMonthsText}です。`
+              : `${name}の${year}年は、年盤と月盤がそろう月がありません。`}
+          </p>
+          {movingMonthDetails.length > 0 ? (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[480px] text-xs border-collapse">
+                <caption className="sr-only">
+                  {year}年 {name}の年盤と月盤の両方で吉になる月と方位
+                </caption>
+                <thead>
+                  <tr className="bg-theme-subtle">
+                    <th
+                      scope="col"
+                      className="border border-theme-border p-2 text-left font-bold whitespace-nowrap"
+                    >
+                      月
+                    </th>
+                    <th
+                      scope="col"
+                      className="border border-theme-border p-2 text-left font-bold whitespace-nowrap"
+                    >
+                      月盤の期間
+                    </th>
+                    <th
+                      scope="col"
+                      className="border border-theme-border p-2 text-left font-bold whitespace-nowrap"
+                    >
+                      年月とも吉の方位
+                    </th>
+                    <th
+                      scope="col"
+                      className="border border-theme-border p-2 text-left font-bold"
+                    >
+                      日取り
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {movingMonthDetails.map((row) => (
+                    <tr key={row.month}>
+                      <th
+                        scope="row"
+                        className="border border-theme-border p-2 text-left font-mono font-bold whitespace-nowrap"
+                      >
+                        {row.month}月
+                      </th>
+                      <td className="border border-theme-border p-2">
+                        {row.period}
+                      </td>
+                      <td className="border border-theme-border p-2 font-bold text-theme-good whitespace-nowrap">
+                        {row.bothText}
+                      </td>
+                      <td className="border border-theme-border p-2">
+                        {row.calendarHref ? (
+                          <Link
+                            prefetch={false}
+                            href={row.calendarHref}
+                            className="underline hover:text-accent"
+                          >
+                            {year}年{row.month}月の引越しに向く日
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            adjacentYears.length > 0 && (
+              <p className="mt-3 text-sm leading-relaxed text-ink">
+                前後の年の同じ本命星は
+                {adjacentYears.map((item, i) => (
+                  <span key={item.year}>
+                    {i > 0 && "・"}
+                    <Link
+                      prefetch={false}
+                      href={`/houi/${item.year}/${star}`}
+                      className="underline hover:text-accent"
+                    >
+                      {item.year}年の{name}
+                    </Link>
+                  </span>
+                ))}
+                で確認できます。
+              </p>
+            )
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+            「日取り」の暦の月は1日から月末までで、月盤の期間（節入りから）とは数日ずれます。日取りは
+            <Link
+              href={`/calendar/${year}`}
+              className="underline hover:text-accent"
+            >
+              {year}年の天赦日・一粒万倍日・土用の年間一覧
+            </Link>
+            と
+            <Link href="/calendar" className="underline hover:text-accent">
+              引越しの日取りを選ぶ
+            </Link>
+            、生年月日で決まる天中殺は
+            <Link
+              href="/houi/tenchusatsu"
+              className="underline hover:text-accent"
+            >
+              天中殺の早見
+            </Link>
+            で合わせて確かめてください。
+          </p>
+        </section>
+
+        {/* 引越し見積もりの PR 枠の受け皿。P0-4 でタグが届くまで何も描かない */}
+        <MovingQuotePrSlot />
+
         <section className="mt-10 rounded-2xl border border-theme-border bg-theme-gold-soft p-5">
           <h2 className="text-sm font-bold text-theme-gold">
             この表だけで引越し先を決められない理由
@@ -537,6 +779,39 @@ export default async function Page({
 
         <RelocationStepNavigator year={year} star={star} />
 
+        {/* 独自の強み「吉方位 × その方位の家賃相場・空き家率」への導線 */}
+        <section
+          aria-labelledby="houi-rent-compare-heading"
+          className="mt-10 rounded-2xl border border-theme-border bg-theme-surface p-5"
+        >
+          <h2
+            id="houi-rent-compare-heading"
+            className="text-base font-bold font-serif text-ink"
+          >
+            吉方位の街の家賃相場と空き家率を比べる
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink">
+            {good.length
+              ? `${name}の${year}年の吉方位（${good.map((v) => v.jp).join("・")}）にある市区町村を、`
+              : "方位ごとの市区町村を、"}
+            家賃相場と空き家率（総務省統計局「住宅・土地統計調査」）で見比べられます。
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/houi/area"
+              className="px-4 py-2 rounded-full bg-accent hover:brightness-110 text-on-accent font-bold text-xs"
+            >
+              今の住まいから方位と家賃相場を調べる
+            </Link>
+            <Link
+              href="/houi/pref"
+              className="px-4 py-2 rounded-full border border-theme-border bg-theme-surface text-ink font-bold text-xs hover:border-accent"
+            >
+              都道府県別の家賃相場と空き家率
+            </Link>
+          </div>
+        </section>
+
         <AreaEntryLinks heading="吉方位に何があるかを見る" />
 
         <PractitionerStrip />
@@ -547,20 +822,45 @@ export default async function Page({
 
         <section className="mt-10">
           <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">
-            ほかの本命星
+            {year}年のほかの本命星
           </h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {STARS.filter((s) => s !== star).map((s) => (
-              <Link
-                prefetch={false}
-                key={s}
-                href={`/houi/${year}/${s}`}
-                className="px-3 py-1.5 rounded-full border border-theme-border bg-theme-surface text-xs font-semibold hover:border-accent"
-              >
-                {STAR_NAMES[s]}
-              </Link>
-            ))}
-          </div>
+          {/* 9 星を同じ順で並べ、いまの星は印だけ付ける（相互リンク） */}
+          <nav
+            aria-label={`${year}年の本命星`}
+            data-testid="houi-star-siblings"
+            className="mt-4 flex flex-wrap gap-2"
+          >
+            {STARS.map((s) =>
+              s === star ? (
+                <span
+                  key={s}
+                  aria-current="page"
+                  className="px-3 py-1.5 rounded-full border border-accent bg-theme-accent-soft text-accent text-xs font-bold"
+                >
+                  {year}年 {STAR_NAMES[s]}
+                </span>
+              ) : (
+                <Link
+                  prefetch={false}
+                  key={s}
+                  href={`/houi/${year}/${s}`}
+                  className="px-3 py-1.5 rounded-full border border-theme-border bg-theme-surface text-xs font-semibold hover:border-accent"
+                >
+                  {year}年 {STAR_NAMES[s]}
+                </Link>
+              ),
+            )}
+          </nav>
+          <p className="mt-3 text-xs text-ink-muted">
+            9つの本命星の吉方位と引越しに向く月を並べた表は
+            <Link
+              href={`/houi/${year}`}
+              className="underline hover:text-accent"
+            >
+              {year}年の吉方位・凶方位（本命星別一覧）
+            </Link>
+            にあります。
+          </p>
 
           <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2 mt-8">
             ほかの年
@@ -651,6 +951,8 @@ export default async function Page({
             9年周期の一般的な九星気学とは星の巡り方が異なります。一般的な資料と照らし合わせる場合は上段を、スキャナーで独自モデルを選ぶ場合は下段をご覧ください。
           </p>
         </details>
+
+        <HouiCalcRules year={year} modifiedOn={CONTENT_MODIFIED_ON} />
 
         <section className="mt-10" aria-labelledby="faq-heading">
           <h2

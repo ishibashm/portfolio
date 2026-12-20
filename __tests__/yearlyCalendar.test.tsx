@@ -171,7 +171,13 @@ describe("/calendar/{年} の頁", () => {
 
     const month = await render("2027-03");
     expect(month).toContain("2027年3月の引越しに向く日");
-    expect(month).not.toContain('"@type":"FAQPage"');
+    // 月の頁は 2026-12-20 から自分の FAQ（いちばん良い日など）を持つ。
+    // 年の頁の FAQ が混ざらず、FAQPage は 1 つだけ
+    expect(month.match(/"@type":"FAQPage"/g)).toHaveLength(1);
+    expect(month).toContain("2027年3月で引越しにいちばん良い日は？");
+    for (const f of yearlyCalendarFaq(buildYearlyCalendar(2027))) {
+      expect(month).not.toContain(f.question);
+    }
   });
 
   it("FAQPage に入れた問答は、頁の本文にも同じ文で出ている", async () => {
