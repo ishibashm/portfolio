@@ -757,22 +757,37 @@ describe("本物の記事に題を渡す", () => {
 
 // 検索語に答える本文が、そのまま FAQPage の材料になることを確かめる。
 describe("天中殺の引越し記事の検索意図", () => {
-  it("大丈夫か・影響・大殺界との違い・対処を本文から拾う", () => {
+  /*
+    2026-12-20（P0-2 ③）: FAQPage は 9 問で、うち 5 問は本文の h3
+    （「天中殺の間に引っ越してしまったら、どうすればいいのか」など）から
+    拾われ、直下の段落が答えの形になっていなかった。h3 を問いでない形に
+    直し、FAQ 用の h2 の 4 問だけが FAQPage に出るようにした。
+  */
+  it("FAQPage は画面の FAQ 用の 4 問だけで、答えは頁の文言のまま", () => {
     const body = readFileSync(
       join(__dirname, "../content/blog/moving-during-tenchusatsu.md"),
       "utf-8",
     );
-    const faq = extractFaq(body);
+    const title = body.match(/^title:\s*"?(.+?)"?\s*$/m)?.[1];
+    const faq = extractFaq(body, title);
     expect(hasEnoughFaq(faq)).toBe(true);
-    for (const question of [
+    expect(faq.map((item) => item.question)).toEqual([
       "天中殺に引っ越ししても大丈夫ですか？",
       "大殺界と天中殺の違いは何ですか？",
-      "天中殺の引越しには、どんな影響があると言われているのか",
+      "天中殺の引っ越しは、いつまで避ければよいですか？",
       "天中殺にどうしても引越しする場合はどうすればよいですか？",
-    ]) {
-      expect(
-        faq.find((item) => item.question === question)?.answer.length,
-      ).toBeGreaterThanOrEqual(MIN_ANSWER);
+    ]);
+    const flat = body
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*`]/g, "")
+      .replace(/\s+/g, " ");
+    for (const { question, answer } of faq) {
+      expect(body).toContain(`\n## ${question}\n`);
+      expect(answer.length).toBeGreaterThanOrEqual(MIN_ANSWER);
+      // 300 字で切られる（…が付く）と頁の文と一致しなくなる
+      expect(answer.endsWith("…"), question).toBe(false);
+      expect(flat, question).toContain(answer);
     }
     expect(
       faq.find(

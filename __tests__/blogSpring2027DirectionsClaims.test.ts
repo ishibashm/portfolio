@@ -10,6 +10,7 @@ import {
   kigakuMonthRange,
 } from "@/lib/kigakuContent";
 import { toJapanDateString } from "@/utils/japanDate";
+import { extractFaq, hasEnoughFaq } from "@/lib/articleFaq";
 
 /**
  * 公開記事 spring-2027-moving-directions-by-star の数字を判定と照合する。
@@ -51,8 +52,15 @@ function section(heading: string): string {
   return md.slice(start, end === -1 ? undefined : end);
 }
 
+/**
+ * 表の行。1 列目は本命星別の頁へのリンク（[一白水星](/houi/2027/1)）に
+ * なっていることがあるので、リンクでも素の名前でも拾う。
+ */
 function row(table: string, head: string): string[] {
-  const re = new RegExp(`^\\| ${head}\\s*\\|(.+)\\|\\s*$`, "m");
+  const re = new RegExp(
+    `^\\| (?:\\[${head}\\]\\([^)]*\\)|${head})\\s*\\|(.+)\\|\\s*$`,
+    "m",
+  );
   const r = re.exec(table);
   if (!r) throw new Error(`${head} の行が無い`);
   return r[1].split("|").map((s) => s.trim());
@@ -99,7 +107,7 @@ describe(`記事 ${SLUG} の数字`, () => {
     [2027, 3],
     [2027, 4],
   ])("%i 年 %i 月: 節月の向く日とうち土日", (y, m) => {
-    const t = section("## その月に「引越しに向く日」は何日あるか");
+    const t = section("## 節月ごとの「引越しに向く日」の数");
     const r = kigakuMonthRange(y, m);
     const s = ymd(r.start);
     const e = ymd(r.end);
@@ -122,5 +130,76 @@ describe(`記事 ${SLUG} の数字`, () => {
     const c = buildMonthlyCalendar(2027, 4);
     expect(c.doyou).toEqual({ start: "2027-04-17", end: "2027-05-05" });
     expect(md).toContain("4 月 17 日から 5 月 5 日まで土用");
+  });
+});
+
+/*
+  2026-12-20 の AIO 改稿（P0-2 ①）。題・冒頭の結論・早見表のリンク・
+  末尾の問答を、判定と頁の FAQPage の両方から固定する。
+*/
+describe(`記事 ${SLUG} の検索向けの形`, () => {
+  const title = /^title: (.+)$/m.exec(md)![1];
+
+  it("題に 2027年・引越し・吉方位・本命星別・月盤・タイミングが入る", () => {
+    for (const w of [
+      "2027年",
+      "引越し",
+      "吉方位",
+      "本命星別",
+      "月盤",
+      "タイミング",
+    ]) {
+      expect(title).toContain(w);
+    }
+  });
+
+  it("先に結論の最初の段落が、3 月は 2 星・2 月と 4 月は 6 星と答える", () => {
+    const lead = /## 先に結論\n\n([^\n]+)\n/.exec(md)![1];
+    expect(lead).toContain("3 月は五黄土星・八白土星（東）の 2 星だけ");
+    expect(lead).toContain("2 月と 4 月はそれぞれ 6 星");
+    const count = (m: number) =>
+      STARS.filter((s) => bothGood(2027, m, 2027, s) !== "なし").length;
+    expect([count(2), count(3), count(4)]).toEqual([6, 2, 6]);
+  });
+
+  it.each(STARS)(
+    "本命星 %i: 早見表の星名が /houi/2027/{星} へリンクする",
+    (star) => {
+      const t = section("## 本命星ごとの、両方吉の方位");
+      expect(t).toContain(`| [${STAR_NAMES[star]}](/houi/2027/${star}) |`);
+    },
+  );
+
+  it("FAQPage は末尾の 4 問だけで、問いも答えも頁の文言のまま", () => {
+    const faq = extractFaq(md, title);
+    expect(hasEnoughFaq(faq)).toBe(true);
+    expect(faq.map((f) => f.question)).toEqual([
+      "2027年3月に吉方位がない本命星は、引越しを避けるべきですか？",
+      "2027年1月と2月の引越しは、どちらの年盤で見ますか？",
+      "四緑木星と三碧木星は、2027年春に年盤と月盤がそろう月がないのですか？",
+      "2027年4月の土日に、暦注の条件を満たす引越しの日はありますか？",
+    ]);
+    // 頁に出る文字（リンクは表示文字だけ）に均して照らす
+    const flat = md
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*`]/g, "")
+      .replace(/\s+/g, " ");
+    for (const { question, answer } of faq) {
+      expect(md).toContain(`### ${question}\n`);
+      // 300 字で切られる（…が付く）と頁の文と一致しなくなる
+      expect(answer.endsWith("…"), question).toBe(false);
+      expect(flat, question).toContain(answer);
+    }
+  });
+
+  it("4 月の節月の向く日に土日は無い（問答の答えどおり）", () => {
+    const r = kigakuMonthRange(2027, 4);
+    const rec = [4, 5]
+      .flatMap((mm) => buildMonthlyCalendar(2027, mm).recommended)
+      .filter((d) => d.date >= ymd(r.start) && d.date <= ymd(r.end));
+    expect(rec.filter((d) => d.weekday === 0 || d.weekday === 6)).toEqual([]);
+    expect(md).toContain(
+      "4/6・4/9・4/15・4/21・5/3 の 5 日で、土日に当たる日はありません",
+    );
   });
 });
