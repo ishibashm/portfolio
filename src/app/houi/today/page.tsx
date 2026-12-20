@@ -33,7 +33,7 @@ import { MUNICIPALITY_POINTS } from "@/lib/municipalityCoords";
   出発地と目的地で確かめる画面は /relocation/dashboard が受け持つ。
 */
 const title =
-  "今日の吉方位 時間別一覧｜十二支の時間帯ごとの方位と本命星別の早見表";
+  "今日の吉方位 時間別一覧｜十二支の時間帯と本命星別";
 const description =
   "今日の吉方位を時間別の一覧で確認できます。子〜亥の十二支の時間帯ごとに、全員に避けたい方位と本命星ごとの吉方位を、開いてすぐ表で表示します。生まれ年を入れると自分の本命星の方位も出ます。日本時間の日付で更新。方位の吉凶は占い上の目安です。";
 export const metadata: Metadata = {

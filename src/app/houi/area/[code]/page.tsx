@@ -34,7 +34,11 @@ import { editorialFirst } from "@/lib/editorialAreaLinks";
 import { AREA_EDITORIAL } from "@/lib/areaEditorial";
 import { ESTAT_API_CREDIT } from "@/lib/estatCredit";
 import { prefCodeByName } from "@/lib/prefContent";
-import { metaDescriptionFromIntro } from "@/lib/editorialMeta";
+import {
+  META_DESCRIPTION_MAX,
+  fitMetaDescription,
+  metaDescriptionFromIntro,
+} from "@/lib/editorialMeta";
 import { INDEXED_ROBOTS, NOINDEX_ROBOTS } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { CityPortalLinks } from "@/components/portal/CityPortalLinks";
@@ -135,10 +139,27 @@ export async function generateMetadata({
   const hasLocalData = isIndexedArea(area.code, HOUSING);
   /* 文章のある頁は、その 1 段落目から作る。既定の 1 文は地名しか
      変わらず、索引に戻した頁どうしで description が同じになる */
-  const description = `${area.full}の家賃相場（住宅・土地統計調査）。${metaDescriptionFromIntro(
+  const areaIntro = metaDescriptionFromIntro(
     AREA_EDITORIAL[area.code]?.intro,
     `${area.full}を出発地としたとき、北・北東・東・南東・南・南西・西・北西それぞれにどの市区町村があり、家賃相場がいくらかをまとめています。引越しの方位を決めるときの比較に。`,
-  )}`;
+  );
+  const areaPrefix = `${area.full}の家賃相場（住宅・土地統計調査）。`;
+  let description = fitMetaDescription(`${areaPrefix}${areaIntro}`);
+  /*
+    1 文目だけで 120 字を超える頁（横浜市神奈川区など）は、文の途中で
+    切らずに、前置きの「（住宅・土地統計調査）」だけを外して収める。
+    それでも入らなければ、切り詰めた前置きだけにはせず元の文を残す。
+  */
+  if (
+    `${areaPrefix}${areaIntro.split("。")[0]}。`.length > META_DESCRIPTION_MAX
+  ) {
+    const shortPrefix = `${area.full}の家賃相場。`;
+    description =
+      `${shortPrefix}${areaIntro.split("。")[0]}。`.length <=
+      META_DESCRIPTION_MAX
+        ? fitMetaDescription(`${shortPrefix}${areaIntro}`)
+        : `${areaPrefix}${areaIntro}`;
+  }
   return {
     title,
     description,

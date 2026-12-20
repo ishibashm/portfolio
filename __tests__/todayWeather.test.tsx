@@ -209,7 +209,7 @@ describe("今日の方位", () => {
     const { default: TodayPage, metadata } =
       await import("@/app/houi/today/page");
     expect(metadata.title).toBe(
-      "今日の吉方位 時間別一覧｜十二支の時間帯ごとの方位と本命星別の早見表",
+      "今日の吉方位 時間別一覧｜十二支の時間帯と本命星別",
     );
     expect(metadata.description).toBe(
       "今日の吉方位を時間別の一覧で確認できます。子〜亥の十二支の時間帯ごとに、全員に避けたい方位と本命星ごとの吉方位を、開いてすぐ表で表示します。生まれ年を入れると自分の本命星の方位も出ます。日本時間の日付で更新。方位の吉凶は占い上の目安です。",

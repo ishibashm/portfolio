@@ -24,7 +24,7 @@ describe("トップと /houi の検索キーワードの役割", () => {
     const metadata = generateMetadata();
     const years = [year, year + 1, year + 2];
     expect(metadata.title).toBe(
-      `${years.join("・")}年の吉方位早見表｜本命星と吉方位の調べ方`,
+      `${years.join("・")}年 引越しの吉方位早見表`,
     );
     // title と description の年次更新（3 年ぶんの入口）を確認する。
     expect(metadata.description).toBe(

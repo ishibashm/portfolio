@@ -62,7 +62,7 @@ const HOUI_FAQ = [
 export function generateMetadata(): Metadata {
   const years = contentYears();
   const span = `${years.join("・")}年`;
-  const title = `${span}の吉方位早見表｜本命星と吉方位の調べ方`;
+  const title = `${span} 引越しの吉方位早見表`;
   const description = `${years[0]}〜${years[years.length - 1]}年の吉方位を、本命星9つ×年の早見表で確認できます。生まれ年から本命星を調べ、年盤の五黄殺・暗剣殺・歳破・本命殺と月別の方位を比較し、引越しの時期を検討できます。方位の吉凶は占い上の目安です。`;
   return {
     alternates: { canonical: "/houi" },

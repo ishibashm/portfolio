@@ -1,6 +1,7 @@
 import { KANSHI_BASIS } from "@/lib/kanshi";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { fitMetaDescription } from "@/lib/editorialMeta";
 import { notFound } from "next/navigation";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
@@ -130,8 +131,10 @@ function yearMetadata(year: number): Metadata {
   const cal = buildYearlyCalendar(year);
   const tensha = cal.tensha.map((t) => yearDayLabel(t.day, false)).join("・");
   const usable = cal.tensha.filter((t) => t.usable).length;
-  const title = `${year}年の天赦日・一粒万倍日と引越しに向く日｜年間カレンダー`;
-  const description = `${eraYearLabel(year)}の天赦日は${tensha}の${cal.tensha.length}日。仏滅・赤口と土用を避けて引越しに使えるのはこのうち${usable}日です。一粒万倍日${cal.totals.ichiryumanbai}日・大安${cal.totals.taian}日と土用の期間、月ごとの引越しに向く日を一覧にしています。`;
+  const title = `${year}年の天赦日・一粒万倍日｜引越しに向く日の年間一覧`;
+  const description = fitMetaDescription(
+    `${eraYearLabel(year)}の天赦日は${tensha}の${cal.tensha.length}日。仏滅・赤口と土用を避けて引越しに使えるのはこのうち${usable}日です。一粒万倍日${cal.totals.ichiryumanbai}日・大安${cal.totals.taian}日と土用の期間、月ごとの一覧です。`,
+  );
   const canonical = `/calendar/${year}`;
   return {
     title,
