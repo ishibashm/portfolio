@@ -183,6 +183,10 @@ export const config = {
    * 認証が要らない公開ファイルなのに、Supabase が遅い・落ちているときは
    * そのまま取得の失敗になる。Search Console は sitemap.xml と
    * sitemap.rss を「取得できませんでした」として記録していた。
+   * ただし /sitemap.rss はこのサイトに**存在しない**（next-sitemap は
+   * RSS を作らない。404 が正しい）。Search Console の登録は 2026-08-13 に
+   * 利用者が削除済み。記事の RSS は /blog/feed.xml。新しく sitemap.rss を
+   * どこかに書かないこと（docs/improvement-backlog.md「/sitemap.rss は存在しない」）。
    *
    * ここに並べるのは「誰が来ても同じ内容を返す公開ファイル」だけ。
    * ページはこれまでどおり通す（ログインの判定が要るため）。
