@@ -16,6 +16,10 @@ import {
   buildYearlyCalendar,
   yearlyCalendarLlmsLines,
 } from "@/lib/yearlyCalendar";
+import {
+  llmsMonthCalendarLine,
+  llmsYearDirectionLines,
+} from "@/lib/llmsFocusPages";
 
 export const runtime = "nodejs";
 export const revalidate = 86400; // 24 hours cache
@@ -108,6 +112,15 @@ ${blogPosts}
 
 ${yearlyDays}
 
+## 年ごとの吉方位と、月ごとの引越しに向く日
+
+年の吉方位は年盤（立春で切り替え）、月の吉方位は月盤（節入りで切り替え）で判定します。
+年盤で本命星に関係なく凶になる方位は誰にとっても同じですが、吉方位は本命星ごとに違い、
+さらに出発地から見た向きで決まります。個別の結果は頁で本命星と出発地を入れて確かめてください。
+
+${llmsYearDirectionLines(baseUrl)}
+${llmsMonthCalendarLine(baseUrl)}
+
 ---
 
 ## 地域ごとのページ
@@ -198,7 +211,7 @@ judge_time_slots は出生と出発地の明示入力が必須で、保存プロ
 対象日は YYYY-MM-DD（省略時は要求開始時のJSTの今日）、暦は1900〜2099年、緯度20〜46・経度122〜154です。この座標範囲は日本の領域を厳密に判定するものではありません。古典設定のみ対応し、非古典・未知の設定はエラーにします。
 日の方位は judge_directions で別に確認してください。刻別・方位別の吉凶は judge_hourly_directions で確認できます。12刻は前日夜から当日夜までで、当日夜の残りは翌日の表に含まれます。
 日付だけの出生は刻ツールでは画面互換のJST 9時、既存の日判定ではJST正午として扱います。端末だけの設定は再現しません。
-個人用 ${baseUrl}/api/mcp/personal は実装済みですが既定では無効です。運用者が配置と接続試験を完了して明示的に有効化する必要があります。ChatGPT・Claude・Cursorを対象としていますが、実サービスでの接続確認は未完了です。
+個人用の MCP 入口（公開入口とは別の URL）は実装済みですが既定では無効で、無効の間は応答しません。運用者が配置と接続試験を完了して明示的に有効化する必要があります。ChatGPT・Claude・Cursorを対象としていますが、実サービスでの接続確認は未完了です。
 有効化された環境ではOAuth 2.1と既存サイトログインで接続し、read:profiles の権限で接続ごとに選んだクラウド保存プロフィールだけを読みます。新規プロフィールは自動共有されません。公開入口へプロフィール名やIDを渡すことはできません。
 個人用の道具は11個です。計算の7個（get_honmei_star、get_kanshi、judge_directions、find_auspicious_days、search_municipality、area_directions、prefecture_summary）に、次の4個を加えます。記事検索と賃貸掲載は公開入口だけです。
 
@@ -208,7 +221,7 @@ judge_time_slots は出生と出発地の明示入力が必須で、保存プロ
 - judge_time_slots: 選んだプロフィール、または明示入力で画面と同じ12刻の可否・空亡・九星を返す。プロフィール指定と出生・座標の明示入力は混在できない
 
 端末だけのプロフィールや未同期設定は読みません。元の端末でログインし、クラウド保存を確認してください。空一覧だけでは端末内データの有無は判断できません。非古典・未対応設定はエラーにします。
-名前・計算結果・明示要求した入力値は接続先AIへ送られます。${baseUrl}/profile/connections で接続を解除でき、解除後の読取りは拒否します。通常のサイトログアウトは接続解除ではありません。既にAIへ渡った情報は解除しても回収できません。
+名前・計算結果・明示要求した入力値は接続先AIへ送られます。接続は、個人用の入口を有効化した環境のプロフィール画面で解除でき、解除後の読取りは拒否します。通常のサイトログアウトは接続解除ではありません。既にAIへ渡った情報は解除しても回収できません。
 
 ---
 

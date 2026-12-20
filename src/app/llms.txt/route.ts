@@ -6,6 +6,10 @@ import {
   SITE_TAGLINE,
   SITE_DESCRIPTION,
 } from "@/lib/siteStructure";
+import {
+  llmsMonthCalendarLine,
+  llmsYearDirectionLines,
+} from "@/lib/llmsFocusPages";
 
 export const runtime = "nodejs";
 export const revalidate = 86400; // 24 hours cache
@@ -32,6 +36,12 @@ export async function GET() {
 ## このサイトでできること
 
 ${services}
+
+## 年と月で引く
+
+- 年ごとの吉方位は年盤（立春で切り替え）、月ごとの判定は月盤（節入りで切り替え）で出しています。本命星と出発地で結果が変わるので、頁で条件を確かめてください。
+${llmsYearDirectionLines(baseUrl)}
+${llmsMonthCalendarLine(baseUrl)}
 
 ## 使い方
 
