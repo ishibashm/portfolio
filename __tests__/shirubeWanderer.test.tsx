@@ -405,6 +405,8 @@ describe("ShirubeWanderer", () => {
           forceReducedMotion={false}
           pathnameOverride="/houi/today"
           enterTipDelayMs={500}
+          // にじり寄る足踏みから始まる種（その場の足踏みは rAF を使わない）
+          seed={12345}
         />,
       );
       expect(raf).toHaveBeenCalled();

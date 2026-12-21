@@ -424,6 +424,28 @@ function writeActorPosition(
   actor.style.transform = `translate3d(${position.x.toFixed(2)}px, ${position.top.toFixed(2)}px, 0)`;
 }
 
+type StageLayout = {
+  dims: { width: number; height: number };
+  layoutWidth: number;
+  viewportHeight: number;
+  rightMarginPx: number;
+  contentLeft: number;
+};
+
+function measureStageLayout(
+  actor: HTMLDivElement | null,
+  stage: HTMLElement | null,
+): StageLayout {
+  const layoutWidth = getLayoutWidth(window);
+  return {
+    dims: getActorDimensions(actor),
+    layoutWidth,
+    viewportHeight: window.innerHeight,
+    rightMarginPx: getRightMarginPx(stage, layoutWidth),
+    contentLeft: getContentLeft(document, window),
+  };
+}
+
 type DragGesture = {
   id: number;
   clientX: number;
@@ -470,6 +492,12 @@ export function ShirubeWanderer({
   const stateRef = useRef<WanderState | null>(null);
   const perchesRef = useRef<Perch[]>([]);
   const bottomLiftRef = useRef<number>(0);
+  /**
+   * 画面・本文・しるべの寸法の控え。歩いている間は毎コマ使うので、毎回 DOM から
+   * 測ると、位置を書いた直後の読み取りでレイアウトの計算が毎コマ走る。変わりうる
+   * とき（画面の大きさ・スクロール・本文の大きさ・2.5 秒ごとの見直し）に捨てる。
+   */
+  const layoutRef = useRef<StageLayout | null>(null);
   const randomRef = useRef<() => number>(Math.random);
   const rateLimitRef = useRef<TipRateLimitState>(createTipRateLimitState());
   const tapCursorRef = useRef<number>(0);
@@ -1110,6 +1138,7 @@ export function ShirubeWanderer({
     };
 
     const schedule = () => {
+      layoutRef.current = null;
       if (raf || typeof window.requestAnimationFrame !== "function") return;
       raf = window.requestAnimationFrame(measureAll);
     };
@@ -1349,10 +1378,17 @@ export function ShirubeWanderer({
     };
 
     const buildRoamContext = () => {
-      const d = getActorDimensions(actorRef.current);
-      const vw = getLayoutWidth(window);
-      const vh = window.innerHeight;
-      const rm = getRightMarginPx(stageRef.current, vw);
+      const layout = (layoutRef.current ??= measureStageLayout(
+        actorRef.current,
+        stageRef.current,
+      ));
+      const {
+        dims: d,
+        layoutWidth: vw,
+        viewportHeight: vh,
+        rightMarginPx: rm,
+        contentLeft,
+      } = layout;
       const perches =
         perchesRef.current.length > 0
           ? perchesRef.current
@@ -1364,7 +1400,7 @@ export function ShirubeWanderer({
                 actorHeight: d.height,
                 edgeMarginPx,
                 rightEdgeMarginPx: rm,
-                contentLeftPx: getContentLeft(document, window),
+                contentLeftPx: contentLeft,
                 bottomLiftPx: bottomLiftRef.current,
               },
             );
@@ -1372,7 +1408,7 @@ export function ShirubeWanderer({
         dims: d,
         bounds: withContentLeft(
           getWanderBounds(vw, d.width, edgeMarginPx, rm),
-          getContentLeft(document, window),
+          contentLeft,
           edgeMarginPx,
         ),
         config: getWanderConfig(vw, { gait, greet }),
@@ -1403,7 +1439,7 @@ export function ShirubeWanderer({
       const needsRaf =
         state.phase === "walking" ||
         state.phase === "hopping" ||
-        state.phase === "stepping" ||
+        (state.phase === "stepping" && state.x !== state.targetX) ||
         (state.phase === "paused" && state.returningOnBottom);
       if (needsRaf) {
         if (!rafId) {
@@ -1415,10 +1451,14 @@ export function ShirubeWanderer({
         }
         return;
       }
-      // 静止フェーズでは rAF を止め、次の遷移時刻までタイマー待機する
+      // 静止フェーズ（にじり寄り終えた足踏みも、足の動きは CSS なので含む）では rAF を止め、次の遷移時刻までタイマー待機する
       const waitMs = Math.max(
         120,
-        Math.min(state.remainingMs > 0 ? state.remainingMs : 400, 1400),
+        Math.min(
+          state.remainingMs > 0 ? state.remainingMs : 400,
+          // 足踏みは 1 回に進められる時間が 250ms まで（stepWanderState）
+          state.phase === "stepping" ? 250 : 1400,
+        ),
       );
       if (sleepTimerId) window.clearTimeout(sleepTimerId);
       sleepTimerId = window.setTimeout(() => {
