@@ -118,6 +118,32 @@ describe("現在の刻", () => {
     });
     await screen.findByText(/2026-11-05/);
   });
+  it("サーバーの刻が有効な間は暦エンジンを読まず、刻が変わったら計算し直す", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-04T12:00:00+09:00"));
+    const interval = vi.spyOn(window, "setInterval");
+    // 計算し直していれば消える目印を入れておく
+    const real = buildCurrentDirections(new Date());
+    const initial = { ...real, unlucky: ["目印"] };
+    const { container } = render(<CurrentDirections initial={initial} />);
+    expect(container.textContent).toContain("避けたい方位：目印");
+    await screen.findByText("一般向け（生年月日の登録なし）");
+    const update = interval.mock.calls[0][0] as () => void;
+    await act(async () => update());
+    expect(container.textContent).toContain("避けたい方位：目印");
+    vi.setSystemTime(new Date(+new Date(real.end) + 1000));
+    await act(async () => update());
+    await waitFor(() => expect(container.textContent).not.toContain("目印"));
+  });
+  it("サーバーの刻があっても、生年月日の登録があれば本人の判定にする", async () => {
+    vi.mocked(loadSettings).mockResolvedValueOnce({
+      settings: { birth_date: "1990-05-15" },
+      synced: false,
+    });
+    render(<CurrentDirections initial={buildCurrentDirections()} />);
+    expect(screen.queryByText(/登録なし/)).toBeNull();
+    await screen.findByText(/保存済みプロフィール/);
+  });
   it.each(["denied", "unavailable", "success"])("現在地: %s", async (mode) => {
     vi.stubGlobal(
       "navigator",

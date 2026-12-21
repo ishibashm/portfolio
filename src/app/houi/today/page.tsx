@@ -4,7 +4,10 @@ import { AiExportBox } from "@/components/AiExportBox";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buildTodayAiExport } from "@/lib/aiExportPages";
-import { buildTodayDirections } from "@/lib/todayDirections";
+import {
+  buildCurrentDirections,
+  buildTodayDirections,
+} from "@/lib/todayDirections";
 import {
   HOUI_BREADCRUMB_LABEL,
   STAR_NAMES,
@@ -74,6 +77,7 @@ export default async function TodayPage({ searchParams }: Props = {}) {
     Promise.resolve(buildTodayCalendarSummary()),
   ]);
   const generatedAt = new Date();
+  const now = buildCurrentDirections(generatedAt);
   const year = Number(data.date.slice(0, 4));
   const markdown = buildTodayAiExport({
     date: data.date,
@@ -91,7 +95,17 @@ export default async function TodayPage({ searchParams }: Props = {}) {
         ]}
       />
       <article className="mx-auto max-w-5xl space-y-6">
-        <CurrentDirections />
+        <CurrentDirections
+          initial={{
+            date: now.date,
+            branch: now.branch,
+            start: now.start,
+            end: now.end,
+            starName: now.starName,
+            lucky: now.lucky,
+            unlucky: now.unlucky,
+          }}
+        />
         <header className="space-y-3">
           <h1 className="font-serif text-3xl font-bold">
             今日の吉方位 時間別一覧
