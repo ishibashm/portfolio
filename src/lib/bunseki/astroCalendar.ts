@@ -1,5 +1,6 @@
 import * as Astronomy from "astronomy-engine";
 import rawData from "@/data/astroFacts.json";
+import { Lru } from "@/utils/lru";
 import { addDays } from "./anomalyRules";
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -61,7 +62,28 @@ function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / DAY_MS);
 }
 
+/*
+  朔望の探索は 1 回の表示で 35ms 前後（手元）かかり、/bunseki の計算の 1/4 を
+  占めていた。答えは引数だけで決まるので覚えておく。期間は日付が変わるまで
+  同じなので、鍵の種類は表示期間 × 足の数しか増えない。
+*/
+const phaseCache = new Lru<string, readonly string[]>(200);
+
+/** 返す Set は毎回作る（呼び出し側が書き換えても控えは変わらない）。 */
 function searchPhases(
+  targetLon: number,
+  from: string,
+  to: string,
+): Set<string> {
+  const key = `${targetLon}|${from}|${to}`;
+  const hit = phaseCache.get(key);
+  if (hit) return new Set(hit);
+  const found = searchPhasesUncached(targetLon, from, to);
+  phaseCache.set(key, [...found]);
+  return found;
+}
+
+function searchPhasesUncached(
   targetLon: number,
   from: string,
   to: string,
