@@ -27,6 +27,19 @@ describe("astroCalendar", () => {
     expect(Math.abs(diffDays(decFull[0], "2026-12-24"))).toBeLessThanOrEqual(1);
   });
 
+  it("同じ期間の 2 回目は控えから返し、返り値を書き換えても控えは変わらない", () => {
+    const first = moonPhaseDays("2026-03-01", "2026-08-31");
+    const want = {
+      newMoon: [...first.newMoon],
+      fullMoon: [...first.fullMoon],
+    };
+    first.newMoon.clear();
+    first.fullMoon.add("2026-03-01");
+    const second = moonPhaseDays("2026-03-01", "2026-08-31");
+    expect([...second.newMoon]).toEqual(want.newMoon);
+    expect([...second.fullMoon]).toEqual(want.fullMoon);
+  });
+
   it("finds Mercury retrograde starting around 2026-02-26", () => {
     const periods = mercuryRetrogradePeriods("2026-01-01", "2026-12-31");
     expect(periods.length).toBe(3);
