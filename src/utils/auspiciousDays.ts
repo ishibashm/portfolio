@@ -12,7 +12,11 @@
  * いると、窓が閉じてから気付くことになるため、窓の終わりも併せて返す。
  */
 import {
-  getCurrentEnvironmentalFrequencies,
+  AstroEngine,
+  getClassicalDayStar,
+  getClassicalMonthStar,
+  getClassicalYearStar,
+  getSolarMonthIndex,
   generateBoard,
   calculateVectorCollision,
   filterCollisionByMode,
@@ -222,9 +226,17 @@ interface DayLayers {
   isIchiryumanbai: boolean;
 }
 
-interface DayEnvBase {
-  env: ReturnType<typeof getCurrentEnvironmentalFrequencies>;
-  zodiacs: ReturnType<typeof getCurrentZodiac>;
+/** 盤と空亡の判定が読む、その日の暦（古典の九星と干支）。 */
+export interface DayCalendar {
+  yearStar: StarFrequency;
+  monthStar: StarFrequency;
+  dayStar: StarFrequency;
+  yearZodiac: string;
+  monthZodiac: string;
+  dayZodiac: string;
+}
+
+interface DayNotes {
   lucky: ReturnType<typeof getLuckyDays>;
   rokuyo: string;
 }
@@ -234,27 +246,89 @@ interface DayEnvBase {
 // findAuspiciousDaysAllDirections・節代表日・年盤境界走査で重複）。
 // キーの全要素に対する純粋関数の結果をキャッシュするだけなので、判定結果は完全に同一。
 const dayLayersCache = new Lru<string, DayLayers>(6000);
-const dayEnvCache = new Lru<string, DayEnvBase>(6000);
-const yearStarCache = new Lru<string, StarFrequency>(4000);
+/** 節をまたがない日の暦。キーは日本時間の正午（出発地によらない）。 */
+const sharedCalendarCache = new Lru<number, DayCalendar | null>(4000);
+/** 節入りの前後の日と、日本の外の経度の暦。キーは評価時刻そのもの。 */
+const exactCalendarCache = new Lru<number, DayCalendar>(4000);
+const dayNotesCache = new Lru<string, DayNotes>(4000);
 
 /** テスト用。日盤・環境・年星キャッシュを空にする。 */
 export function clearAuspiciousDayCaches(): void {
   dayLayersCache.clear();
-  dayEnvCache.clear();
-  yearStarCache.clear();
+  sharedCalendarCache.clear();
+  exactCalendarCache.clear();
+  dayNotesCache.clear();
 }
 
-function getDayEnvBase(date: Date, instant: Date, lon: number): DayEnvBase {
-  const key = `${date.toISOString()}|${instant.toISOString()}|${lon}`;
-  const hit = dayEnvCache.get(key);
+function calendarAt(instant: Date): DayCalendar {
+  const { yearZodiac, monthZodiac, dayZodiac } = getCurrentZodiac(instant);
+  return {
+    yearStar: getClassicalYearStar(instant),
+    monthStar: getClassicalMonthStar(instant),
+    dayStar: getClassicalDayStar(instant),
+    yearZodiac,
+    monthZodiac,
+    dayZodiac,
+  };
+}
+
+/** 暦を出発地どうしで使い回してよい経度の範囲（日本の東西端を含む）。 */
+const SHARED_LON_WEST = 122;
+const SHARED_LON_EAST = 154;
+/** 節入りの時刻は暦（lunar-javascript）と天文計算でわずかに違うので、余裕を取る。 */
+const TERM_GUARD_MS = 3_600_000;
+
+const solarMonthAt = (ms: number) =>
+  getSolarMonthIndex(AstroEngine.getSolarLongitude(new Date(ms)));
+
+/**
+ * その日の暦。評価時刻（`directionBoardInstant`）は出発地の経度で最大 2 時間ほど
+ * 動くが、答えが変わりうるのは**その間に節入りが来る日だけ**。年と月の星・干支は
+ * 節入りで、日の星・干支は日本時間の 0 時で変わり、評価時刻は正午前後から出ない。
+ *
+ * 以前は経度ごとに全部計算し直していた。/houi/planner は出発地の市区町村が
+ * 約 1,000 通りあり、巡回が来るたびに同じ日の暦を作り直して、1 台しかない
+ * サーバーの CPU を占めていた（2026-12-21 のログで 6 時間に 3,825 回・計 2,613 秒。
+ * その間、ほかの頁の応答の中央値が 0.02 秒から 0.28 秒に延びていた）。
+ *
+ * 節をまたがない日は 1 回の計算を全国で使い、またぐ日と範囲外の経度は従来どおり
+ * その時刻で計算する。同じ答えになることは `dayCalendarShared.test.ts` が見る。
+ */
+export function dayCalendarFor(date: Date, lon: number): DayCalendar {
+  const instant = directionBoardInstant(date, 0, lon);
+  if (lon >= SHARED_LON_WEST && lon <= SHARED_LON_EAST) {
+    const key = jstNoonOf(date).getTime();
+    let shared = sharedCalendarCache.get(key);
+    if (shared === undefined) {
+      const west = directionBoardInstant(date, 0, SHARED_LON_WEST).getTime();
+      const east = directionBoardInstant(date, 0, SHARED_LON_EAST).getTime();
+      shared =
+        solarMonthAt(west - TERM_GUARD_MS) ===
+        solarMonthAt(east + TERM_GUARD_MS)
+          ? calendarAt(instant)
+          : null;
+      sharedCalendarCache.set(key, shared);
+    }
+    if (shared) return shared;
+  }
+  const exactKey = instant.getTime();
+  const hit = exactCalendarCache.get(exactKey);
   if (hit) return hit;
-  const computed: DayEnvBase = {
-    env: getCurrentEnvironmentalFrequencies(instant, lon, "independent"),
-    zodiacs: getCurrentZodiac(instant, lon),
+  const computed = calendarAt(instant);
+  exactCalendarCache.set(exactKey, computed);
+  return computed;
+}
+
+/** 六曜と選日。生の date だけで決まり、経度は使わない。 */
+function dayNotesFor(date: Date): DayNotes {
+  const key = date.toISOString();
+  const hit = dayNotesCache.get(key);
+  if (hit) return hit;
+  const computed: DayNotes = {
     lucky: getLuckyDays(date),
     rokuyo: getRokuyo(date) ?? "",
   };
-  dayEnvCache.set(key, computed);
+  dayNotesCache.set(key, computed);
   return computed;
 }
 
@@ -287,11 +361,12 @@ function computeDayLayersUncached(
   p: Omit<AuspiciousDayParams, "direction">,
   instant: Date,
 ): DayLayers {
-  const { env, zodiacs, lucky, rokuyo } = getDayEnvBase(date, instant, p.lon);
+  const calendar = dayCalendarFor(date, p.lon);
+  const { lucky, rokuyo } = dayNotesFor(date);
 
-  const yB = generateBoard(env.classicalYearStar);
-  const mB = generateBoard(env.classicalMonthStar);
-  const dB = generateBoard(env.classicalDayStar);
+  const yB = generateBoard(calendar.yearStar);
+  const mB = generateBoard(calendar.monthStar);
+  const dB = generateBoard(calendar.dayStar);
 
   const raw = calculateVectorCollision(
     p.honmeiStar,
@@ -335,9 +410,9 @@ function computeDayLayersUncached(
   // 9 時側が誤り。`instant` をそのまま渡して 1 か所に寄せる。
   // getCurrentZodiac の呼び出しが 1 日 2 回から 1 回に減る副次効果もある。
   const voidScopes: VoidScopes = {
-    year: p.voidZodiacs.includes(zodiacs.yearZodiac),
-    month: p.voidZodiacs.includes(zodiacs.monthZodiac),
-    day: p.voidZodiacs.includes(zodiacs.dayZodiac),
+    year: p.voidZodiacs.includes(calendar.yearZodiac),
+    month: p.voidZodiacs.includes(calendar.monthZodiac),
+    day: p.voidZodiacs.includes(calendar.dayZodiac),
   };
   /*
     絞り込みモードが天中殺を含まないなら、期間の禁忌も効かせない。
@@ -510,21 +585,8 @@ function findYearBoardBoundary(
   lon: number,
   maxDays: number,
 ): { lastDay: Date; nextDay: Date } | null {
-  const yearStarAt = (d: Date): StarFrequency => {
-    const instant = directionBoardInstant(d, 0, lon);
-    const key = `${instant.toISOString()}|${lon}`;
-    const hit = yearStarCache.get(key);
-    if (hit !== undefined) return hit;
-    const envHit = dayEnvCache.get(
-      `${d.toISOString()}|${instant.toISOString()}|${lon}`,
-    );
-    const star = envHit
-      ? envHit.env.classicalYearStar
-      : getCurrentEnvironmentalFrequencies(instant, lon, "independent")
-          .classicalYearStar;
-    yearStarCache.set(key, star);
-    return star;
-  };
+  const yearStarAt = (d: Date): StarFrequency =>
+    dayCalendarFor(d, lon).yearStar;
 
   // ここだけ走査ループの正規化を通していなかった。生の `from` から
   // 1 日ずつ進めて `formatDate` に渡すので、`from` が時刻を持つと
