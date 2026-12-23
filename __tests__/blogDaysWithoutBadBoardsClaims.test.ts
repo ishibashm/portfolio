@@ -130,7 +130,7 @@ describe("記事: 段階の決まり方の表", () => {
 
   it("土用殺の当たる日は X に入る（期間内に実在する）", () => {
     expect(md).toContain(
-      "土用殺の当たる方位も、最終判定では五黄殺と同じ扱いになり X に入ります",
+      "[土用殺](/blog/doyou-and-doyousatsu)の当たる方位も、最終判定では五黄殺と同じ扱いになり X に入ります",
     );
     const doyou = grid.flatMap((g) =>
       Object.values(g.byDir).filter((v) => v.isDoyouSatsu),
