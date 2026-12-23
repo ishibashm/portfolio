@@ -7,8 +7,13 @@ import {
   settingString,
 } from "@/lib/userSettings";
 import type { buildCurrentDirections } from "@/lib/todayDirections";
+import { todayInJapan } from "@/utils/japanDate";
 
-type Result = ReturnType<typeof buildCurrentDirections>;
+type Result = Pick<
+  ReturnType<typeof buildCurrentDirections>,
+  "date" | "branch" | "start" | "end" | "starName" | "lucky" | "unlucky"
+>;
+const TOKYO_LONGITUDE = 139.6917;
 const time = (value: string) =>
   new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
@@ -17,21 +22,50 @@ const time = (value: string) =>
     hourCycle: "h23",
   }).format(new Date(value));
 
-export function CurrentDirections() {
-  const [result, setResult] = useState<Result | null>(null);
-  const [lon, setLon] = useState(139.6917);
+/** サーバーが出した刻が、いまも続いているか（日付が変わると日盤が変わる）。 */
+function isCurrent(result: Result, now: Date): boolean {
+  return (
+    result.date === todayInJapan(now) &&
+    Date.parse(result.start) <= now.getTime() &&
+    now.getTime() < Date.parse(result.end)
+  );
+}
+
+/**
+ * @param initial サーバーで計算した「東京基準・一般向け」の今の刻。
+ *
+ * 以前は開いた全員に、この 1 枚のためだけに暦エンジン（lunar-javascript と
+ * astronomy-engine で gzip 約 120 KB）を読ませていた。東京基準・生年月日なしの
+ * 答えはサーバーで出せるので、それが有効な間はエンジンを読まない。生年月日の
+ * 登録がある・現在地に切り替えた・刻か日付が変わったときだけ読む。
+ */
+export function CurrentDirections({ initial }: { initial?: Result } = {}) {
+  const [result, setResult] = useState<Result | null>(initial ?? null);
+  // 登録の有無を確かめるまでは「登録なし」と言い切らない。
+  const [checked, setChecked] = useState(false);
+  const [lon, setLon] = useState(TOKYO_LONGITUDE);
   const [note, setNote] = useState("東京基準・日本時間（JST）");
   const [locating, setLocating] = useState(false);
   useEffect(() => {
     let active = true;
     let birth = settingString(readSettingsSync(), "birth_date");
     const update = async () => {
+      if (
+        initial &&
+        !birth &&
+        lon === TOKYO_LONGITUDE &&
+        isCurrent(initial, new Date())
+      ) {
+        setResult(initial);
+        return;
+      }
       const { buildCurrentDirections } = await import("@/lib/todayDirections");
       if (active) setResult(buildCurrentDirections(new Date(), birth, lon));
     };
     void update();
     void loadSettings().then(({ settings }) => {
       birth = settingString(settings, "birth_date");
+      if (active) setChecked(true);
       return update();
     });
     const timer = window.setInterval(() => void update(), 30_000);
@@ -39,10 +73,10 @@ export function CurrentDirections() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [lon]);
+  }, [initial, lon]);
   const locate = () => {
     const fallback = () => {
-      setLon(139.6917);
+      setLon(TOKYO_LONGITUDE);
       setNote(
         "現在地を取得できないため、東京基準・日本時間（JST）で表示しています。",
       );
@@ -86,7 +120,9 @@ export function CurrentDirections() {
             <p className="text-sm">
               {result.starName
                 ? `保存済みプロフィール：${result.starName}`
-                : "一般向け（生年月日の登録なし）"}
+                : checked
+                  ? "一般向け（生年月日の登録なし）"
+                  : "一般向け"}
             </p>
             <p className="text-lg font-bold text-theme-good">
               吉方位：
