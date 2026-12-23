@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 
 /**
  * 本番の Docker ビルドには .git が無いので、サイトマップの lastmod は
  * src/data/sitemapSourceDates.json（git の更新日の写し）を使う。
- * 写しが実際の git の更新日とずれていないかを、git のある所で確かめる。
- * ずれたら `node scripts/update-sitemap-source-dates.mjs` で作り直す。
+ *
+ * 写しは deploy.yml がビルドの直前に scripts/update-sitemap-source-dates.mjs
+ * で毎回作り直す。PR の中で作った写しは squash マージでコミット日が変わって
+ * 古くなるので、リポジトリに置いた写しが git と一致することは求めない
+ * （以前はそれを求めていて、完全な履歴のある手元でだけ毎回落ちていた）。
+ * ここでは、デプロイで使う作り方が git の更新日どおりの写しを作ることを見る。
  */
 
 const ROOT = path.resolve(__dirname, "..");
@@ -53,22 +58,37 @@ function gitDate(rel: string): string | undefined {
   return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : undefined;
 }
 
-const saved = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "src/data/sitemapSourceDates.json"), "utf8"),
-) as Record<string, string>;
-
 describe("サイトマップの更新日の写し", () => {
-  it.skipIf(!gitHistoryComplete())("git の更新日と一致する", () => {
-    const stale = Object.entries(saved)
-      .filter(
-        ([file, date]) =>
-          fs.existsSync(path.join(ROOT, file)) && gitDate(file) !== date,
-      )
-      .map(([file]) => file);
-    expect(stale, "scripts/update-sitemap-source-dates.mjs で作り直す").toEqual(
-      [],
-    );
-  });
+  it.skipIf(!gitHistoryComplete())(
+    "デプロイで使う作り方が、git の更新日どおりの写しを作る",
+    () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sitemap-dates-"));
+      const out = path.join(dir, "dates.json");
+      try {
+        execFileSync(
+          process.execPath,
+          ["scripts/update-sitemap-source-dates.mjs", "--out", out],
+          { cwd: ROOT, stdio: "ignore" },
+        );
+        const made = JSON.parse(fs.readFileSync(out, "utf8")) as Record<
+          string,
+          string
+        >;
+        // サイトマップが読む頁の本体が入っていること（空の写しで通さない）
+        expect(made["src/app/page.tsx"]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(made["src/app/houi/[year]/page.tsx"]).toMatch(
+          /^\d{4}-\d{2}-\d{2}$/,
+        );
+        const wrong = Object.entries(made)
+          .filter(([file, date]) => gitDate(file) !== date)
+          .map(([file]) => file);
+        expect(wrong).toEqual([]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
 
   it("git が無くても、サイトマップの頁に lastmod が付く", async () => {
     const config = require_(path.join(ROOT, "next-sitemap.config.js"));
