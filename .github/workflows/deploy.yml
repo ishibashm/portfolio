@@ -90,7 +90,59 @@ jobs:
       id-token: "write"
 
     steps:
+      # ## サイトマップの更新日のために全履歴を取る
+      #
+      # イメージには .git が入らない（.dockerignore）ので、サイトマップの
+      # lastmod は src/data/sitemapSourceDates.json（git の更新日の写し）から
+      # 引く。写しを PR の中で作っても、squash マージでコミット日がマージした
+      # 日に変わるので、マージした瞬間に古くなる。2026-12-23 には 538 URL の
+      # うち 437 URL が実際の更新日より古かった（#2025 で手で作り直した）。
+      # そこで、ここで毎回 master から作り直す。
+      #
+      # 既定の深さ 1 だと、境目のコミットが全ファイルを足したように見えて
+      # 日付が全部そのコミットの日になる。fetch-depth: 0 で全履歴を取る。
+      # filter: blob:none は、git log に要らない過去のファイルの中身を
+      # 取らないため。手元の計測で clone は 5.5 秒 → 6.7 秒、写しの作成は
+      # 約 2 秒（2,600 コミット・ファイル 203 件、2026-12-23）。
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # Dockerfile と同じ版の Node で写しを作る（スクリプトは
+      # import.meta.dirname を使うので古い Node では動かない）。
+      # 依存は入れない（スクリプトは Node の標準だけで動く）。
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # ## 作り直せなかったときはデプロイを止めない
+      #
+      # 写しが古くても、サイトマップの lastmod が古い日付になるだけで、頁は
+      # 正しく出る。それでデプロイ（本番の修正）を止めるほうが害が大きい。
+      # 失敗したときは警告を出し、リポジトリにある写しに戻してそのまま建てる。
+      #
+      # 次の 3 つは「作り直せなかった」とみなして戻す。
+      #   - スクリプトが失敗した（浅い clone だとスクリプト自身が止まる）
+      #   - 件数がリポジトリの写しより 1 割以上少ない（壊れた写しで上書きしない）
+      #   - JSON として読めない
+      - name: Rebuild sitemap source dates from git history
+        run: |
+          set -uo pipefail
+          FILE=src/data/sitemapSourceDates.json
+          restore() {
+            echo "::warning::サイトマップの更新日の写しを作り直せなかった（$1）。リポジトリの写しのまま建てる。"
+            git checkout -- "$FILE"
+            exit 0
+          }
+          BEFORE=$(node -e "console.log(Object.keys(require('./$FILE')).length)") || restore "元の写しが読めない"
+          node scripts/update-sitemap-source-dates.mjs || restore "スクリプトが失敗"
+          AFTER=$(node -e "console.log(Object.keys(require('./$FILE')).length)") || restore "作った写しが読めない"
+          if [ "$AFTER" -lt $(( BEFORE * 9 / 10 )) ]; then
+            restore "件数が $BEFORE から $AFTER に減った"
+          fi
+          CHANGED=$(git diff --numstat -- "$FILE" | awk '{print $1}')
+          echo "サイトマップの更新日: $AFTER 件（リポジトリの写しから ${CHANGED:-0} 行変わった）" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Create .env from Secret required for Build
         env:
