@@ -56,7 +56,7 @@ const GDP_NOMINAL =
 const GDP_REAL =
   "https://www.esri.cao.go.jp/jp/sna/data/data_list/sokuhou/files/2026/qe263_2/tables/gaku-jfy2632.csv";
 const PB =
-  "https://www.esri.cao.go.jp/jp/sna/data/data_list/kakuhou/files/2024/sankou/pdf/point_flow20251223.pdf";
+  "https://www.esri.cao.go.jp/jp/sna/data/data_list/kakuhou/files/2025/sankou/pdf/point_flow20261222.pdf";
 const CPI =
   "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032103936&fileKind=1";
 const FIES =
@@ -64,7 +64,7 @@ const FIES =
 const WAGE =
   "https://www.mhlw.go.jp/toukei/itiran/roudou/monthly/r07/25cr/dl/sankou25cr.pdf";
 
-export const MONEY_FLOW_SNAPSHOT_DATE = "2026-12-19";
+export const MONEY_FLOW_SNAPSHOT_DATE = "2026-12-24";
 
 export const JAPAN_MONEY_FLOW: readonly MoneyFlowSeries[] = [
   {
@@ -267,19 +267,18 @@ export const JAPAN_MONEY_FLOW: readonly MoneyFlowSeries[] = [
     kind: "ratio",
     unit: "名目GDP比 %",
     frequency: "年度",
-    coverage: "2005〜2024年度（国民経済計算）",
+    coverage: "2005〜2025年度（各年度4月〜翌3月、国民経済計算）",
     retrievedAt: MONEY_FLOW_SNAPSHOT_DATE,
-    observedAt: "2024年度",
+    observedAt: "2025年度（2025年4月〜2026年3月）",
     source: "内閣府・国民経済計算",
     sourceUrl: PB,
-    updateMethod: "国民経済計算フロー編の一般政府PB・対名目GDP比の公表表を保存",
-    note: "純貸出/純借入から利子の純支払を除くSNA上の一般政府PB。政策上の国・地方PBとは範囲が異なり、マイナスは赤字。",
+    updateMethod:
+      "2025年度国民経済計算年次推計（フロー編）13ページの一般政府PB・対名目GDP比を保存",
+    note: "純貸出/純借入から利子（FISIM調整前）の受払による増減を控除するSNA上の一般政府PB。政策上の国・地方PBとは範囲が異なり、マイナスは赤字。2025年度は実額-1.0兆円、名目GDP比-0.1%。",
     missing: null,
-    unpublished:
-      "2025年度は未公表（内閣府の2025年度国民経済計算年次推計は2026年12月22日公表予定）。見込み値では埋めていません。",
     points: [
       -3.3, -2.4, -2.2, -4.5, -9.0, -7.8, -7.7, -7.0, -6.2, -4.0, -2.5, -2.4,
-      -2.0, -1.6, -2.4, -9.4, -5.6, -3.0, -1.7, -1.3,
+      -2.0, -1.6, -2.4, -9.4, -5.6, -3.0, -1.7, -1.3, -0.1,
     ].map((value, index) => ({ date: String(2005 + index), value })),
   },
   {

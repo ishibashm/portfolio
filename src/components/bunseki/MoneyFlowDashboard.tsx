@@ -36,6 +36,30 @@ function yearOf(date: string): number {
   return Number(date.slice(0, 4));
 }
 
+function previousYearSamePeriod(date: string): string | null {
+  const match = /^(\d{4})(.*)$/.exec(date);
+  if (!match) return null;
+  return `${Number(match[1]) - 1}${match[2]}`;
+}
+
+/** 名目GDP（年度値）と対象期間をそろえられる点だけ年度を返す。 */
+function fiscalYearForGdp(
+  series: MoneyFlowSeries,
+  point: MoneyFlowPoint,
+): number | null {
+  const month = /^(\d{4})-(\d{2})$/.exec(point.date);
+  if (month) {
+    // 月次・四半期の残高は、年度末に一致する3月だけを、その終了年度と比べる。
+    return series.kind === "stock" && month[2] === "03"
+      ? Number(month[1]) - 1
+      : null;
+  }
+  // 年だけの系列でも、暦年値を年度GDPへ読み替えない。
+  return series.frequency.includes("年度") || series.coverage.includes("年度")
+    ? yearOf(point.date)
+    : null;
+}
+
 export function transformMoneyFlowPoints(
   series: MoneyFlowSeries,
   range: Range,
@@ -60,22 +84,24 @@ export function transformMoneyFlowPoints(
     }));
   }
   if (mode === "yoy") {
-    return visible.flatMap((point, index) => {
-      const previous = [...visible]
-        .slice(0, index)
-        .reverse()
-        .find((candidate) => yearOf(candidate.date) <= yearOf(point.date) - 1);
+    return visible.flatMap((point) => {
+      const previousDate = previousYearSamePeriod(point.date);
+      const previous = previousDate
+        ? series.points.find((candidate) => candidate.date === previousDate)
+        : undefined;
       if (!previous || previous.value === 0) return [];
       return [{ ...point, value: (point.value / previous.value - 1) * 100 }];
     });
   }
   // GDP比は分子も兆円で公表された残高・フローだけ。円/世帯や指数を
   // GDPで割ると単位のない数字に見えてしまうため、欠測として扱う。
-  if (!series.unit.startsWith("兆円")) return [];
+  if (!series.unit.startsWith("兆円") || series.id === "real-gdp") return [];
   const nominalGdp = JAPAN_MONEY_FLOW.find((item) => item.id === "nominal-gdp");
   return visible.flatMap((point) => {
+    const fiscalYear = fiscalYearForGdp(series, point);
+    if (fiscalYear === null) return [];
     const gdp = nominalGdp?.points.find(
-      (candidate) => yearOf(candidate.date) === yearOf(point.date),
+      (candidate) => yearOf(candidate.date) === fiscalYear,
     );
     return gdp && gdp.value !== 0
       ? [{ ...point, value: (point.value / gdp.value) * 100 }]
@@ -314,6 +340,9 @@ export function MoneyFlowDashboard() {
           <div className="overflow-x-auto">
             <MiniLine points={points} label={selected.label} />
           </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            前年比は前年の同じ月・四半期・年度がある点だけを比較します。GDP比は年度フロー・年度末残高と3月末残高だけを、同じ年度の名目GDPで計算します。期間をそろえられない点は表示しません。
+          </p>
           <p className="text-xs font-semibold text-ink">
             {selected.label}：
             {points.at(-1)
@@ -323,15 +352,16 @@ export function MoneyFlowDashboard() {
                 : "この表示方法に必要な観測がありません"}
           </p>
           <dl className="grid gap-1 text-xs sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <dt className="font-semibold">対象期間・頻度</dt>
-              <dd className="text-ink-muted">
+              <dd className="break-words text-ink-muted [overflow-wrap:anywhere]">
                 {selected.coverage}・{selected.frequency}
+                <span className="block">最新観測：{selected.observedAt}</span>
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="font-semibold">出典・単位</dt>
-              <dd className="text-ink-muted">
+              <dd className="break-words text-ink-muted [overflow-wrap:anywhere]">
                 <a
                   href={selected.sourceUrl}
                   target="_blank"
@@ -343,15 +373,15 @@ export function MoneyFlowDashboard() {
                 ・{selected.unit}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="font-semibold">更新方法・取得日</dt>
-              <dd className="text-ink-muted">
+              <dd className="break-words text-ink-muted [overflow-wrap:anywhere]">
                 {selected.updateMethod}（{selected.retrievedAt}取得・照合）
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="font-semibold">注意・欠測</dt>
-              <dd className="text-ink-muted">
+              <dd className="break-words text-ink-muted [overflow-wrap:anywhere]">
                 {selected.missing ?? selected.note}
                 {selected.unpublished ? ` ${selected.unpublished}` : null}
               </dd>

@@ -44,6 +44,30 @@ describe("日本のお金の流れ", () => {
     expect(yoy.every((point) => Number.isFinite(point.value))).toBe(true);
   });
 
+  it("前年比は前年の同じ観測期間がある点だけを使う", () => {
+    const m2 = JAPAN_MONEY_FLOW.find((series) => series.id === "m2")!;
+    const cash = JAPAN_MONEY_FLOW.find(
+      (series) => series.id === "cash-deposits",
+    )!;
+    const assets = JAPAN_MONEY_FLOW.find(
+      (series) => series.id === "household-assets",
+    )!;
+
+    const m2Yoy = transformMoneyFlowPoints(m2, "5", "yoy");
+    expect(m2Yoy.at(-1)?.date).toBe("2026-03");
+    expect(m2Yoy.at(-1)?.value).toBeCloseTo(
+      (1279.5037 / 1254.6086 - 1) * 100,
+      8,
+    );
+    expect(m2Yoy.some((point) => point.date === "2026-11")).toBe(false);
+
+    for (const series of [cash, assets]) {
+      const yoy = transformMoneyFlowPoints(series, "5", "yoy");
+      expect(yoy.at(-1)?.date).toBe("2025-12");
+      expect(yoy.some((point) => point.date === "2026-09")).toBe(false);
+    }
+  });
+
   it("単位が合わない系列をGDP比にしない", () => {
     const income = JAPAN_MONEY_FLOW.find(
       (series) => series.id === "disposable-income",
@@ -133,7 +157,7 @@ describe("日本のお金の流れ", () => {
       "nominal-gdp": 32,
       "real-gdp": 32,
       tax: 31,
-      pb: 20,
+      pb: 21,
       "real-wage": 35,
       cpi: 31,
       "disposable-income": 26,
@@ -249,13 +273,15 @@ describe("日本のお金の流れ", () => {
     expect(end.before).toEqual({ date: "2023", value: 1053.6526 });
     expect(end.after).toEqual({ date: "2025", value: 1104.2984 });
 
-    // PBの2025年度は未公表。見込み値で埋めず欠測のまま、理由を持つ。
+    // PBの2025年度実績が公表済みなので、2024年の後を比べられる。
     const pb = JAPAN_MONEY_FLOW.find((item) => item.id === "pb")!;
     const pbEnd = moneyFlowEventWindow(pb, 2024);
-    expect(pbEnd.after).toBeNull();
-    expect(pbEnd.diff).toBeNull();
-    expect(pb.points.at(-1)?.date).toBe("2024");
-    expect(pb.unpublished).toMatch(/2025年度は未公表/);
+    expect(pbEnd.after).toEqual({ date: "2025", value: -0.1 });
+    expect(pbEnd.diff).toBeCloseTo(1.6, 8);
+    expect(pb.points.at(-1)?.date).toBe("2025");
+    expect(pb.unpublished).toBeUndefined();
+    expect(pb.sourceUrl).toContain("point_flow20261222.pdf");
+    expect(pb.note).toContain("実額-1.0兆円");
   });
 
   it("普通国債残高と一般会計税収は財務省の原表（億円）と一致する", () => {
@@ -305,6 +331,26 @@ describe("日本のお金の流れ", () => {
     });
     expect(debtToGdp.at(-1)?.date).toBe("2025");
 
+    const m2 = JAPAN_MONEY_FLOW.find((series) => series.id === "m2")!;
+    const m2ToGdp = transformMoneyFlowPoints(m2, "5", "gdp");
+    expect(
+      m2ToGdp.find((point) => point.date === "2025-03")?.value,
+    ).toBeCloseTo((1254.6086 / 649.3197) * 100, 8);
+    expect(m2ToGdp.some((point) => point.date === "2026-11")).toBe(false);
+
+    const loans = JAPAN_MONEY_FLOW.find(
+      (series) => series.id === "private-loans",
+    )!;
+    expect(transformMoneyFlowPoints(loans, "5", "gdp").at(-1)).toEqual({
+      date: "2026-03",
+      value: (446.2652 / 679.4595) * 100,
+    });
+
+    for (const id of ["cash-deposits", "household-assets", "real-gdp"]) {
+      const series = JAPAN_MONEY_FLOW.find((item) => item.id === id)!;
+      expect(transformMoneyFlowPoints(series, "all", "gdp"), id).toEqual([]);
+    }
+
     render(<MoneyFlowDashboard />);
     fireEvent.click(screen.getByRole("button", { name: /普通国債残高/ }));
     fireEvent.change(screen.getByLabelText("比較する経済イベント"), {
@@ -327,7 +373,7 @@ describe("日本のお金の流れ", () => {
       screen.getByRole("button", { name: /プライマリーバランス/ }),
     );
     expect(
-      screen.getByText(/比較できる観測がありません.*2025年度は未公表/),
+      screen.getByText(/直後：2025 -0.1（差 \+1.6 名目GDP比 %/),
     ).toBeInTheDocument();
   });
 
