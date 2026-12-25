@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="843" viewBox="0 0 2500 843" role="img" aria-labelledby="title">
+  <title id="title">今日の方位、お金の流れ、暮らしの試算へ進む3分割メニュー</title>
+  <rect width="2500" height="843" fill="#172b54"/>
+  <path d="M0 0h2500v20H0zM0 823h2500v20H0z" fill="#c9a54a"/>
+  <rect x="24" y="54" width="785" height="735" rx="40" fill="#faf7f2"/>
+  <svg x="270" y="78" width="300" height="384" viewBox="0 0 558 715"><image href="../../../public/guide/shirube-compass-master.png" width="558" height="715"/></svg>
+  <g font-family="'Noto Sans CJK JP', sans-serif" text-anchor="middle" font-weight="700">
+    <text x="417" y="610" font-size="120" fill="#172b54">今日の方位</text>
+    <text x="417" y="718" font-size="64" fill="#6f4e10">吉方位と時間の目安</text>
+  </g>
+  <rect x="857" y="54" width="785" height="735" rx="40" fill="#faf7f2"/>
+  <g fill="none" stroke="#8a6216" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><path d="M1070 150v290h360"/><path d="M1120 370l90-70 80 35 120-110"/><path d="M1120 230l90 40 80-70 120 90" stroke="#1e3a6e" stroke-dasharray="4 36"/></g>
+  <g font-family="'Noto Sans CJK JP', sans-serif" text-anchor="middle" font-weight="700">
+    <text x="1250" y="610" font-size="120" fill="#172b54">お金の流れ</text>
+    <text x="1250" y="718" font-size="64" fill="#6f4e10">物価や賃金を長期で</text>
+  </g>
+  <rect x="1691" y="54" width="785" height="735" rx="40" fill="#faf7f2"/>
+  <g fill="none" stroke="#8a6216" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><path d="M1900 275l183-145 183 145"/><path d="M1945 245v200h276V245"/><path d="M2020 335h126M2020 385h126M2083 290v0"/></g>
+  <g font-family="'Noto Sans CJK JP', sans-serif" text-anchor="middle" font-weight="700">
+    <text x="2084" y="610" font-size="120" fill="#172b54">暮らしの試算</text>
+    <text x="2084" y="718" font-size="64" fill="#6f4e10">住宅と生活費の概算</text>
+  </g>
+</svg>
