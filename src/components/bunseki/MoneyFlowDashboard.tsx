@@ -14,6 +14,7 @@ import {
   priceIncomeRatio,
   totalRentCost,
 } from "@/lib/bunseki/lifeCalculators";
+import { HOME_SCROLL_STATE_FIELD } from "@/components/home/ScrollReset";
 
 type Range = "1" | "5" | "10" | "30" | "all";
 type Mode = "actual" | "yoy" | "index" | "gdp";
@@ -213,13 +214,54 @@ function fmt(value: number): string {
     : value.toLocaleString("ja-JP", { maximumFractionDigits: 2 });
 }
 
+function rememberHomeScrollPosition() {
+  const state = window.history.state as Record<string, unknown> | null;
+  window.history.replaceState(
+    { ...(state ?? {}), [HOME_SCROLL_STATE_FIELD]: window.scrollY },
+    "",
+  );
+}
+
 const ACTIONS = [
-  ["住宅購入", "返済額と金利+1%、価格所得比を先に試算"],
-  ["賃貸・引越し", "家賃負担率と更新費を含む総額を確認"],
-  ["買い物", "CPIと自分の生活費の内訳を分けて確認"],
-  ["転職", "実質賃金と可処分所得を求人の額面と分けて確認"],
-  ["資産形成", "家計全体の残高を個人の期待収益と読み替えない"],
-  ["起業", "貸出・企業利益・人件費を同時に見て資金繰りを試算"],
+  {
+    title: "住宅購入",
+    text: "返済額と金利+1%、価格所得比を先に試算します。",
+    href: "#life-housing",
+    link: "毎月返済と購入支出を試算する",
+  },
+  {
+    title: "賃貸・引越し",
+    text: "家賃と2年ごとの更新費を含む総額を、購入と同じ期間で比べます。",
+    href: "#life-rent-result",
+    link: "賃貸支出を同じ期間で比べる",
+  },
+  {
+    title: "買い物",
+    text: "CPIは平均です。自分の生活費には想定物価上昇率を入れて確かめます。",
+    href: "#life-purchasing-power",
+    link: "将来の生活費と購買力を試算する",
+  },
+  {
+    title: "転職",
+    text: "求人の額面とは分けて、物価を差し引いた実質賃金の長期推移を見ます。",
+    href: "#money-flow-series-real-wage",
+    link: "実質賃金の推移を見る",
+    seriesId: "real-wage",
+  },
+  {
+    title: "資産形成",
+    text: "家計全体の金融資産残高であり、個人の期待収益ではない点に注意して見ます。",
+    href: "#money-flow-series-household-assets",
+    link: "家計金融資産の推移を見る",
+    seriesId: "household-assets",
+  },
+  {
+    title: "起業",
+    text: "資金調達の環境を見る入口として、民間企業向け貸出の残高を確認します。",
+    href: "#money-flow-series-private-loans",
+    link: "民間企業向け貸出の推移を見る",
+    seriesId: "private-loans",
+  },
 ] as const;
 
 export function MoneyFlowDashboard() {
@@ -265,10 +307,11 @@ export function MoneyFlowDashboard() {
             return (
               <button
                 key={item.id}
+                id={`money-flow-series-${item.id}`}
                 type="button"
                 onClick={() => setSelectedId(item.id)}
                 aria-pressed={item.id === selected.id}
-                className={`rounded-xl border p-2.5 text-left ${item.id === selected.id ? "border-theme-gold bg-theme-gold-soft/40" : "border-theme-border bg-background"}`}
+                className={`scroll-mt-20 rounded-xl border p-2.5 text-left ${item.id === selected.id ? "border-theme-gold bg-theme-gold-soft/40" : "border-theme-border bg-background"}`}
               >
                 <span className="block text-[10px] font-semibold text-ink-muted">
                   {GROUP_LABEL[item.group]}・
@@ -430,18 +473,21 @@ export function MoneyFlowDashboard() {
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {ACTIONS.map(([title, text]) => (
+        {ACTIONS.map((action) => (
           <div
-            key={title}
+            key={action.title}
             className="rounded-xl border border-theme-gold/50 bg-theme-gold-soft/20 p-3"
           >
-            <h3 className="text-sm font-bold">しるべ：{title}</h3>
-            <p className="mt-1 text-xs text-ink-muted">{text}</p>
+            <h3 className="text-sm font-bold">しるべ：{action.title}</h3>
+            <p className="mt-1 text-xs text-ink-muted">{action.text}</p>
             <a
-              href="#life-calculators"
+              href={action.href}
+              onClick={() => {
+                if ("seriesId" in action) setSelectedId(action.seriesId);
+              }}
               className="mt-2 inline-block text-xs font-semibold text-accent underline"
             >
-              次の行動：自分の数字で試す
+              {action.link} →
             </a>
           </div>
         ))}
@@ -497,7 +543,7 @@ function LifeCalculators() {
   return (
     <div
       id="life-calculators"
-      className="space-y-3 border-t border-theme-border pt-5"
+      className="scroll-mt-20 space-y-3 border-t border-theme-border pt-5"
     >
       <div>
         <h3 className="text-lg font-bold">暮らしの試算</h3>
@@ -506,7 +552,10 @@ function LifeCalculators() {
         </p>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-theme-border p-3">
+        <div
+          id="life-housing"
+          className="scroll-mt-20 rounded-xl border border-theme-border p-3"
+        >
           <h4 className="text-sm font-bold">住宅購入・賃貸</h4>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <NumericInput
@@ -534,7 +583,7 @@ function LifeCalculators() {
               suffix="%"
             />
             <NumericInput
-              label="期間"
+              label="比較期間"
               value={years}
               onChange={setYears}
               suffix="年"
@@ -546,7 +595,10 @@ function LifeCalculators() {
               suffix="万円/月"
             />
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <p className="mt-3 text-xs font-semibold text-ink">
+            購入と賃貸の比較期間：{years}年
+          </p>
+          <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
             <div>
               <dt className="text-ink-muted">毎月返済</dt>
               <dd className="font-bold">
@@ -573,20 +625,32 @@ function LifeCalculators() {
               </dd>
             </div>
             <div>
-              <dt className="text-ink-muted">購入の現金支出概算</dt>
+              <dt className="text-ink-muted">
+                購入の現金支出概算（{years}年）
+              </dt>
               <dd className="font-bold">
                 {Math.round(buyCashOut / 10000).toLocaleString()}万円
               </dd>
+              <dd className="mt-1 text-[10px] leading-relaxed text-ink-muted">
+                頭金 + 毎月返済 × 12か月 × {years}年
+              </dd>
             </div>
-            <div>
-              <dt className="text-ink-muted">賃貸の支出概算</dt>
+            <div id="life-rent-result" className="scroll-mt-20">
+              <dt className="text-ink-muted">賃貸の支出概算（{years}年）</dt>
               <dd className="font-bold">
                 {Math.round(rentTotal / 10000).toLocaleString()}万円
+              </dd>
+              <dd className="mt-1 text-[10px] leading-relaxed text-ink-muted">
+                家賃 × 12か月 × {years}年 + 2年ごとに家賃1か月分の更新費（
+                {Math.floor(Math.max(0, years) / 2)}回）
               </dd>
             </div>
           </dl>
         </div>
-        <div className="rounded-xl border border-theme-border p-3">
+        <div
+          id="life-purchasing-power"
+          className="scroll-mt-20 rounded-xl border border-theme-border p-3"
+        >
           <h4 className="text-sm font-bold">生活費と購買力</h4>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <NumericInput
@@ -641,6 +705,8 @@ export function MoneyFlowHomeMini() {
         <h5 className="text-xs font-bold">日本のお金の流れ</h5>
         <a
           href="/bunseki#money-flow"
+          data-home-money-flow-link
+          onClick={rememberHomeScrollPosition}
           className="text-xs font-semibold text-accent underline dark:text-[#D8B76E]"
         >
           長期比較と試算 →

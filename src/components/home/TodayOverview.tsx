@@ -117,8 +117,9 @@ export function TodayOverviewCard({
   );
   return (
     <section
+      id="today-weather"
       aria-labelledby="today-overview-heading"
-      className="@container w-full max-w-[1700px] space-y-3 rounded-3xl border border-slate-300 dark:border-theme-border bg-white/95 dark:bg-theme-surface p-4 text-slate-900 dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:p-5 min-[1400px]:space-y-2 min-[1400px]:p-4"
+      className="@container scroll-mt-20 w-full max-w-[1700px] space-y-3 rounded-3xl border border-slate-300 dark:border-theme-border bg-white/95 dark:bg-theme-surface p-4 text-slate-900 dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:p-5 min-[1400px]:space-y-2 min-[1400px]:p-4"
     >
       <div className="flex flex-wrap items-baseline gap-x-2">
         <h2 id="today-overview-heading" className="text-xl font-bold">

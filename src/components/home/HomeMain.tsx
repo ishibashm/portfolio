@@ -135,6 +135,27 @@ export function HomeMain({
           </div>
         </div>
       </header>
+      <nav
+        aria-label="ホームの近道"
+        className="grid w-full max-w-[1700px] grid-cols-2 gap-2 md:hidden"
+      >
+        {(
+          [
+            ["#today-tiles", "今日の方位"],
+            ["#today-weather", "天気"],
+            ["#today-decisions", "経済指標"],
+            ["/bunseki#life-calculators", "暮らしの試算"],
+          ] as const
+        ).map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-theme-gold/60 bg-theme-surface px-3 text-sm font-bold text-accent shadow-sm dark:bg-[#0B1222] dark:text-[#D8B76E]"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
       {/* 「今日の要点」の札（暦・天気・温度計・為替・判断ライン）と、その下の
           天気と方位の詳細。札はスマホ幅では見出しより上に見せる（CSS の
           order。DOM の順は見出しが先のまま）。 */}

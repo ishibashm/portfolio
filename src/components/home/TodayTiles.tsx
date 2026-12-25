@@ -365,7 +365,7 @@ export function TodayTiles({
       }
       data-shirube-wander-away
       data-home-panel={showDirection ? "direction" : "decision"}
-      className="w-full min-w-0 space-y-2 rounded-3xl border border-theme-border bg-theme-surface p-3 shadow-sm md:p-4 dark:border-[#C9A45C]/35 dark:bg-[#0B1222]"
+      className="scroll-mt-20 w-full min-w-0 space-y-2 rounded-3xl border border-theme-border bg-theme-surface p-3 shadow-sm md:p-4 dark:border-[#C9A45C]/35 dark:bg-[#0B1222]"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 md:gap-x-2">

@@ -383,6 +383,37 @@ describe("日本のお金の流れ", () => {
     expect(
       screen.getByRole("img", { name: "普通国債残高の推移" }),
     ).toBeInTheDocument();
+    Object.defineProperty(window, "scrollY", {
+      value: 2768,
+      configurable: true,
+    });
+    const link = screen.getByRole("link", { name: "長期比較と試算 →" });
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(window.history.state.__cloudPaletteHomeScrollY).toBe(2768);
+    window.history.replaceState({}, "");
+  });
+
+  it("しるべが目的ごとに異なる試算・指標へ案内する", () => {
+    render(<MoneyFlowDashboard />);
+    const links = [
+      ["毎月返済と購入支出を試算する →", "#life-housing"],
+      ["賃貸支出を同じ期間で比べる →", "#life-rent-result"],
+      ["将来の生活費と購買力を試算する →", "#life-purchasing-power"],
+      ["実質賃金の推移を見る →", "#money-flow-series-real-wage"],
+      ["家計金融資産の推移を見る →", "#money-flow-series-household-assets"],
+      ["民間企業向け貸出の推移を見る →", "#money-flow-series-private-loans"],
+    ] as const;
+    for (const [name, href] of links) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
+    fireEvent.click(
+      screen.getByRole("link", { name: "実質賃金の推移を見る →" }),
+    );
+    expect(screen.getByRole("button", { name: /実質賃金/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });
 
@@ -400,5 +431,21 @@ describe("暮らしの試算", () => {
     expect(priceIncomeRatio(45_000_000, 6_000_000)).toBe(7.5);
     expect(totalRentCost(100_000, 4)).toBe(5_000_000);
     expect(futureCost(100, 2, 10)).toBeCloseTo(121.899, 2);
+  });
+
+  it("比較期間の変更を購入・賃貸の結果と内訳へ反映する", () => {
+    render(<MoneyFlowDashboard />);
+    fireEvent.change(
+      screen.getByText("比較期間").closest("label")!.querySelector("input")!,
+      {
+        target: { value: "30" },
+      },
+    );
+    expect(screen.getByText("購入と賃貸の比較期間：30年")).toBeInTheDocument();
+    expect(screen.getByText("購入の現金支出概算（30年）")).toBeInTheDocument();
+    expect(screen.getByText("賃貸の支出概算（30年）")).toBeInTheDocument();
+    expect(
+      screen.getByText(/2年ごとに家賃1か月分の更新費（15回）/),
+    ).toBeInTheDocument();
   });
 });
