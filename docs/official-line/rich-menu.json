@@ -1,0 +1,50 @@
+{
+  "size": {
+    "width": 2500,
+    "height": 843
+  },
+  "selected": false,
+  "name": "Cloud Palette 基本メニュー 2026-12 draft",
+  "chatBarText": "メニューを開く",
+  "areas": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 834,
+        "height": 843
+      },
+      "action": {
+        "type": "uri",
+        "label": "今日の方位を見る",
+        "uri": "https://cloud-palette.com/houi/today"
+      }
+    },
+    {
+      "bounds": {
+        "x": 834,
+        "y": 0,
+        "width": 833,
+        "height": 843
+      },
+      "action": {
+        "type": "uri",
+        "label": "日本のお金の流れを見る",
+        "uri": "https://cloud-palette.com/bunseki#money-flow"
+      }
+    },
+    {
+      "bounds": {
+        "x": 1667,
+        "y": 0,
+        "width": 833,
+        "height": 843
+      },
+      "action": {
+        "type": "uri",
+        "label": "暮らしの試算を開く",
+        "uri": "https://cloud-palette.com/bunseki#life-calculators"
+      }
+    }
+  ]
+}
