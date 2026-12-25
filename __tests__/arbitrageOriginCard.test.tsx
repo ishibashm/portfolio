@@ -65,6 +65,7 @@ vi.mock("@/components/inputs/QuickChoices", () => ({
     </>
   ),
 }));
+import { nearestMunicipality, nearestPlaceLabel } from "@/lib/nearestPlace";
 import { TOKYO_ORIGIN } from "@/lib/todayWeather/origin";
 import Page from "@/app/relocation/arbitrage/page";
 
@@ -113,6 +114,31 @@ it("未登録でも東京の街を表示し、明示して選んだ地点だけ�
   expect(screen.getByTestId("map").textContent).toBe("35.1709,136.8815");
   expect(screen.queryByText("どこから引越しますか？")).toBeNull();
   expect(screen.getByText("詳しい条件").closest("details")?.open).toBe(false);
+});
+
+it("最初の画面に地域名・方位・対象日を出し、変更と解除へ追従する", async () => {
+  window.history.replaceState(
+    null,
+    "",
+    "?baseLat=35.69&baseLon=139.69&direction=NW&targetDate=2026-12-25",
+  );
+  render(<Page />);
+  const conditions = await screen.findByLabelText("選択中の街探し条件");
+  expect(conditions).toHaveTextContent(
+    `起点：${nearestPlaceLabel(nearestMunicipality(35.69, 139.69))}`,
+  );
+  expect(conditions).toHaveTextContent("方位：北西");
+  expect(conditions).toHaveTextContent("対象日：2026-12-25");
+  expect(conditions).not.toHaveTextContent("35.69");
+  expect(conditions).not.toHaveTextContent("139.69");
+
+  fireEvent.click(screen.getByText("北西だけ表示中 — 全方位に戻す"));
+  expect(conditions).toHaveTextContent("方位：全方位");
+
+  fireEvent.click(await screen.findByText("選ぶ"));
+  expect(conditions).toHaveTextContent(
+    `起点：${nearestPlaceLabel(nearestMunicipality(35.1709, 136.8815))}`,
+  );
 });
 
 it.each(["local", "cloud", "url"])(

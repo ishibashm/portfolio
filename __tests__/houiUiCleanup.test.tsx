@@ -20,7 +20,10 @@ vi.mock("@/components/motion/CompassDial", () => ({ CompassDial: () => null }));
 afterEach(() => vi.restoreAllMocks());
 
 describe("トップページのスクロール制御", () => {
-  it("マウント時に先頭へ戻し、離脱時はブラウザの復元設定を戻す", () => {
+  it("通常遷移では先頭へ戻し、離脱時はブラウザの復元設定を戻す", () => {
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      { type: "navigate" } as PerformanceNavigationTiming,
+    ]);
     window.history.scrollRestoration = "auto";
     const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     const { container, unmount } = render(<ScrollReset />);
@@ -33,6 +36,28 @@ describe("トップページのスクロール制御", () => {
     expect(window.history.scrollRestoration).toBe("manual");
     unmount();
     expect(window.history.scrollRestoration).toBe("auto");
+  });
+
+  it("戻る・進むではブラウザのスクロール復元を妨げない", () => {
+    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
+      { type: "back_forward" } as PerformanceNavigationTiming,
+    ]);
+    window.history.replaceState({ __cloudPaletteHomeScrollY: 2768 }, "");
+    window.history.scrollRestoration = "auto";
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+    const { unmount } = render(<ScrollReset />);
+    expect(scroll).toHaveBeenCalledWith({
+      top: 2768,
+      left: 0,
+      behavior: "instant",
+    });
+    expect(window.history.scrollRestoration).toBe("auto");
+    unmount();
+    window.history.replaceState({}, "");
   });
 });
 

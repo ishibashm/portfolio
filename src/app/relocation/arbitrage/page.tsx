@@ -668,6 +668,32 @@ export default function DirectionTownsPage() {
           <p className="text-ink-muted mt-1 text-xs max-w-[70ch] leading-relaxed">
             いま住んでいる場所から見た八方位の吉凶と、それぞれの方位にある市区町村の家賃の水準・空き家率を並べます。物件の掲載は出しません。
           </p>
+          {state !== null ? (
+            <dl
+              aria-label="選択中の街探し条件"
+              aria-live="polite"
+              className="mt-3 flex flex-wrap gap-2 text-xs"
+            >
+              <div className="rounded-full border border-theme-gold/60 bg-theme-gold-soft/30 px-3 py-1.5">
+                <dt className="inline text-ink-muted">起点：</dt>
+                <dd className="inline font-bold text-ink">
+                  {basePlaceLabel || "地域を確認中"}
+                </dd>
+              </div>
+              <div className="rounded-full border border-theme-gold/60 bg-theme-gold-soft/30 px-3 py-1.5">
+                <dt className="inline text-ink-muted">方位：</dt>
+                <dd className="inline font-bold text-ink">
+                  {selectedDirectionLabel || "全方位"}
+                </dd>
+              </div>
+              <div className="rounded-full border border-theme-gold/60 bg-theme-gold-soft/30 px-3 py-1.5">
+                <dt className="inline text-ink-muted">対象日：</dt>
+                <dd className="inline font-bold text-ink">
+                  {targetDate || "未設定"}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
           <div className="mt-3 space-y-2">
             <OriginLinks
               arbitrage
