@@ -1,0 +1,39 @@
+{
+  "mode": "preview-only",
+  "monthlyFreeMessages": 200,
+  "delivery": {
+    "enabled": false,
+    "provider": null,
+    "audience": null,
+    "schedule": null,
+    "frequency": null
+  },
+  "drafts": {
+    "published-features": {
+      "title": "公開済みの新機能（#2028）",
+      "published": true,
+      "verifiedAt": "2026-12-25",
+      "audience": null,
+      "schedule": null,
+      "text": "引越しやお金のことを考えるときに使える、新しい機能を2つ公開しました。\n\n■ 日本のお金の流れ\n物価、実質賃金、家計の金融資産、国債残高などの公的データを、期間を変えながらグラフで見比べられます。\nhttps://cloud-palette.com/bunseki#money-flow\n\n■ 暮らしの試算\n住宅ローンの毎月の返済額、購入と賃貸の支出、物価が上がったときの生活費を、数字を入れて概算できます。入力した内容は保存も送信もされません。\nhttps://cloud-palette.com/bunseki#life-calculators\n\nどちらも無料です。結果は概算なので、検討の目安としてお使いください。\n案内役のしるべより"
+    },
+    "post-pr-2029": {
+      "title": "使いやすさの改善5点（#2029）",
+      "published": true,
+      "verifiedAt": "2026-12-25",
+      "audience": null,
+      "schedule": null,
+      "text": "サイトを5か所、使いやすくしました。\n\n・スマホのホーム上部から、今日の方位、天気、経済指標、暮らしの試算へすぐ進めます\n・経済指標の詳しいページから戻ると、ホームの見ていた場所に戻ります\n・街探しの最初の画面で、選んでいる出発地、方位、日付を確認できます\n・知りたい目的を6つから選ぶと、合った指標や試算へしるべが案内します\n・購入と賃貸の比較に、何年分の計算かと内訳を表示しました\n\nホームはこちら\nhttps://cloud-palette.com/\n\n方位や試算の結果は、検討の目安としてお使いください。\n案内役のしるべより"
+    }
+  },
+  "sent": [
+    {
+      "sentAt": "2026-11-10",
+      "text": "いつもありがとうございます。サイトが一時的に表示しにくくなっていましたが、いまは元どおり使えます。ご不便をおかけしました。\n今日の吉方位と時間は、こちらから本命星別に見られます。\nhttps://cloud-palette.com/houi/today"
+    },
+    {
+      "sentAt": "2026-12-25",
+      "text": "引越しやお金のことを考えるときに使える、新しい機能を2つ公開しました。\n\n■ 日本のお金の流れ\n物価、実質賃金、家計の金融資産、国債残高などの公的データを、期間を変えながらグラフで見比べられます。\nhttps://cloud-palette.com/bunseki#money-flow\n\n■ 暮らしの試算\n住宅ローンの毎月の返済額、購入と賃貸の支出、物価が上がったときの生活費を、数字を入れて概算できます。入力した内容は保存も送信もされません。\nhttps://cloud-palette.com/bunseki#life-calculators\n\nどちらも無料です。結果は概算なので、検討の目安としてお使いください。\n案内役のしるべより"
+    }
+  ]
+}
