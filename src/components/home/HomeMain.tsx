@@ -9,6 +9,7 @@ import { OriginPicker } from "@/components/home/OriginPicker";
 import { originChoiceGroups } from "@/lib/home/homeOrigin";
 import { AgentEntry } from "@/components/home/AgentEntry";
 import { PurposeLinks } from "@/components/home/PurposeLinks";
+import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { HonmeiStarLinks } from "@/components/houi/HonmeiStarLinks";
 import { featuredMovingYear } from "@/lib/homePage";
 import { ScrollReset } from "@/components/home/ScrollReset";
@@ -126,6 +127,7 @@ export function HomeMain({
             >
               今年の引越しの方位を本命星別に見る
             </Link>{" "}
+            <MonthlyDirectionsLink className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]" />{" "}
             <Link
               href="/houi/fengshui"
               className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"

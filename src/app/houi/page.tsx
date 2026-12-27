@@ -1,5 +1,6 @@
 import { HonmeiStarLinks } from "@/components/houi/HonmeiStarLinks";
 import Link from "next/link";
+import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 import { HonmeiLookup } from "@/components/houi/HonmeiLookup";
 import { CompassDial } from "@/components/motion/CompassDial";
@@ -368,6 +369,7 @@ export default function Page() {
           <Link href="/houi/today" className="text-accent underline">
             今の時間・今日の吉方位を見る
           </Link>
+          <MonthlyDirectionsLink className="text-accent underline" />
           <Link href="/houi/planner" className="text-accent underline">
             これから行ける吉方位の日と行き先を見る
           </Link>

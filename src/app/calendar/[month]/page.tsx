@@ -13,7 +13,11 @@ import {
   directionListLabel,
 } from "@/lib/monthlyCalendar";
 import { calendarMonthNote } from "@/lib/calendarMonthNotes";
-import { isPastCalendarMonth } from "@/lib/calendarMonths";
+import {
+  MONTHLY_DIRECTIONS_ID,
+  isPastCalendarMonth,
+} from "@/lib/calendarMonths";
+import { todayInJapan } from "@/utils/japanDate";
 import { STAR_NAMES, houiMonthHref } from "@/lib/kigakuContent";
 import { STAR_MEANINGS } from "@/lib/kigakuMeanings";
 import {
@@ -66,11 +70,16 @@ function parseYear(slug: string): number | null {
 }
 
 // 月別ページの本文と構造化データを実際に見直した日。ビルド時刻にはしない。
-const MONTH_CONTENT_MODIFIED_ON = "2026-12-20";
+const MONTH_CONTENT_MODIFIED_ON = "2026-12-27";
 
 /** "2027-03-06" → "3月6日" */
 function monthDayLabel(iso: string): string {
   return `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
+}
+
+/** "2027-03-06" → "2027年3月6日" */
+function fullDateLabel(iso: string): string {
+  return `${iso.slice(0, 4)}年${monthDayLabel(iso)}`;
 }
 
 function monthDescription(
@@ -80,8 +89,8 @@ function monthDescription(
 ): string {
   const days = cal.recommended.map((d) => `${d.day}日`).join("・");
   return cal.recommended.length > 0
-    ? `${year}年${month}月で引越しに向くのは${days}。大安・天赦日・一粒万倍日と土用を突き合わせた一覧です。本命星ごとの吉方位も併記しています。`
-    : `${year}年${month}月は、六曜と土用を突き合わせると引越しに向く日がありません。理由と、前後の月の候補を載せています。`;
+    ? `${year}年${month}月で引越しに向くのは${days}。大安・天赦日・一粒万倍日と土用を突き合わせた一覧です。本命星別の吉方位（月盤）の表もあります。`
+    : `${year}年${month}月は、六曜と土用を突き合わせると引越しに向く日がありません。理由と、前後の月の候補、本命星別の吉方位（月盤）の表を載せています。`;
 }
 
 /**
@@ -122,7 +131,7 @@ function monthFaq(
     },
     {
       question: `${ym}の本命星ごとの吉方位はどこで確認できますか？`,
-      answer: `このページの「本命星ごとの吉方位」の表で、${monthDayLabel(cal.termStart)}から${monthDayLabel(cal.termEnd)}までの月盤の吉方位と避けたい方位を確認できます。${yearPage ? `1年を通した吉方位と引越しに向く月は「${year}年の吉方位・凶方位」の一覧にあります。` : ""}`,
+      answer: `このページの「${ym}の本命星別・吉方位（月盤）」の表で、${monthDayLabel(cal.termStart)}から${monthDayLabel(cal.termEnd)}までの月盤の吉方位と避けたい方位を確認できます。${yearPage ? `1年を通した吉方位と引越しに向く月は「${year}年の吉方位・凶方位」の一覧にあります。` : ""}`,
     },
   ];
 }
@@ -174,7 +183,7 @@ export async function generateMetadata({
   const { year, month } = parsed;
   const cal = buildMonthlyCalendar(year, month);
 
-  const title = `${year}年${month}月の引越しに向く日`;
+  const title = `${year}年${month}月の引越しに向く日と吉方位（本命星別）`;
   const description = monthDescription(year, month, cal);
   const canonical = `/calendar/${year}-${String(month).padStart(2, "0")}`;
 
@@ -211,6 +220,11 @@ export default async function Page({
   const best = pickBestMovingDay(cal);
   const faq = monthFaq(year, month, cal);
   const hasYearPage = contentYears().includes(year);
+  /*
+    暦の月は過ぎても、節入りの前日までは月盤が有効。「今月の本命星別・吉方位」の
+    リンクはこの期間ここへ来るので、「過ぎた月」とだけ書くと食い違って見える。
+  */
+  const boardStillActive = todayInJapan() <= cal.termEnd;
   const weekendCount = cal.recommended.filter(
     (d) => d.weekday === 0 || d.weekday === 6,
   ).length;
@@ -260,8 +274,25 @@ export default async function Page({
 
         {isPastCalendarMonth(year, month) && upcoming[0] && (
           <p className="mt-4 rounded-2xl border border-theme-border bg-theme-gold-soft px-4 py-3 text-xs leading-relaxed text-theme-gold">
-            {year}年{month}
-            月はすでに過ぎた月です。記録として残しています。これからの日取りは
+            {boardStillActive ? (
+              <>
+                {year}年{month}
+                月の日取りは過ぎましたが、月盤は節入りで替わるため、
+                <a
+                  href={`#${MONTHLY_DIRECTIONS_ID}`}
+                  className="underline hover:text-accent"
+                >
+                  本命星別・吉方位の表
+                </a>
+                は{monthDayLabel(cal.termEnd)}まで有効です。
+              </>
+            ) : (
+              <>
+                {year}年{month}
+                月はすでに過ぎた月です。記録として残しています。
+              </>
+            )}
+            これからの日取りは
             <Link
               href={`/calendar/${slugOf(upcoming[0])}`}
               className="underline hover:text-accent"
@@ -296,7 +327,7 @@ export default async function Page({
                 ? `${best.marks.join("と")}が重なる日です。`
                 : `${best.marks[0]}にあたる日です。`}
               {best.inTerm
-                ? `${monthDayLabel(cal.termStart)}からの${month}月の月盤に入るので、下の本命星ごとの吉方位の表をそのまま使えます。`
+                ? `${monthDayLabel(cal.termStart)}からの${month}月の月盤に入るので、下の本命星別・吉方位の表をそのまま使えます。`
                 : `${monthDayLabel(cal.termStart)}の節入りより前なので、方位は前の月の月盤で確かめてください。`}
               {best.isWeekend &&
                 `向く日${cal.recommended.length}日のうち土日は${weekendCount}日で、その1日です。`}
@@ -398,16 +429,23 @@ export default async function Page({
           )}
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">
-            本命星ごとの吉方位（{cal.termStart}〜{cal.termEnd}）
+        <section className="mt-10" aria-labelledby={MONTHLY_DIRECTIONS_ID}>
+          {/* 他の頁から #honmei-directions で直接来る。スマホの固定ヘッダー分は globals.css の scroll-padding-top が空ける */}
+          <h2
+            id={MONTHLY_DIRECTIONS_ID}
+            className="scroll-mt-6 text-xl font-bold font-serif border-b border-theme-border pb-2"
+          >
+            {year}年{month}月の本命星別・吉方位（月盤）
           </h2>
-          <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+          <p className="mt-3 text-sm font-bold text-ink">
+            適用期間：{fullDateLabel(cal.termStart)}〜
+            {fullDateLabel(cal.termEnd)}
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-ink-muted">
             日取りが決まっても、向きが凶であれば意味がありません。九星気学の月は暦の1日ではなく
-            <b>節入り</b>で替わるため、この月盤が効くのは
-            <b>
-              {cal.termStart}から{cal.termEnd}まで
-            </b>
+            <b>節入り</b>
+            で替わるため、この月盤が効くのは
+            <b>上の適用期間</b>
             です。中宮は
             {STAR_NAMES[cal.centerStar]}。
           </p>
