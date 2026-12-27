@@ -113,17 +113,3 @@ describe("ログイン画面", () => {
     expect(src).toContain("if (!devUser) return;");
   });
 });
-
-describe("引越しシミュレータの例", () => {
-  const src = readFileSync(
-    join(REPO, "src", "app", "relocation", "simulator", "page.tsx"),
-    "utf8",
-  );
-
-  it("出発地の例が 1 か所にまとまっている", () => {
-    // 以前は運営者の自宅（町丁名と 4 桁の座標＝およそ 10m）が
-    // 8 か所にばらまかれていた。
-    expect(src).toContain("const EXAMPLE_START = {");
-    expect(src).toContain('name: "京都市下京区",');
-  });
-});

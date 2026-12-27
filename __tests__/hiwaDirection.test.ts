@@ -252,14 +252,11 @@ describe("説明が頁に出る", () => {
     );
   });
 
-  it("吉方位の調べ方・方位の理由・ホームの手順が同じ文を出す", () => {
+  it("吉方位の調べ方・方位の理由が同じ文を出す", () => {
     const root = join(__dirname, "..");
     for (const rel of [
       "src/app/houi/page.tsx",
       "src/components/houi/DirectionEffects.tsx",
-      "src/components/home/ConsultPanel.tsx",
-      "src/components/SolarTimeClock.tsx",
-      "src/components/TacticalMagneticMap.tsx",
     ]) {
       const src = readFileSync(join(root, rel), "utf-8");
       expect(src, rel).toContain("HIWA_EXPLANATION");

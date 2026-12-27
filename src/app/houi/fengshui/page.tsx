@@ -6,6 +6,7 @@ import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 import { FengShuiLookup } from "@/components/houi/FengShuiLookup";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
+import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { ActiveProfileBadge } from "@/components/profile/ActiveProfileBadge";
 import {
@@ -432,13 +433,13 @@ export default function Page() {
             </li>
             <li>
               <Link
-                href="/relocation/simulator"
+                href="/relocation/arbitrage"
                 className="font-semibold text-theme-link underline"
               >
-                引越し先を試算する
+                {coreRouteLabel("/relocation/arbitrage")}
               </Link>
               <span className="ml-1 text-slate-600 dark:text-ink-muted">
-                出発地と目的地を入れて、その移動の方位と時期を確かめます。
+                出発地と目的地を入れて、その移動の方位と街の家賃水準を確かめます。
               </span>
             </li>
           </ul>

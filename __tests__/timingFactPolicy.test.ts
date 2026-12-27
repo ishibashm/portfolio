@@ -16,8 +16,6 @@ function listFiles(dir: string, ext: string): string[] {
 const TARGET_FILES = [
   ...listFiles("src/components/timing", ".tsx"),
   ...listFiles("src/lib/timing", ".ts"),
-  "src/app/rekishi/page.tsx",
-  "src/app/koyomi-jijitsu/page.tsx",
 ];
 
 const FORBIDDEN_CODE_TOKENS = [
@@ -83,7 +81,7 @@ function hexToHsl(hex: string): { h: number; s: number; l: number } {
 
 describe("timing fact policy", () => {
   it("checks all target files exist and contain no client JS, green/red classes, or forbidden words", () => {
-    expect(TARGET_FILES.length).toBeGreaterThanOrEqual(8);
+    expect(TARGET_FILES.length).toBeGreaterThanOrEqual(6);
     for (const rel of TARGET_FILES) {
       const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
       for (const token of FORBIDDEN_CODE_TOKENS) {

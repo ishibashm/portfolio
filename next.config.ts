@@ -106,6 +106,61 @@ const nextConfig: NextConfig = {
         statusCode: 301,
       },
       {
+        source: "/relocation/timing",
+        destination: "/calendar",
+        statusCode: 301,
+      },
+      {
+        source: "/relocation/wealth",
+        destination: "/relocation/arbitrage",
+        statusCode: 301,
+      },
+      {
+        source: "/relocation/simulator",
+        destination: "/relocation/arbitrage",
+        statusCode: 301,
+      },
+      {
+        source: "/relocation/market",
+        destination: "/relocation/arbitrage",
+        statusCode: 301,
+      },
+      {
+        source: "/relocation/purchase",
+        destination: "/bunseki#life-calculators",
+        statusCode: 301,
+      },
+      {
+        source: "/relocation/total-cost",
+        destination: "/bunseki#life-calculators",
+        statusCode: 301,
+      },
+      {
+        source: "/houi/relocation-calendar",
+        destination: "/houi/planner",
+        statusCode: 301,
+      },
+      {
+        source: "/houi/bad-direction-breakdown",
+        destination: "/calendar",
+        statusCode: 301,
+      },
+      {
+        source: "/houi/fortune-compare",
+        destination: "/houi",
+        statusCode: 301,
+      },
+      {
+        source: "/rekishi",
+        destination: "/blog",
+        statusCode: 301,
+      },
+      {
+        source: "/koyomi-jijitsu",
+        destination: "/calendar",
+        statusCode: 301,
+      },
+      {
         // 凶方位への不安を扱う公開記事へ。削除した個人情報の記事は送らない。
         source: "/blog/when-you-cannot-avoid-a-bad-direction",
         destination: "/blog/does-bad-direction-last-60-years",

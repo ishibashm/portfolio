@@ -139,7 +139,7 @@ describe("ハコブ広告枠の表記と禁止語句の検査", () => {
     }
   });
 
-  it("市区町村・街探し・時期分析の各ページが1都3県判定を通してAffiliatePlacementを描画する", () => {
+  it("市区町村・街探しの各ページが1都3県判定を通してAffiliatePlacementを描画する", () => {
     const areaPage = readFileSync(
       join(process.cwd(), "src/app/houi/area/[code]/page.tsx"),
       "utf8",
@@ -156,13 +156,6 @@ describe("ハコブ広告枠の表記と禁止語句の検査", () => {
     expect(arbitragePage).toContain("hakobuOfferForPref(basePlace?.pref)");
     expect(arbitragePage).toContain("radiusKm !== null");
     expect(arbitragePage).toContain("<AffiliatePlacement");
-
-    const timingPage = readFileSync(
-      join(process.cwd(), "src/app/relocation/timing/page.tsx"),
-      "utf8",
-    );
-    expect(timingPage).toContain("hakobuOfferForPref(destPref)");
-    expect(timingPage).toContain("<AffiliatePlacement");
   });
 
   it("市区町村ページ（/houi/area/[code]）の描画が1都3県かつindex対象のみ広告枠と2カラムを出す", async () => {

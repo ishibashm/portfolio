@@ -144,8 +144,6 @@ const DATA_DAYS = {
   housing: toJstDay(housingStats.generatedAt),
   directions: jsonGeneratedAt("src/data/areaDirections.json"),
   calendar: jsonGeneratedAt("src/data/calendarClimatology.json"),
-  purchase: jsonGeneratedAt("src/data/purchaseStats.json"),
-  market: jsonGeneratedAt("src/data/marketStats.json"),
 };
 
 function sourceFiles(loc) {
@@ -216,8 +214,6 @@ function dataDaysFor(loc) {
   if (loc === "/calendar" || loc.startsWith("/calendar/")) {
     return [DATA_DAYS.calendar];
   }
-  if (loc === "/relocation/purchase") return [DATA_DAYS.purchase];
-  if (loc === "/relocation/market") return [DATA_DAYS.market];
   return [];
 }
 
@@ -755,7 +751,6 @@ module.exports = {
         "/",
         ...AREA_DATA_PATHS,
         "/houi/tenchusatsu",
-        "/houi/relocation-calendar",
         /* /blog は ISR になったのでビルドの一覧にも出る。ここにも足すのは、
            頁が再び動的になって一覧から落ちても、llms.txt が案内する
            入口がサイトマップから消えないようにするため。重複は
@@ -766,16 +761,9 @@ module.exports = {
            ここで足す。索引する頁（noindex ではなく、exclude にも
            当たらない）で、足さないと sitemap から漏れていた（監査 2026-11-10）。 */
         "/relocation/arbitrage",
-        /* クエリ無しは索引する。クエリ付きは頁側で noindex。
-           force-dynamic なので事前生成の一覧には出ない。 */
-        "/houi/fortune-compare",
         "/annai",
         /* 吉方位取りプランナー。クエリ無しは索引、クエリ付きは頁側で noindex。 */
         "/houi/planner",
-        /* 凶の内訳と、無理のない候補日／引越しの総額と見積もりの幅。
-           どちらもクエリ無しは索引、クエリ付きは頁側で noindex。 */
-        "/houi/bad-direction-breakdown",
-        "/relocation/total-cost",
       ].map((loc) => config.transform(config, loc)),
     ),
 };

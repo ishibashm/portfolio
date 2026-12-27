@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getClassicalMonthStar, getHonmeiStar } from "@/utils/ephemerisEngine";
@@ -157,19 +155,5 @@ describe("本命星は出生地の太陽時でずらさない（dashboard）", (
       }
     }
     expect(differing).toBeGreaterThan(0);
-  });
-
-  it("SolarTimeClock が太陽時から本命星を出す書き方に戻っていない", () => {
-    const src = readFileSync(
-      path.join(process.cwd(), "src/components/SolarTimeClock.tsx"),
-      "utf8",
-    );
-    const code = src
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/^\s*\/\/.*$/gm, "");
-    expect(code).not.toMatch(/birthSolarData/);
-    expect(code).not.toMatch(/getHonmeiStar\(\s*calculateSolarTime/);
-    expect(code).toMatch(/getHonmeiStar\(birthInstant\)/);
-    expect(code).toMatch(/getClassicalMonthStar\(birthInstant\)/);
   });
 });

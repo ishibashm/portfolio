@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getCurrentEnvironmentalFrequencies } from "@/utils/ephemerisEngine";
 import { calculateSolarTime } from "@/utils/solarTime";
@@ -66,17 +65,5 @@ describe("盤の内訳・タイミングの年月日盤は正午の盤", () => {
     // を除き、ほぼ全ての夜で 0 時前に翌日の日盤に変わっていた
     expect(sampledDays).toBe(53);
     expect(daysWithDrift).toBeGreaterThanOrEqual(45);
-  });
-
-  it("画面には displayEnv を渡す（env を直に渡す経路が戻っていない）", () => {
-    const code = readFileSync("src/components/SolarTimeClock.tsx", "utf8");
-    expect(code).toMatch(/envData=\{displayEnv\}/);
-    expect(code).toMatch(/<ConsultPanel[\s\S]{0,200}env=\{displayEnv\}/);
-    expect(code).not.toMatch(/envData=\{env\}/);
-    expect(code).not.toMatch(/<ConsultPanel[\s\S]{0,200}\senv=\{env\}/);
-    // displayEnv は盤（正午）と時盤・黄経（現在時刻）の合成
-    expect(code).toMatch(
-      /displayEnv[\s\S]{0,400}\.\.\.boardEnv[\s\S]{0,200}hourStar: env\.hourStar/,
-    );
   });
 });

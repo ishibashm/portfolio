@@ -46,14 +46,20 @@ const FLOW = [
   {
     slug: "compare-areas",
     step: "地域を絞る",
-    body: "方位が良い地域のなかから、所得や地価も見て住む場所の候補を選びます。",
-    target: { href: "/relocation/wealth", label: "移住先の地域を比べる" },
+    body: "方位が良い地域のなかから、家賃の水準や空き家率も見て住む場所の候補を選びます。",
+    target: {
+      href: "/relocation/arbitrage",
+      label: coreRouteLabel("/relocation/arbitrage") ?? "",
+    },
   },
   {
     slug: "simulate",
-    step: "移動を検証する",
-    body: "候補地への移動が、方位とタイミングの面で成り立つかを試算します。",
-    target: { href: "/relocation/simulator", label: "引越し先を試算する" },
+    step: "時期を計画する",
+    body: "これからの吉方位の日と行き先を、日帰り・宿泊・移転の目的別に計画します。",
+    target: {
+      href: "/houi/planner",
+      label: coreRouteLabel("/houi/planner") ?? "吉方位取りを計画する",
+    },
   },
   {
     slug: "find-property",

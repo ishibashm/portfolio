@@ -163,7 +163,7 @@ const LAND_PRICE_SKIPPED = {
 /** 判断ラインのうち、行動に移す道具が決まっているもの。 */
 const NEXT_STEP: Readonly<Record<string, HomeDigestLink>> = {
   move: { href: "/calendar", label: "日取りを選ぶ" },
-  loan: { href: "/relocation/purchase", label: "購入の相場を見る" },
+  loan: { href: "/bunseki#life-calculators", label: "暮らしの試算を見る" },
 };
 
 /** 地価・不動産はホームに載せない（年 1 回の統計で、今日の行動の材料ではない）。 */

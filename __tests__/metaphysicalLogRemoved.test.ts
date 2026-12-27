@@ -49,13 +49,4 @@ describe("データベースに保存（撤去済み）", () => {
     );
     expect(callers.map((f) => path.relative(ROOT, f))).toEqual([]);
   });
-
-  it("書き出しの導線は残っている（撤去しすぎていないこと）", () => {
-    // 盤を残す用途はこちらが担う。両方消すと利用者の手が無くなる。
-    const clock = fs.readFileSync(
-      path.join(ROOT, "src/components/SolarTimeClock.tsx"),
-      "utf8",
-    );
-    expect(clock).toContain("exportMasterTelemetry");
-  });
 });

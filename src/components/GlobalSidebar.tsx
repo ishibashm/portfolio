@@ -21,7 +21,6 @@ const loadSupabase = () =>
 const subscribeAuthCookie = () => () => {};
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import {
-  BarChart3,
   BookOpen,
   Bookmark,
   Calendar,
@@ -34,13 +33,11 @@ import {
   Home,
   LogIn,
   LogOut,
-  Map,
   MapPin,
   Menu,
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
-  Route,
   TrendingUp,
   UserRound,
   X,
@@ -103,15 +100,11 @@ const PUBLIC_ITEMS = [
 // 表示順・表示名は「引越しを決めるまでの順序」にしてある。
 const CORE_ICONS: Record<string, LucideIcon> = {
   "/relocation/arbitrage": TrendingUp,
-  "/relocation/timing": CalendarRange,
-  "/relocation/market": BarChart3,
-  "/relocation/simulator": Route,
-  "/relocation/wealth": Map,
   "/houi": Compass,
   "/houi/fengshui": Home,
   "/houi/area": MapPin,
   "/houi/today": Clock,
-  "/houi/relocation-calendar": CalendarRange,
+  "/houi/planner": CalendarRange,
   "/houi/tenchusatsu": Compass,
   "/calendar": Calendar,
   "/bunseki": ChartLine,

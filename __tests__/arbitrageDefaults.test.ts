@@ -45,21 +45,6 @@ const PAGE = join(
 );
 const src = readFileSync(PAGE, "utf8").split("\r\n").join("\n");
 
-/**
- * 「引っ越し時期を探す」は /relocation/timing へ移管した（#603）。
- * 走査が無効な理由（生年月日の未入力）を出すのはそちらになったので、
- * この 1 件だけ時期分析の頁を読む。
- */
-const TIMING_PAGE = join(
-  process.cwd(),
-  "src",
-  "app",
-  "relocation",
-  "timing",
-  "page.tsx",
-);
-const timingSrc = readFileSync(TIMING_PAGE, "utf8").split("\r\n").join("\n");
-
 describe("方位で街を探す頁の既定値", () => {
   it("ページを読めている（空回りしていない）", () => {
     expect(src.length).toBeGreaterThan(10000);
@@ -115,16 +100,5 @@ describe("方位で街を探す頁の既定値", () => {
     expect(src).toMatch(
       /const setBase = useCallback\(\s*\(lat: number, lon: number, name\?: string\) =>/,
     );
-  });
-
-  it("走査が無効な理由に生年月日が入っている（移管先の時期分析）", () => {
-    // 以前は出発地の分しか無く、生年月日だけ未入力だとボタンが灰色の
-    // まま理由が読めなかった（#160）。移管後は時期分析の頁が
-    // canScan と missingLabel で同じ役割を持つ。
-    expect(timingSrc.length).toBeGreaterThan(1000);
-    expect(timingSrc).toContain(
-      "Boolean(settings?.baseLon && settings?.birthDate)",
-    );
-    expect(timingSrc).toContain('settings?.birthDate ? null : "生年月日"');
   });
 });

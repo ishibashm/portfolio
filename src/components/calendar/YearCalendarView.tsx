@@ -252,10 +252,10 @@ export function YearCalendarView({ cal }: { cal: YearlyCalendar }) {
                 {year}年の吉方位・凶方位を本命星別に見る
               </Link>
               <Link
-                href="/houi/relocation-calendar"
+                href="/houi/planner"
                 className="px-4 py-2 rounded-full border border-theme-border bg-theme-surface text-ink font-bold text-xs hover:border-accent"
               >
-                生年月日から引越しできる期間を出す
+                吉方位取りを計画する
               </Link>
             </div>
           </div>

@@ -10,7 +10,7 @@ export const SHIRUBE_INVITATIONS = [
     id: "days",
     label: "吉日を知りたい",
     question: "引越しの吉日を知りたいです。",
-    calculationHref: "/relocation/timing",
+    calculationHref: "/calendar",
   },
   {
     id: "star",

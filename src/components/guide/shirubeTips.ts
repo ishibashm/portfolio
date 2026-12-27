@@ -108,36 +108,22 @@ const CALENDAR_TIPS: readonly ShirubeTip[] = [
     when: "enter",
   },
   {
-    id: "calendar-reloc",
-    text: "引越しできる日の一覧とも見比べられます",
-    link: { href: "/houi/relocation-calendar", label: "引越しできる日の一覧" },
+    id: "calendar-planner",
+    text: "これからの吉方位取りプランも見比べられます",
+    link: { href: "/houi/planner", label: "吉方位取りを計画する" },
     when: "idle",
   },
 ];
 
-const RELOCATION_CALENDAR_TIPS: readonly ShirubeTip[] = [
+const HOUI_PLANNER_TIPS: readonly ShirubeTip[] = [
   {
-    id: "reloc-cal-enter",
-    text: "三盤がそろう日から候補をしぼれますよ",
+    id: "planner-enter",
+    text: "本命星と出発地から吉方位の日をしぼれますよ",
     when: "enter",
   },
   {
-    id: "reloc-cal-idle",
+    id: "planner-idle",
     text: "日ごとの詳しい暦もカレンダーで見られます",
-    link: { href: "/calendar", label: "引越しの日取りを選ぶ" },
-    when: "idle",
-  },
-];
-
-const TIMING_TIPS: readonly ShirubeTip[] = [
-  {
-    id: "timing-enter",
-    text: "色が濃い時期ほど動きやすい目安です",
-    when: "enter",
-  },
-  {
-    id: "timing-idle",
-    text: "具体的な日付は日取りカレンダーで選べます",
     link: { href: "/calendar", label: "引越しの日取りを選ぶ" },
     when: "idle",
   },
@@ -327,9 +313,8 @@ export const GENERIC_EMPTY_TIP: ShirubeTip = {
 export const ALL_ROUTE_TIP_SETS: Record<string, readonly ShirubeTip[]> = {
   "/": HOME_TIPS,
   "/houi/today": HOUI_TODAY_TIPS,
+  "/houi/planner": HOUI_PLANNER_TIPS,
   "/calendar": CALENDAR_TIPS,
-  "/houi/relocation-calendar": RELOCATION_CALENDAR_TIPS,
-  "/relocation/timing": TIMING_TIPS,
   "/annai": ANNAI_TIPS,
   "/guide": GUIDE_TIPS,
   "/profile": PROFILE_TIPS,
@@ -365,10 +350,7 @@ export function getTipsForRoute(
 
   if (p === "/") return HOME_TIPS;
   if (matchesPrefix(p, "/houi/today")) return HOUI_TODAY_TIPS;
-  if (matchesPrefix(p, "/houi/relocation-calendar")) {
-    return RELOCATION_CALENDAR_TIPS;
-  }
-  if (matchesPrefix(p, "/relocation/timing")) return TIMING_TIPS;
+  if (matchesPrefix(p, "/houi/planner")) return HOUI_PLANNER_TIPS;
   if (matchesPrefix(p, "/relocation/candidates")) return CANDIDATES_TIPS;
   if (matchesPrefix(p, "/calendar")) return CALENDAR_TIPS;
   if (matchesPrefix(p, "/annai")) return ANNAI_TIPS;

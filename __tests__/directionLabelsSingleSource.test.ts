@@ -95,22 +95,6 @@ describe("手元の表を持ち直していない", () => {
     expect(src).not.toContain('NOISE_GOU: "');
   });
 
-  it("地図の扇形の札は集約先を呼ぶ", () => {
-    const src = read("src/components/MagneticMapInner.tsx");
-    expect(src).toContain("directionLabelBadge");
-    // 手元の表（NOISE_VOID を「ボイド」と呼んでいた）を戻したら落ちる。
-    // 経緯を書いたコメントに言葉が出るので、返り値の形で見る。
-    expect(src).not.toContain("getStatusLabel");
-    expect(src).not.toContain('return "ボイド"');
-  });
-
-  it("天地人の凶の呼び名は集約先を呼ぶ", () => {
-    const src = read("src/components/nba/TenChiJinEvaluation.tsx");
-    expect(src).toContain("directionLabelName(status)");
-    // 破を「歳破」固定にしていた三項を戻したら落ちる。
-    expect(src).not.toContain('? "五黄殺"');
-  });
-
   it("カレンダーの凶の解説は状態コードで引く", () => {
     const src = read("src/components/realestate/AstroGridCalendar.tsx");
     // 日本語名を鍵にすると、呼び名を集約先で直した瞬間に引けなくなる。

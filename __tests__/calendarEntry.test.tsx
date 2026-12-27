@@ -54,9 +54,9 @@ describe("/calendar 入口の静的結論と年・月別導線", () => {
     }
   });
 
-  it("/relocation/timing と /houi へのリンクがある", () => {
-    expect(html.indexOf('href="/relocation/timing"')).toBeGreaterThan(0);
-    expect(html.indexOf('href="/relocation/timing"')).toBeLessThan(toolStart);
+  it("/houi/planner と /houi へのリンクがある", () => {
+    expect(html.indexOf('href="/houi/planner"')).toBeGreaterThan(0);
+    expect(html.indexOf('href="/houi/planner"')).toBeLessThan(toolStart);
     expect(html.indexOf('href="/houi"')).toBeGreaterThan(0);
     expect(html.indexOf('href="/houi"')).toBeLessThan(toolStart);
   });

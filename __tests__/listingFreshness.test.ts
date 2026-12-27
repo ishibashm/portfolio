@@ -175,23 +175,7 @@ describe("静止した数字の断り", () => {
     }
   });
 
-  it("家賃市場の分析は、止めたことを書いている", () => {
-    /*
-      **「毎晩の巡回データから自動更新」と書いていた**（2026-09-20 に訂正）。
-      この頁が読む marketStats.json を焼く build_market_stats.ts は
-      scrape-rentals.yml の中にしか無いので、巡回を止めた時点で
-      **0 件にはならず、その日の集計のまま止まっている。**
-
-      市区町村ページ・県ページは公開統計へ移したが、この頁は掲載そのものを
-      分析する道具なので置き換え先が無い。集計した時点を書いて残す。
-    */
-    const page = readFileSync(
-      join(process.cwd(), "src/app/relocation/market/page.tsx"),
-      "utf8",
-    );
-    expect(page).not.toContain("毎晩の巡回データから自動更新");
-    expect(page).toContain("listingSnapshotNote");
-    /* 道具の一覧の説明も同じ（頁だけ直すと入口で嘘が残る） */
+  it("道具の一覧に毎晩集計の古い文言が残っていない", () => {
     const structure = readFileSync(
       join(process.cwd(), "src/lib/siteStructure.ts"),
       "utf8",
@@ -199,18 +183,6 @@ describe("静止した数字の断り", () => {
     expect(structure).not.toContain(
       "ヘドニック回帰・分布分析・生存分析で毎晩集計する",
     );
-  });
-
-  it("家賃市場の metadata は集計日と更新停止を示し、毎晩とは言わない", () => {
-    const layout = readFileSync(
-      join(process.cwd(), "src/app/relocation/market/layout.tsx"),
-      "utf8",
-    );
-    expect(layout).toContain("LISTING_CRAWL_STOPPED_ON");
-    expect(layout).toContain("ヘドニック回帰・分布分析・生存分析");
-    expect(layout).toContain("以降は更新していません");
-    expect(layout).not.toContain("毎晩");
-    expect(layout).not.toContain("毎日更新");
   });
 
   it("県ページももう掲載の数字を出していない", () => {

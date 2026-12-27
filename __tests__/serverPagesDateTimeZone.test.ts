@@ -39,7 +39,7 @@ describe("サーバで描く頁の日付は日本時間", () => {
 
   it("見張りが空回りしていない（サーバの頁を読めている）", () => {
     expect(files.length).toBeGreaterThan(20);
-    expect(files.some((p) => p.endsWith("purchase/page.tsx"))).toBe(true);
+    expect(files.some((p) => p.endsWith("houi/today/page.tsx"))).toBe(true);
   });
 
   it("timeZone の無い ja-JP の日付書式が残っていない", () => {

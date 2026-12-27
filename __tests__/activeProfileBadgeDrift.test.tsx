@@ -1,8 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 /**
  * 使用中のプロフィールと、道具が実際に使う出発地が食い違ったとき、札が
@@ -111,31 +109,5 @@ describe("札: 出発地の食い違い", () => {
     expect(
       screen.queryByRole("button", { name: "登録した出発地に戻す" }),
     ).toBeNull();
-  });
-});
-
-describe("シミュレータの地図は、登録した住まいに書かない", () => {
-  const src = readFileSync(
-    join(process.cwd(), "src/app/relocation/simulator/page.tsx"),
-    "utf8",
-  );
-
-  it("onStartLocationChange が base_lat / base_lon を保存しない", () => {
-    const handler = src.match(
-      /onStartLocationChange=\{\(lat, lon, name\) => \{[\s\S]*?\n\s*\}\}/,
-    )?.[0];
-    expect(handler).toBeDefined();
-    /* 経緯を書いた註は除いて、コードだけを見る */
-    const code = handler!.replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(code).not.toMatch(/base_lat|base_lon|saveUnifiedConfig/);
-    expect(handler).toContain("saveDraft(");
-  });
-
-  it("saveUnifiedConfig の型が住まいの座標を受けない（戻せば tsc が止める）", () => {
-    const sig = src.match(
-      /const saveUnifiedConfig = async \(updatedFields: \{[\s\S]*?\}\)/,
-    )?.[0];
-    expect(sig).toBeDefined();
-    expect(sig).not.toMatch(/base_lat|base_lon/);
   });
 });

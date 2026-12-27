@@ -163,8 +163,8 @@ ${AREAS.length.toLocaleString("en-US")}。${AREA_GENERATED_AT.slice(0, 10)} 時�
 
 ### データの出どころ
 - 家賃の水準と空き家率: e-Stat（総務省 住宅・土地統計調査）の公式 API。
-- 購入の相場と持ち込み査定: 国土交通省 不動産情報ライブラリの成約価格（売り出し価格ではなく、実際に取引が成立した額）と、地価公示・地価調査。
-- 家賃相場の分析（${baseUrl}/relocation/market）: 賃貸ポータルの掲載を集計した結果です。掲載の取り込みは各サイトの規約に従って止めたので、集計はその時点までのものです。物件の掲載そのものは出していません。
+- 地価公示・成約価格の参考水準: 国土交通省 不動産情報ライブラリの成約価格（売り出し価格ではなく、実際に取引が成立した額）と、地価公示・地価調査。
+- 賃貸掲載の集計スナップショット（公開 MCP の rental_market_stats）: 賃貸ポータルの掲載を集計した結果です。掲載の取り込みは各サイトの規約に従って止めたので、集計はその時点までのものです。物件の掲載そのものは出していません。
 - 市区町村の代表点: geolonia/japanese-addresses の公開データ。
 
 ---
@@ -181,7 +181,7 @@ Streamable HTTP・stateless・POST のみ。匿名で使えます。計算は画
 - judge_time_slots: 明示した生年月日・緯度・経度から、1日12刻の可否（動いてよい／ふつう。刻単位の天中殺は使わず isVoid は常に false）と刻の九星を返す。includeBoard=true なら九星配置も返す
 - judge_hourly_directions: 日付必須、location（lat/lon）省略時は名古屋。本命星honmeiStarか生年月日birthDateは任意（同時指定不可）。judge_time_slotsと同じ真太陽時の12刻について時盤の八方位を返す。五黄殺・暗剣殺は全員に凶。未指定時の他方位はneutral（未判定）。色は既存KYUSEI.colorの時盤中宮の九星色で個人別ではない。年・月・日盤、時破、空亡は合成しない
 - get_today_directions: 今日（date 指定も可）の本命星別の日盤と時間帯ごとの吉方位。東京基準。時間帯が要らないときは includeHours=false を指定すると、今日と明日の日盤だけの軽い応答になる
-- find_relocation_windows: 年盤・月盤の使える方位と強さが同じ連続期間、天中殺の年・月、3盤そろう日を返す。既定600日、30〜730日。天中殺は既定weaken。入力: birthDate（必須YYYY-MM-DD）、birthTime（任意HH:MM・JST）、lon（必須122〜154）、from（既定今日JST）、days、tenchusatsuMode、involuntaryMove、directionFilterMode。出力: windows（from/to/days/directions/bestTier/allDirectionsBad/tenchusatsu）、tripleDays（最大200日）とtripleDaysTotal、summary。ページ: /houi/relocation-calendar。
+- find_relocation_windows: 年盤・月盤の使える方位と強さが同じ連続期間、天中殺の年・月、3盤そろう日を返す。既定600日、30〜730日。天中殺は既定weaken。入力: birthDate（必須YYYY-MM-DD）、birthTime（任意HH:MM・JST）、lon（必須122〜154）、from（既定今日JST）、days、tenchusatsuMode、involuntaryMove、directionFilterMode。出力: windows（from/to/days/directions/bestTier/allDirectionsBad/tenchusatsu）、tripleDays（最大200日）とtripleDaysTotal、summary。関連ページ: /houi/planner。
 - find_auspicious_days: 期間内で、八方位それぞれに動ける日（三盤吉・吉日）を集計する。bestDays[].kanshi に各候補日の年月日干支（JST正午）、solarTerms に走査期間の二十四節気を追加
 - get_month_directions: 月盤の本命星別の吉方位。year・month 必須。star（1〜9）を省くと9星の一覧（吉・凶と理由・平、中宮、適用期間）を1回で返す。${baseUrl}/calendar の月の頁の表と同じ
 - get_year_directions: 年盤の本命星別の吉方位。year 必須、star 任意で、形は月盤の一覧と同じ。適用期間は立春の日〜翌年の立春の前日（日本時間）。1月〜立春前は前年を指定する。${baseUrl}/houi の年の頁の早見表と同じ。引越しは年盤と月盤の両方で見る

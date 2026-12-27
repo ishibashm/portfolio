@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { kanshiAt, solarTermsForYear } from "@/lib/kanshi";
 import { calculateMcpDirections } from "@/lib/mcpDirections";
@@ -231,9 +230,6 @@ describe("占いの観点", () => {
     const missing = fortuneCompareFromQuery({ compare: "1" });
     expect(missing.status).toBe("error");
     expect(fortuneCompareQueryPresent({ compare: "1" })).toBe(true);
-    const page = readFileSync("src/app/houi/fortune-compare/page.tsx", "utf8");
-    expect(page).not.toMatch(/["']use client["']/);
-    expect(page).not.toMatch(/localStorage|sessionStorage|saveSettings/);
   });
 
   it("11件目と実在しない日付は受け取らない", () => {

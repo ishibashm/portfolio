@@ -3,9 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { POST as postAnnaiGo } from "@/app/annai/go/route";
 import { generateMetadata } from "@/app/annai/page";
-import KenshoPage, { metadata as kenshoMetadata } from "@/app/kensho/page";
 import McpGuidePage, { metadata as mcpMetadata } from "@/app/mcp/page";
-import { KENSHO_PLANNED_THEMES, KENSHO_PRINCIPLES } from "@/lib/kenshoPlan";
 import { loadMcpToolCatalog } from "@/lib/mcpToolCatalog";
 import {
   GUIDE_AI_PAUSED_TEXT,
@@ -983,35 +981,7 @@ describe("/annai metadata", () => {
   });
 });
 
-describe("/kensho と /mcp のページ検証", () => {
-  it("/kensho は結論や数値の結果を出しておらず、13テーマすべてが計画中である", () => {
-    expect(kenshoMetadata.title).toBe(
-      "たしかめる｜占いや言い伝えを公的データで検証する",
-    );
-    expect(kenshoMetadata.alternates?.canonical).toBe("/kensho");
-    expect(kenshoMetadata.robots).toBeUndefined();
-
-    expect(KENSHO_PRINCIPLES.length).toBe(6);
-    expect(KENSHO_PLANNED_THEMES).toHaveLength(13);
-    for (const theme of KENSHO_PLANNED_THEMES) {
-      expect(theme.status).toBe("計画中");
-    }
-
-    const html = renderToStaticMarkup(KenshoPage());
-    expect(html).toContain("計画中");
-    expect(html).toContain("丙午");
-    expect(html).toContain("六曜");
-    expect(html).toContain("厄年");
-    expect(html).toContain("九星気学");
-    expect(html).toContain("奇門遁甲");
-    expect(html).toContain("姓名判断");
-    expect(html).toContain("手相");
-    expect(html).toContain('href="/annai"');
-    expect(html).toContain('href="/mcp"');
-    // 架空の統計結果（p値の実測値や有意差の結論など）が含まれないこと
-    expect(html).not.toMatch(/p\s*[<>=]\s*0\.\d+/i);
-  });
-
+describe("/mcp のページ検証", () => {
   it("/mcp は createMcpServer() から listTools() で公開19道具の一覧を生成し、上限とセキュリティ方針を表示する", async () => {
     expect(mcpMetadata.title).toBe(
       "MCPで使う｜AIアシスタントから方位と暦の計算を呼ぶ",

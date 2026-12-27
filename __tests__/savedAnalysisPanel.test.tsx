@@ -1,8 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { SavedAnalysisPanel } from "@/components/relocation/SavedAnalysisPanel";
 import { MCP_URL, readSavedAnalyses } from "@/lib/timingReport";
@@ -227,17 +225,5 @@ describe("アカウントに保存（ログイン中だけ）", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/saved-analyses?id=c1", {
       method: "DELETE",
     });
-  });
-});
-
-describe("時期の頁に置いてある", () => {
-  it("/relocation/timing が lib/timingReport の文書でパネルを出す", () => {
-    const src = readFileSync(
-      join(process.cwd(), "src/app/relocation/timing/page.tsx"),
-      "utf8",
-    );
-    expect(src).toContain("<SavedAnalysisPanel");
-    expect(src).toContain('kind="timing"');
-    expect(src).toContain("buildTimingReport(");
   });
 });

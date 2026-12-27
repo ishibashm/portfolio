@@ -72,19 +72,16 @@ export default function CalendarPage() {
               <p className="text-ink-muted mt-3 max-w-2xl text-sm md:text-base leading-relaxed">
                 契約・搬出入・入居の日を決めるためのカレンダーです。六曜、天赦日、一粒万倍日、月相を日ごとに突き合わせて表示します。
               </p>
-              {/* 「時期を選ぶ」道具は 2 本ある。役割の違いを両方の冒頭に
-                  書かないと、どちらを開けばいいか初見で分からない
-                  （/relocation/timing 側にも対になる案内がある）。 */}
               <p className="text-ink-muted mt-2 max-w-2xl text-xs leading-relaxed">
-                ここは<b>暦注で日を確かめる</b>
-                画面です。方位ごとの吉凶の段階評価で先に候補日を絞るときは
+                ここは<b>暦注と三盤で日を確かめる</b>
+                画面です。日帰り・宿泊・移転の吉方位と行き先をまとめて計画するときは
                 <Link
-                  href="/relocation/timing"
+                  href="/houi/planner"
                   className="mx-1 font-semibold text-accent underline"
                 >
-                  引越し時期の分析
+                  吉方位取りを計画する
                 </Link>
-                を使ってください。
+                も使えます。
               </p>
             </div>
           </div>
@@ -204,10 +201,10 @@ export default function CalendarPage() {
               本命星と吉方位を調べる
             </Link>
             <Link
-              href="/houi/bad-direction-breakdown"
+              href="/houi/planner"
               className="px-5 py-2.5 rounded-full border border-theme-border bg-theme-surface text-xs font-bold hover:border-accent"
             >
-              凶の内訳と、都合から絞る候補日
+              吉方位取りを計画する
             </Link>
             <Link
               href="/relocation/arbitrage"
@@ -223,34 +220,6 @@ export default function CalendarPage() {
         <div className="mt-10">
           <CosmicCalendar />
         </div>
-
-        <section className="mt-10 border-t border-theme-border pt-6 space-y-2 text-xs text-ink-muted">
-          <h2 className="text-sm font-bold font-serif text-ink">
-            暦の吉凶とは別の事実の記録
-          </h2>
-          <ul className="space-y-1.5">
-            <li>
-              <Link
-                href="/koyomi-jijitsu"
-                prefetch={false}
-                className="font-bold text-accent underline hover:opacity-80"
-              >
-                年間の事実カレンダー（天文の事実・公表日程）
-              </Link>
-              ：惑星逆行・日食・月食・黄経の入りと、消費者物価指数や地価公示などの公表日程を1年ぶんで見渡せます。
-            </li>
-            <li>
-              <Link
-                href="/rekishi"
-                prefetch={false}
-                className="font-bold text-accent underline hover:opacity-80"
-              >
-                意思決定の歴史観点（参考ライブラリ）
-              </Link>
-              ：占術・暦から共同体の手続き・統計まで、人が決断に使ってきた手がかり19項目を並べています。
-            </li>
-          </ul>
-        </section>
       </main>
     </div>
   );

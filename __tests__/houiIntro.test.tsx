@@ -61,7 +61,7 @@ describe("/houi 冒頭の説明と調べ方手順", () => {
     for (const href of [
       "/houi/area",
       "/relocation/arbitrage",
-      "/relocation/timing",
+      "/houi/planner",
       "/calendar",
       "/guide/honmei",
     ]) {

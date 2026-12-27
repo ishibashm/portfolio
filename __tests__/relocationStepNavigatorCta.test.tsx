@@ -18,9 +18,9 @@ describe("3 ステップ導線の次の一歩", () => {
     expect(html).not.toContain('href="/relocation/candidates"');
   });
 
-  it("引越しできる期間の一覧と、試算へ向ける", () => {
-    expect(html).toContain('href="/houi/relocation-calendar"');
-    expect(html).toContain("引越しできる期間を一覧で見る");
-    expect(html).toContain('href="/relocation/simulator"');
+  it("吉方位取りプランナーと、方位で街を探すへ向ける", () => {
+    expect(html).toContain('href="/houi/planner"');
+    expect(html).toContain("吉方位取りを計画する");
+    expect(html).toContain('href="/relocation/arbitrage"');
   });
 });

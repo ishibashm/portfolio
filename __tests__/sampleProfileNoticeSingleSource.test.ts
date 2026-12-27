@@ -54,7 +54,7 @@ describe("未登録の断りは 1 つの部品に寄っている", () => {
 
   it("見張りが空回りしていない（既定値を持つファイルを見つけている）", () => {
     expect(files.length).toBeGreaterThan(0);
-    expect(files.some((f) => f.endsWith("SolarTimeClock.tsx"))).toBe(true);
+    expect(files.some((f) => f.endsWith("SampleProfileNotice.tsx"))).toBe(true);
   });
 
   it("画面ごとの独自の見出しを持っていない", () => {
