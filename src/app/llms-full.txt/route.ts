@@ -183,7 +183,7 @@ ${AREAS.length.toLocaleString("en-US")}。${AREA_GENERATED_AT.slice(0, 10)} 時�
 ## 道具として呼ぶ（MCP）
 
 ${baseUrl}/api/mcp で MCP（Model Context Protocol）のサーバーを公開しています。
-Streamable HTTP・stateless・POST のみ。匿名で使えます。計算は画面と同じ関数、記事と賃貸掲載は読み取りだけです。道具は18個です。賃貸掲載は最終確認から30日を過ぎたものと掲載期限切れを除き、連絡先・取込メール・お気に入りは返しません。スクレイピングと有料APIは呼びません。
+Streamable HTTP・stateless・POST のみ。匿名で使えます。計算は画面と同じ関数、記事と賃貸掲載は読み取りだけです。道具は19個です。賃貸掲載は最終確認から30日を過ぎたものと掲載期限切れを除き、連絡先・取込メール・お気に入りは返しません。スクレイピングと有料APIは呼びません。
 
 - get_honmei_star: 生年月日から本命星（九星）と天中殺の干支を返す。追加項目 kanshi（年月日）、solarTerms（出生年の24節気）、boundaryAlternatives（時刻不明の境界候補）、calendarBasis
 - get_kanshi: 生年月日から年月日の六十干支、日柱由来の空亡（kanshi.voidBranches）、各柱の干支併臨年（kanshiHeirin）、二十四節気の計算時刻（solarTerms）を返す。1900〜2100年の YYYY-MM-DD または日時を受け付け、時差省略はJST。日付だけは正午の代表値で、節入り当日は前後両候補とそれぞれの併臨年も返す
@@ -193,6 +193,8 @@ Streamable HTTP・stateless・POST のみ。匿名で使えます。計算は画
 - judge_hourly_directions: 日付必須、location（lat/lon）省略時は名古屋。本命星honmeiStarか生年月日birthDateは任意（同時指定不可）。judge_time_slotsと同じ真太陽時の12刻について時盤の八方位を返す。五黄殺・暗剣殺は全員に凶。未指定時の他方位はneutral（未判定）。色は既存KYUSEI.colorの時盤中宮の九星色で個人別ではない。年・月・日盤、時破、空亡は合成しない
 - find_relocation_windows: 年盤・月盤の使える方位と強さが同じ連続期間、天中殺の年・月、3盤そろう日を返す。既定600日、30〜730日。天中殺は既定weaken。入力: birthDate（必須YYYY-MM-DD）、birthTime（任意HH:MM・JST）、lon（必須122〜154）、from（既定今日JST）、days、tenchusatsuMode、involuntaryMove、directionFilterMode。出力: windows（from/to/days/directions/bestTier/allDirectionsBad/tenchusatsu）、tripleDays（最大200日）とtripleDaysTotal、summary。ページ: /houi/relocation-calendar。
 - find_auspicious_days: 期間内で、八方位それぞれに動ける日（三盤吉・吉日）を集計する。bestDays[].kanshi に各候補日の年月日干支（JST正午）、solarTerms に走査期間の二十四節気を追加
+- get_month_directions: 月盤の本命星別の吉方位。year・month 必須。star（1〜9）を省くと9星の一覧（吉・凶と理由・平、中宮、適用期間）を1回で返す。${baseUrl}/calendar の月の頁の表と同じ
+- get_year_directions: 年盤の本命星別の吉方位。year 必須、star 任意で、形は月盤の一覧と同じ。適用期間は立春の日〜翌年の立春の前日（日本時間）。1月〜立春前は前年を指定する。${baseUrl}/houi の年の頁の早見表と同じ。引越しは年盤と月盤の両方で見る
 - search_articles: キーワード・話題で公開記事のtitle・slug・description・URL・publishedAt・tagsを最大5件返す。
 - get_article: slugで公開記事の見出し別の節を最大4000文字まで返す。DBのBlogPostを読み取り、空・接続失敗時はMarkdownへ落ちる。draftは返さず、書き込み・個人データへのアクセスはしない。
 - search_rentals: 公開されていた賃貸掲載を条件で探す。都道府県・市区町村・家賃上限（既定は管理費込み）・間取り・面積・駅徒歩・築年数。既定10件、最大20件。駅名は無く徒歩分だけ。起点の緯度経度を両方渡すと真北の伝統区分で方位を添える。吉凶は含まない

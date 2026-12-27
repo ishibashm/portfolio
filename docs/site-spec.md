@@ -469,9 +469,13 @@ Supabase Auth（Google ログイン）。NextAuth ではない。
 以前 history と export が匿名で 200 を返し、住所・生年月日・座標が読めていた。
 
 `/api/mcp`（MCP、Streamable HTTP）は**認証を掛けない。**返すのは匿名で画面から
-得られる10ツール（公開記事の検索と抜粋・本命星・年月日の干支・八方位の吉凶・吉日・市区町村検索・市区町村と県の方位別一覧・刻の可否と九星）で、
+得られるものと公開記事・公開されていた賃貸掲載だけ（道具の一覧は `lib/mcpServer` の `MCP_PUBLIC_TOOL_NAMES` が正）で、
 個人データには触らない。記事だけはDBのBlogPostを読み取り、書き込みはしない。
 物件の走査・管理系・個人データを読む道具はここに置かない。
+
+`get_month_directions`（star 省略時）と `get_year_directions` は9星の一覧を返す。値は `/calendar/YYYY-MM` の
+月盤の表・`/houi/{年}` の早見表と同じ関数から出す（`lib/starDirectionLists`）。年盤の期間は立春の日〜翌年の
+立春の前日。切り替えの時刻も返す（日単位の判定は正午の時点で見るため、立春が正午より後の年は翌日から切り替わる）。
 
 `POST /api/mcp-chain` は認証不要。SDK Client と InMemoryTransport でリクエストごとの
 `createMcpServer()` に直結する。個人用MCPは使わず、入力は保存しない。記事道具だけは公開記事のDB読み取りを行う。
