@@ -32,87 +32,6 @@ const read = (...parts: string[]) =>
 const asLiteral = (src: string) =>
   stringLiteralsContaining(src, FORMER_BIRTH_DATE);
 
-describe("引越しシミュレータ", () => {
-  const src = read("src", "app", "relocation", "simulator", "page.tsx");
-
-  it("ページを読めている（空回りしていない）", () => {
-    expect(src.length).toBeGreaterThan(10000);
-    expect(src).toContain("hasOwnInput");
-  });
-
-  it("運営者の生年月日がコードに残っていない", () => {
-    expect(asLiteral(src)).toEqual([]);
-  });
-
-  it("生年月日の初期値が空", () => {
-    expect(src).toContain('const [birthDate, setBirthDate] = useState("");');
-  });
-
-  it("例を開いたときは、例だと分かる生年月日を入れる", () => {
-    expect(src).toContain('const EXAMPLE_BIRTH_DATE = "1990-01-01T12:00";');
-    expect(src).toContain("setBirthDate(EXAMPLE_BIRTH_DATE);");
-  });
-
-  it("下書きに生年月日を保存し、あるときだけ判定まで戻す", () => {
-    // 既定値を外す前は保存していなかった。保存しないままだと、下書きを
-    // 復元した人の生年月日だけが空になり「今日生まれ」に落ちる。
-    expect(src).toContain("birthDate: bDate,");
-    expect(src).toContain(
-      'if (typeof draft.birthDate === "string" && draft.birthDate) {',
-    );
-  });
-
-  it("何も入れていない人には入口だけを出す門が残っている", () => {
-    expect(src).toContain("{!hasOwnInput ? (");
-  });
-});
-
-describe("時期ヒートマップ", () => {
-  const src = read("src", "app", "relocation", "timing", "page.tsx");
-
-  it("ページを読めている（空回りしていない）", () => {
-    expect(src.length).toBeGreaterThan(5000);
-    expect(src).toContain("canScan");
-  });
-
-  it("運営者の生年月日がコードに残っていない", () => {
-    expect(asLiteral(src)).toEqual([]);
-  });
-
-  it("生年月日が無ければ空のまま持つ", () => {
-    // 旧い鍵（arb_birthDate）を直に読むのはやめた。readSettingsSync が
-    // 正の設定へ引き上げたうえで返すので、この画面は正の設定だけを見る。
-    expect(src).toContain(
-      'birthDate: settingString(local, "birth_date") || "",',
-    );
-  });
-
-  it("揃っていないときは走査しない仕組みが残っている", () => {
-    expect(src).toContain(
-      "const canScan = Boolean(settings?.baseLon && settings?.birthDate);",
-    );
-  });
-});
-
-describe("天地人マトリクス", () => {
-  const src = read("src", "components", "nba", "TenChiJinEvaluation.tsx");
-
-  it("運営者の生年月日がコードに残っていない", () => {
-    expect(asLiteral(src)).toEqual([]);
-  });
-
-  it("生年月日の既定値が空", () => {
-    expect(src).toContain('birthDate = "",');
-  });
-
-  it("生年月日が無ければ指数を出さない", () => {
-    // parseSafeDate の既定は new Date()。空文字のまま計算させると
-    // 「今日生まれ」の本命星で総合シンクロ指数が出る。
-    expect(src).toContain("if (!birthDate) {");
-    expect(src).toContain("生年月日が未入力です。");
-  });
-});
-
 describe("/api/nba", () => {
   const src = read("src", "app", "api", "nba", "route.ts");
 
@@ -192,17 +111,5 @@ describe("/api/relocation/history", () => {
       "birth_date is not configured; skipping judgment snapshot",
     );
     expect(src).toContain("judgment snapshot failed (record is saved anyway):");
-  });
-});
-
-describe("移動履歴ページ", () => {
-  const src = read("src", "app", "relocation", "history", "page.tsx");
-
-  it("読めなかった理由を握りつぶさない", () => {
-    // 以前は res.ok が偽のとき何もせず、記録 0 件と見分けが付かなかった。
-    expect(src).toContain(
-      "const [loadError, setLoadError] = useState<string | null>(null);",
-    );
-    expect(src).toContain("記録を評価できませんでした");
   });
 });

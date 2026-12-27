@@ -42,13 +42,7 @@ describe("プランナーの月命星の注記は、計算と食い違わない"
 });
 
 describe("試算ガイドの凶の説明は、試算の判定に月命殺を含めない", () => {
-  it("試算画面は月命星を渡しておらず、ガイドも月命殺と言わない", () => {
-    const sim = readFileSync(
-      join(process.cwd(), "src/app/relocation/simulator/page.tsx"),
-      "utf8",
-    );
-    // calculateVectorCollision の呼び出しに getsuMeiStar を渡していない
-    expect(sim).not.toMatch(/getsuMeiStar/);
+  it("ガイドが月命殺と言わない", () => {
     const page = findGuidePage("simulate");
     expect(page).toBeDefined();
     const unlucky = page!.blocks

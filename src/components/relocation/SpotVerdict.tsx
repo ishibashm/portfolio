@@ -823,11 +823,11 @@ export function SpotVerdict({
               </button>
             )}
             <Link
-              href="/relocation/purchase"
+              href="/bunseki#life-calculators"
               prefetch={false}
               className="inline-flex min-h-[44px] items-center rounded-lg border border-theme-border dark:border-theme-border px-3 text-xs font-bold text-ink dark:text-ink hover:bg-theme-subtle dark:hover:bg-theme-subtle"
             >
-              成約価格・地価を見る（国交省の公開データ）
+              住宅ローン・暮らしの試算を見る
             </Link>
             {/* 入力欄を空にして札とピンを消す。覚えていた目的地も頁が消す
                 （onClearTarget）。入力欄を書き換えるだけでは目的地は残る */}

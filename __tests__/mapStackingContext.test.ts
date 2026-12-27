@@ -149,7 +149,7 @@ const LEAFLET_COMPONENTS = leafletComponents();
 
 describe("Leaflet を積む部品はすべて器を入れ物にしている", () => {
   it("部品を集められている（この検査自体が空回りしていない）", () => {
-    expect(LEAFLET_COMPONENTS.length).toBeGreaterThanOrEqual(5);
+    expect(LEAFLET_COMPONENTS.length).toBeGreaterThanOrEqual(2);
   });
 
   it.each(LEAFLET_COMPONENTS)("%s の器が入れ物になっている", (file) => {

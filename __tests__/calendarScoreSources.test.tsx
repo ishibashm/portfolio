@@ -104,8 +104,8 @@ describe("意味の分け方が画面に出ている", () => {
     expect(SOURCE).toContain("生年月日を入れると");
   });
 
-  it("方位の吉凶には出発地も要ると書き、時期分析へ送る", () => {
+  it("方位の吉凶には出発地も要ると書き、吉方位取りプランナーへ送る", () => {
     expect(SOURCE).toContain("出発地も要ります");
-    expect(SOURCE).toContain("/relocation/timing");
+    expect(SOURCE).toContain("/houi/planner");
   });
 });

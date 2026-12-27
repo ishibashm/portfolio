@@ -165,12 +165,6 @@ describe("時間帯の「動いてよい」は八門を見ない", () => {
     expect(codeOf("src/utils/kigaku.ts")).not.toMatch(
       /HACHIMON|getHourlyHachimon/,
     );
-    expect(codeOf("src/components/SolarTimeTable.tsx")).not.toMatch(
-      /hachimon/i,
-    );
-    expect(codeOf("src/components/home/HomePortal.tsx")).not.toMatch(
-      /hachimon/i,
-    );
     expect(codeOf("src/lib/timePhase.ts")).toMatch(/isOptimal:\s*isFavorable/);
   });
 });

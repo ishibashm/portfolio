@@ -761,7 +761,7 @@ export function AskPeoplePanel({
                               linkedToAccount
                                 ? "/account"
                                 : linkedToTiming
-                                  ? "/relocation/timing"
+                                  ? "/calendar"
                                   : "/relocation/arbitrage"
                             }
                             className="underline underline-offset-2"

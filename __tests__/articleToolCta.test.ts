@@ -73,11 +73,11 @@ describe("記事の主題に合った道具が出る", () => {
     expect(hrefs[0]).toBe("/calendar");
   });
 
-  it("家賃相場の記事には相場の分析", () => {
+  it("家賃相場の記事には方位と家賃水準の道具（方位で街を探す）", () => {
     const hrefs = toolsForArticle(
       tagsOf("how-we-analyze-the-rental-market"),
     ).map((t) => t.href);
-    expect(hrefs[0]).toBe("/relocation/market");
+    expect(hrefs[0]).toBe("/relocation/arbitrage");
   });
 
   it("凶方位の記事には物件検索（生年月日と出発地で答えが出る道具）", () => {
@@ -95,10 +95,8 @@ describe("記事の主題に合った道具が出る", () => {
     expect(hrefs).toContain("/relocation/arbitrage");
   });
 
-  it("「統計」だけでは相場の群に入れない（方位の裏づけの記事）", () => {
-    expect(
-      groupsForTags(tagsOf("is-there-statistical-evidence-for-houi")),
-    ).not.toContain("market");
+  it("「統計」だけでは検証の群に入れない（方位の裏づけの記事）", () => {
+    expect(groupsForTags(["統計"])).toEqual(["direction"]);
   });
 
   it("タグが何にも当たらなければ方位の道具（サイトの主題）", () => {

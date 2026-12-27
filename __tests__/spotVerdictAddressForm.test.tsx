@@ -126,9 +126,9 @@ describe("SpotVerdict address / station form and Gmail removal", () => {
     );
     expect(
       await screen.findByRole("link", {
-        name: "成約価格・地価を見る（国交省の公開データ）",
+        name: "住宅ローン・暮らしの試算を見る",
       }),
-    ).toHaveAttribute("href", "/relocation/purchase");
+    ).toHaveAttribute("href", "/bunseki#life-calculators");
   });
 
   it("updates ?q= via history.replaceState on successful form submit, preserves other params and hash, deletes q when empty, and skips requestedPoint", async () => {

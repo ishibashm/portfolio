@@ -22,10 +22,7 @@ import path from "node:path";
  * ここに載せない（載せると赤いままになり、見張りとして働かなくなる）。
  */
 const FILES = [
-  "src/components/SolarTimeClock.tsx",
   "src/components/TenchusatsuVisualizer.tsx",
-  "src/components/nba/TenChiJinEvaluation.tsx",
-  "src/app/relocation/simulator/page.tsx",
   "src/components/relocation/DirectionTierOverview.tsx",
   "src/components/relocation/FengShuiNote.tsx",
   "src/components/widgets/CosmicCalendar.tsx",

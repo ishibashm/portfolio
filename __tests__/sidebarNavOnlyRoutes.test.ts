@@ -16,9 +16,9 @@ import {
 */
 
 describe("ナビにだけ載せる道具（NAV_ONLY_ROUTES）", () => {
-  it("/bunseki は「たしかめる」群の /kensho の直後に並ぶ", () => {
+  it("/bunseki は「たしかめる」群に並ぶ", () => {
     const hrefs = navRoutesForGroup("verify", ["/annai"]).map((r) => r.href);
-    expect(hrefs).toEqual(["/kensho", "/bunseki", "/mcp"]);
+    expect(hrefs).toEqual(["/mcp", "/bunseki"]);
   });
 
   it("中核（CORE_ROUTES）には入れない。入れるとサイトマップと広告まで開く", () => {
@@ -66,11 +66,8 @@ describe("ナビにだけ載せる道具（NAV_ONLY_ROUTES）", () => {
     expect(src).not.toMatch(/CORE_ROUTES\.filter/);
   });
 
-  it("after が見つからなければ群の末尾に足す", () => {
-    // /kensho を除くと置き場の目印が無くなる
-    const hrefs = navRoutesForGroup("verify", ["/annai", "/kensho"]).map(
-      (r) => r.href,
-    );
+  it("after が無い・見つからなければ群の末尾に足す", () => {
+    const hrefs = navRoutesForGroup("verify", ["/annai"]).map((r) => r.href);
     expect(hrefs).toEqual(["/mcp", "/bunseki"]);
   });
 });

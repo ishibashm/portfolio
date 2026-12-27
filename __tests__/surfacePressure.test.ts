@@ -1,8 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import {
   JMA_LATEST_TIME_URL,
   fetchSurfacePressure,
@@ -12,7 +8,6 @@ import {
   pointFileParts,
   readPressure,
 } from "@/utils/surfacePressure";
-import { BioMagneticDashboard } from "@/components/BioMagneticDashboard";
 
 /**
  * 気圧（気象病モデルの入力）。
@@ -233,74 +228,5 @@ describe("気象病ペナルティとの符号の合わせ", () => {
 
     expect(falling.ansLoad).toBeGreaterThan(calm.ansLoad);
     expect(rising.ansLoad).toBe(calm.ansLoad);
-  });
-});
-
-describe("画面への配線", () => {
-  const read = (...p: string[]) =>
-    readFileSync(join(process.cwd(), ...p), "utf8")
-      .split("\r\n")
-      .join("\n");
-
-  it("SolarTimeClock が取得して pressureDrop に入れている", () => {
-    // ここが無かった。state と setter はあるのに setter を誰も呼ばず、
-    // 気象病モデルが常に「変化なし」で走っていた。
-    const src = read("src", "components", "SolarTimeClock.tsx");
-    expect(src).toContain("/api/surface-pressure?lat=");
-    // 応答が壊れている場合に備えて、値は先に取り出してから数として
-    // 確かめている（#332 以降）。呼んでいることだけを見る。
-    expect(src).toMatch(/setPressureDrop\((data\.drop|drop)\);/);
-    expect(src).toContain("pressure={pressureData}");
-    expect(src).not.toMatch(/open-meteo/i);
-    const util = read("src", "utils", "surfacePressure.ts");
-    expect(util).toContain("www.jma.go.jp/bosai/amedas");
-    expect(util).not.toMatch(/api\.open-meteo\.com/);
-  });
-
-  it("取れていないときに 0 を「変化なし」として見せない", () => {
-    // 以前は「--」を 3 つ並べた欄を描いたうえで、その下に断りを 1 行
-    // 添えていた。#1329 で**欄そのものを描かない**ようにしたので、
-    // 字面ではなく描いて確かめる（断りが消えていないことが要点で、
-    // 文言そのものは要点ではない）。
-    const html = renderToStaticMarkup(
-      createElement(BioMagneticDashboard, {
-        kpIndex: 3.1,
-        xrayFlux: "B5.0",
-        magneticF: 46890,
-        magneticD: -7.94,
-        magneticI: 49.56,
-        eot: 0,
-        pressure: null,
-      }),
-    );
-    // 0 を「変化なし」として見せない — 欄ごと出さない
-    expect(html).not.toContain("自律神経負荷");
-    expect(html).not.toContain("3時間変化");
-    // 取れていないことは消さない。負荷に入っていないことも言う
-    const text = html.replace(/<[^>]*>/g, "");
-    expect(text).toContain("地上気圧");
-    expect(text).toContain("負荷の計算に入っていません");
-  });
-
-  it("気圧が取れたときは気象庁の出典を出し、Open-Meteo は出さない", () => {
-    const html = renderToStaticMarkup(
-      createElement(BioMagneticDashboard, {
-        kpIndex: 3.1,
-        xrayFlux: "B5.0",
-        magneticF: 46890,
-        magneticD: -7.94,
-        magneticI: 49.56,
-        eot: 0,
-        pressure: { current: 1009.3, drop: -1.2 },
-      }),
-    );
-    const text = html.replace(/<[^>]*>/g, "");
-    expect(text).toContain("出典：");
-    expect(text).toContain("気象庁");
-    expect(text).toContain("現地気圧");
-    expect(html).toContain(
-      "https://www.jma.go.jp/bosai/map.html#contents=amedas",
-    );
-    expect(html).not.toMatch(/open-meteo/i);
   });
 });

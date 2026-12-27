@@ -160,10 +160,10 @@ describe("書き方の決めごと", () => {
     expect(body).not.toMatch(/\d{4}年\d{1,2}月\d{1,2}日生/);
   });
 
-  it("同伴者・プランナー・時期分析への導線がある", () => {
-    expect(md).toContain("(/relocation/simulator)");
+  it("街探し・プランナー・日取りへの導線がある", () => {
+    expect(md).toContain("(/relocation/arbitrage)");
     expect(md).toContain("(/houi/planner)");
-    expect(md).toContain("(/relocation/timing)");
+    expect(md).toContain("(/calendar)");
   });
 
   it("出典 5 件のリンクがある", () => {

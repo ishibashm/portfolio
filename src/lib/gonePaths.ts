@@ -11,6 +11,10 @@ export const GONE_PATHS: readonly string[] = [
   "/extract",
   "/practitioners",
   "/owners",
+  "/relocation/appraisal",
+  "/relocation/history",
+  "/relocation/yield",
+  "/kensho",
 ];
 
 export function isGonePath(pathname: string): boolean {

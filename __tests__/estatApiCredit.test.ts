@@ -18,7 +18,6 @@ import { ESTAT_API_CREDIT } from "@/lib/estatCredit";
  */
 
 const PAGES_USING_ESTAT_API = [
-  "src/app/relocation/wealth/page.tsx",
   /* 方位別の家賃・空き家率の札。文言は API の meta.credit をそのまま
      出す。route は文言を lib/estatCredit から引く（route ファイルは
      route 以外の名前を export できないので、実体はそちらにある） */
@@ -32,9 +31,6 @@ const PAGES_USING_ESTAT_API = [
   /* MCP の応答（search_municipality / area_directions / prefecture_summary）。
      画面と同じ数字を返すので、出どころも同じものを添える（2026-09-20）。 */
   "src/lib/mcpServer.ts",
-  /* 家賃市場の頁の公的な家賃の統計（消費者物価指数・小売物価統計調査の
-     民営家賃）。掲載の推移が止まったので置いた（2026-09-30）。 */
-  "src/components/relocation/OfficialRentSection.tsx",
   /* 県・市区町村の頁の、毎月の民営家賃（小売物価統計調査）の札（2026-10-01）。
      Search Console で「地名 家賃相場」の表示が多く、5 年ごとの統計だけ
      だった頁に、いつの値かを添えて並べた */

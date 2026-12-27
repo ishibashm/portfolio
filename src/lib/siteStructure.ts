@@ -37,7 +37,7 @@ import type { Metadata } from "next";
  * 「優れたユーザーエクスペリエンス」要件にも響いていた（2026-08-28 の
  * 棚卸し）。群はここが唯一の定義元で、サイドバー・ホームが参照する。
  */
-export type RouteGroup = "direction" | "timing" | "market" | "verify";
+export type RouteGroup = "direction" | "timing" | "verify";
 
 export const ROUTE_GROUPS: {
   key: RouteGroup;
@@ -55,22 +55,17 @@ export const ROUTE_GROUPS: {
   {
     key: "timing",
     label: "いつ — 時期を選ぶ",
-    note: "動くのに適した日を、段階評価と暦で選ぶ",
+    note: "動くのに適した日を、吉方位と暦で選ぶ",
   },
   {
     key: "direction",
     label: "どこへ — 方位で選ぶ",
-    note: "今住んでいる場所から見た方位で、物件・候補地・地域を選ぶ",
-  },
-  {
-    key: "market",
-    label: "いくら — 相場を知る",
-    note: "賃貸・購入の実データで、価格の妥当性を確かめる",
+    note: "今住んでいる場所から見た方位で、街・家賃水準・地域を選ぶ",
   },
   {
     key: "verify",
-    label: "たしかめる — 検証する",
-    note: "占いや言い伝えを公的データで確かめる。案内役とMCPもここ",
+    label: "たしかめる — 案内・試算",
+    note: "しるべ案内・公開MCP・暮らしの試算と経済指標",
   },
 ];
 
@@ -114,20 +109,6 @@ export const CORE_ROUTES: CoreRoute[] = [
        （backlog 29 節）ので部屋は並べず、方位ごとの街を並べる。URL は据え置き。 */
     summary:
       "今住んでいる場所から見た八方位の吉凶と、それぞれの方位にある市区町村の家賃の水準・空き家率（e-Stat）を並べる。物件の掲載は出さない。",
-    group: "direction",
-  },
-  {
-    href: "/relocation/simulator",
-    label: "引越し先を試算する",
-    summary:
-      "引越し先の候補地について、出発地からの方位・距離・時期の吉凶を試算する。物件が決まる前の地域選びに使う。",
-    group: "direction",
-  },
-  {
-    href: "/relocation/wealth",
-    label: "移住先の地域を比べる",
-    summary:
-      "市区町村ごとの所得水準などの経済指標を吉方位マップと重ねて表示する。方位が良くても生活が成り立たなければ意味がないため、判断材料として併置する。",
     group: "direction",
   },
   {
@@ -197,61 +178,13 @@ export const CORE_ROUTES: CoreRoute[] = [
     group: "timing",
   },
   {
-    href: "/houi/relocation-calendar",
-    label: "引越しできる日の一覧",
-    summary:
-      "年盤・月盤の方位と強さが同じ期間と、3盤そろう日を一覧で確認する。",
-    group: "timing",
-  },
-  {
-    href: "/relocation/timing",
-    label: "引越し時期を分析する",
-    summary:
-      "過去から未来までの全日を、方位ごとに 6 段階で格付けして一望する。カレンダーヒートマップ・段階の構成比・窓の長さと間隔・平年比から、いつ動くのが最善かを決める。",
-    group: "timing",
-  },
-  {
     href: "/houi/tenchusatsu",
     label: "天中殺と引越しの時期を調べる",
     summary:
       "生年月日から天中殺のグループと3年間の月別周期を確認し、方位・日取り・仮住まいを検討する。",
     group: "timing",
   },
-  // ── いくら（相場を知る）─────────────────────────────
-  {
-    href: "/relocation/market",
-    label: "家賃相場を分析する",
-    summary:
-      "全国の賃貸掲載を、ヘドニック回帰・分布分析・生存分析で集計した結果。条件相応の家賃、割安・割高の分布、掲載の消化速度、市区町村ごとの価格のばらつきを見る。掲載の取り込みは規約に従って止めたので、集計はその時点のもの。",
-    group: "market",
-  },
-  {
-    href: "/relocation/purchase",
-    label: "購入の相場を分析する",
-    summary:
-      "国交省の成約価格をもとに、㎡単価・土地代と建物代の比率・築年数・構造・都道府県別の相場を四半期公表後に集計する。地価公示との対比も出す。売り出し価格ではなく実際に取引が成立した額を扱う。",
-    group: "market",
-  },
-  {
-    /*
-      購入の相場（/relocation/purchase）が全国の傾向を出すのに対し、
-      こちらは**利用者が検討している 1 件**を成約の分布に当てる。
-      同じ成約データを使うが、問いが違う（相場はどうか／この物件はどうか）。
-    */
-    href: "/relocation/appraisal",
-    label: "検討中の物件を査定する",
-    summary:
-      "検討中のマンションの場所・専有面積・築年・売出価格を入力すると、近所の成約価格の分布のどこに位置するかを出す。分母は売り出し価格ではなく実際に成立した額。使った成約の件数と、どこまで条件を緩めたかも併せて示す。",
-    group: "market",
-  },
-  // ── たしかめる（検証する）────────────────────────────
-  {
-    href: "/kensho",
-    label: "占いを統計で検証する",
-    summary:
-      "占いや言い伝えの主張を、人口動態統計や交通事故統計などの公開データで検証する計画の一覧（現在はすべて計画中）。",
-    group: "verify",
-  },
+  // ── たしかめる（案内・試算）────────────────────────────
   {
     href: "/annai",
     label: "案内役に聞く",
@@ -296,7 +229,6 @@ export const NAV_ONLY_ROUTES: NavOnlyRoute[] = [
     href: "/bunseki",
     label: "暮らしの試算と経済指標",
     group: "verify",
-    after: "/kensho",
   },
 ];
 

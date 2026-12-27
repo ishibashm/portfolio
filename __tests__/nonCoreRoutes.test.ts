@@ -44,6 +44,8 @@ describe("非中核ルートの定義", () => {
       "/extract",
       "/agent-log",
       "/ceremonial-sample",
+      "/relocation/history",
+      "/relocation/yield",
     ];
     const excluded: string[] = sitemapConfig.exclude ?? [];
     for (const g of gone) {
@@ -68,10 +70,8 @@ describe("非中核ルートの定義", () => {
       "/houi",
       "/calendar",
       "/relocation/arbitrage",
-      "/relocation/wealth",
-      "/relocation/market",
-      "/relocation/timing",
-      "/relocation/simulator",
+      "/houi/today",
+      "/houi/planner",
     ]) {
       expect(NON_CORE_ROUTES, core).not.toContain(core);
       expect(excluded.some((e) => e === core || e === `${core}/*`), core).toBe(

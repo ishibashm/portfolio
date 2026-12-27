@@ -710,10 +710,10 @@ export function ProfileForm() {
             </li>
             <li>
               <Link
-                href="/relocation/simulator"
+                href="/houi/planner"
                 className="font-semibold text-accent underline"
               >
-                引越し先を試算する
+                吉方位取りを計画する
               </Link>
             </li>
             <li>

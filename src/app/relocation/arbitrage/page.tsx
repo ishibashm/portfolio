@@ -709,14 +709,19 @@ export default function DirectionTownsPage() {
           <p className="mt-3 text-xs leading-relaxed text-ink-muted max-w-[70ch]">
             {"日を決めるのが先です。いつなら動けるかは "}
             <Link
-              href="/relocation/timing"
+              href="/calendar"
               className="inline-flex min-h-[24px] items-center font-bold underline text-accent hover:text-accent"
             >
-              引っ越し時期
+              引越しの日取りを選ぶ
             </Link>
-            {
-              " で見て、その日に開いている方位の街をここで見ます。同行者がいる場合の判定もそちらにあります。"
-            }
+            {" や "}
+            <Link
+              href="/houi/planner"
+              className="inline-flex min-h-[24px] items-center font-bold underline text-accent hover:text-accent"
+            >
+              吉方位取りを計画する
+            </Link>
+            {" で見て、その日に開いている方位の街をここで見ます。"}
           </p>
           {/* 頁の中の行き先。住所の欄は左の列の 4 番目で、狭い画面では
               設定・方位の一覧・街の一覧を全部通り過ぎないと届かない
