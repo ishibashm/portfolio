@@ -536,9 +536,16 @@ export default async function Page({
                           避けたい方位
                         </span>
                         <span>
-                          {s.bad
-                            .map((b) => `${b.jp}（${b.label}）`)
-                            .join("、") || "なし"}
+                          {s.bad.length === 0 && "なし"}
+                          {/* スマホでは「東（五黄殺）」の途中で行を変えない */}
+                          {s.bad.map((b, i) => (
+                            <span
+                              key={`${b.jp}${b.label}`}
+                              className="max-sm:inline-block"
+                            >
+                              {`${b.jp}（${b.label}）${i < s.bad.length - 1 ? "、" : ""}`}
+                            </span>
+                          ))}
                         </span>
                       </td>
                     </tr>

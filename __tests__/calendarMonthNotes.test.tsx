@@ -194,6 +194,12 @@ function textNodes(html: string): string[] {
       "nav, script, style, [data-timing-fact-panels], [data-calendar-best-day], [data-calendar-faq]",
     )
     .forEach((el) => el.remove());
+  // 月盤の表は、スマホで折り返す位置を決めるために欄の中を span で分けている。
+  // 目で読む用の欄の見出しを除き、1 つの欄を 1 つの文として数える。
+  article.querySelectorAll('[role="cell"]').forEach((cell) => {
+    cell.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+    cell.textContent = cell.textContent;
+  });
   const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
   const nodes: string[] = [];
   let node: Node | null;
