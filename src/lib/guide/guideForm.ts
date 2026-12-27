@@ -1,8 +1,19 @@
 import { z } from "zod";
-import { chainDateSchema } from "@/lib/mcpChain";
 import { currentYearInJapan } from "@/lib/kigakuContent";
+import { toJapanDateString } from "@/utils/japanDate";
 
-export { chainDateSchema };
+export const chainDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => {
+    const d = new Date(`${s}T12:00:00+09:00`);
+    return (
+      Number.isFinite(d.getTime()) &&
+      toJapanDateString(d) === s &&
+      s >= "1900-01-01" &&
+      s <= "2100-12-01"
+    );
+  });
 
 /** 引越し（kind=move）の入力を保持する HttpOnly Cookie 名。 */
 export const ANNAI_MOVE_COOKIE = "annai_move";

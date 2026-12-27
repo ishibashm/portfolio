@@ -34,11 +34,6 @@ import {
 } from "@/utils/directionGeo";
 import { toJapanDateString } from "@/utils/japanDate";
 
-import {
-  refreshRentalsOnDemand,
-  rentalsOnDemandEnabled,
-} from "./rentalsOnDemand";
-
 const SOURCE = "Cloud Palette（https://cloud-palette.com）";
 
 /** 鮮度の窓。座標・家賃・面積の条件は含めない（地図の掲載条件とは別）。 */
@@ -610,23 +605,12 @@ const flags = {
   paidApiCalled: false as const,
 };
 
-const emptySearchReasons: Record<string, string> = {
-  disabled: "オンデマンド取得は無効です。",
-  area_unknown_or_ambiguous:
-    "地域を一意に特定できません。都道府県と正式な市区町村名を指定してください。",
-  municipality_required: "オンデマンド取得には市区町村が必要です。",
-};
-
 export async function searchRentals(
   input: unknown,
   reader: RentalReader,
   now = new Date(),
 ) {
   const query = parseSearch(input);
-  const refresh = await refreshRentalsOnDemand(
-    query.filters.prefecture,
-    query.filters.municipality,
-  );
   const fetched = await reader.search({
     filters: query.filters,
     sort: query.sort,
@@ -641,15 +625,10 @@ export async function searchRentals(
     .map((row) => toPublic(row, query.origin));
   return {
     ...flags,
-    readOnly: !refresh.scrapingStarted,
-    scrapingStarted: refresh.scrapingStarted,
-    onDemand: refresh.status,
     reason:
-      refresh.status === "fetch_failed"
-        ? "オンデマンド取得に失敗しました。保存済みの掲載を返します。"
-        : results.length === 0
-          ? `${emptySearchReasons[refresh.status] ?? "条件に合う掲載がありません。"}最終確認から${LIVE_LISTING_MAX_AGE_DAYS}日以上のデータと掲載期限切れは検索対象外です。`
-          : null,
+      results.length === 0
+        ? `条件に合う掲載がありません。最終確認から${LIVE_LISTING_MAX_AGE_DAYS}日以上のデータと掲載期限切れは検索対象外です。`
+        : null,
     filters: query.filters,
     sort: query.sort,
     page: query.page,
@@ -1217,13 +1196,9 @@ export function registerPublicRentalTools(
     {
       title: "賃貸掲載を探す",
       description:
-        "賃貸掲載を検索します。都道府県・市区町村・家賃上限（既定は管理費込み）・間取りの完全一致・最小面積・駅徒歩・築年数。既定10件、最大20件、20ページまで。最終確認から30日を過ぎた掲載と掲載期限切れは除きます。駅名は保存していないため徒歩分だけです。連絡先・取込メール・お気に入りは返しません。運営者が明示的に有効化した場合、市区町村ごとの24時間キャッシュがない場合に掲載を取得・保存します。有料APIは呼びません。起点の緯度と経度を両方渡すと、真北の伝統区分で方位を添えます。吉凶は judge_directions です。",
+        "賃貸掲載を検索します。都道府県・市区町村・家賃上限（既定は管理費込み）・間取りの完全一致・最小面積・駅徒歩・築年数。既定10件、最大20件、20ページまで。最終確認から30日を過ぎた掲載と掲載期限切れは除きます。駅名は保存していないため徒歩分だけです。連絡先・取込メール・お気に入りは返しません。読み取りだけで、スクレイピングと有料APIは呼びません。起点の緯度と経度を両方渡すと、真北の伝統区分で方位を添えます。吉凶は judge_directions です。",
       inputSchema: searchShape,
-      annotations: {
-        ...readOnlyAnnotations,
-        readOnlyHint: !rentalsOnDemandEnabled(),
-        openWorldHint: rentalsOnDemandEnabled(),
-      },
+      annotations: readOnlyAnnotations,
     },
     async (input) => answer(() => searchRentals(input, reader)),
   );

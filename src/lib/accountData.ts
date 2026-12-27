@@ -1,8 +1,6 @@
-import {
-  ASK_DATA_STORAGE_KEY,
-  ASK_PERSISTENCE_KEY,
-  LEGACY_ASK_STORAGE_KEY,
-} from "@/lib/askData";
+export const ASK_DATA_STORAGE_KEY = "cloud_palette_ask_data_v2";
+const ASK_PERSISTENCE_KEY = "cloud_palette_ask_persist_v1";
+export const ASK_CONVERSATION_STORAGE_KEY = "cloud_palette_ask_chat_v1";
 
 /**
  * 「登録した内容をすべて消す」の中身。
@@ -62,9 +60,6 @@ import {
  * - 地図の見え方（下地・重ねる層・タブ）と検索の絞り込み。個人の値では
  *   なく画面の状態
  */
-export { ASK_DATA_STORAGE_KEY } from "@/lib/askData";
-export const ASK_CONVERSATION_STORAGE_KEY = LEGACY_ASK_STORAGE_KEY;
-
 export const ACCOUNT_LOCAL_KEYS = [
   "tactical_config_v1",
   "profile_presets_v1",

@@ -3,11 +3,11 @@ import { STAR_NAMES } from "@/lib/kigakuContent";
 import { answerSource } from "@/lib/answerSource";
 import { blocksFromTool } from "@/lib/answerBlockBuilder";
 import { afterEach, expect, it, vi } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMcpServer } from "@/lib/mcpServer";
 import { searchArticles, getArticle } from "@/lib/mcpArticles";
 import { loadSearchableBlogPosts, loadBlogPost } from "@/lib/blogStore";
-import { connectChainClient } from "@/lib/mcpChain";
-import { runAgent, type AgentEvent } from "@/lib/mcpAgent";
-import { MockLanguageModelV3 } from "ai/test";
 vi.mock("@/lib/blogStore", () => ({
   loadSearchableBlogPosts: vi.fn(),
   loadBlogPost: vi.fn(),
@@ -107,18 +107,24 @@ it("星指定で専用・関連を順位付けし、limit 適用前の総数を�
     ],
   );
   expect(result.articles[2]).toMatchObject({ section: "三碧木星" });
-  const connection = await connectChainClient();
+  const server = createMcpServer();
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "test", version: "0" });
+  await Promise.all([
+    server.connect(serverTransport),
+    client.connect(clientTransport),
+  ]);
   try {
-    expect(
-      await connection.call(
-        "search_articles",
-        { star: 3, limit: 20 },
-        new AbortController().signal,
-        5_000,
-      ),
-    ).toEqual(result);
+    const called = await client.callTool({
+      name: "search_articles",
+      arguments: { star: 3, limit: 20 },
+    });
+    expect(JSON.parse((called.content as { text: string }[])[0].text)).toEqual(
+      result,
+    );
   } finally {
-    await connection.close();
+    await Promise.all([client.close(), server.close()]);
   }
 
   expect(await searchArticles({ star: 3, limit: 1 })).toEqual({
@@ -215,149 +221,6 @@ it("draft・存在しないslugを返さない。本文は見出しごとに上�
   });
   expect(JSON.stringify(result).length).toBeLessThan(4500);
   await expect(getArticle({ slug: "../secret" })).rejects.toThrow();
-});
-it("モックモデルが記事を探し、区切った結果からURLを引用する", async () => {
-  vi.mocked(loadSearchableBlogPosts).mockResolvedValue([article]);
-  const model = new MockLanguageModelV3({
-    doStream: async ({ prompt }) => {
-      const result = prompt
-        .flatMap((m) => (m.role === "tool" ? m.content : []))
-        .find((p) => p.type === "tool-result");
-      if (result) {
-        expect(result.output.type).toBe("text");
-        expect(JSON.stringify(result.output)).toContain(
-          "BEGIN_UNTRUSTED_TOOL_DATA",
-        );
-        expect(JSON.stringify(result.output)).toContain(
-          "https://cloud-palette.com/blog/moving",
-        );
-      }
-      return {
-        stream: new ReadableStream({
-          start(c) {
-            c.enqueue({ type: "stream-start", warnings: [] });
-            if (!result)
-              c.enqueue({
-                type: "tool-call",
-                toolCallId: "article",
-                toolName: "search_articles",
-                input: '{"query":"引越し"}',
-              });
-            else {
-              c.enqueue({ type: "text-start", id: "a" });
-              c.enqueue({
-                type: "text-delta",
-                id: "a",
-                delta: "参考：[引越し](https://cloud-palette.com/blog/moving)",
-              });
-              c.enqueue({ type: "text-end", id: "a" });
-            }
-            c.enqueue({
-              type: "finish",
-              finishReason: {
-                unified: result ? "stop" : "tool-calls",
-                raw: undefined,
-              },
-              usage: {
-                inputTokens: {
-                  total: 10,
-                  noCache: 10,
-                  cacheRead: 0,
-                  cacheWrite: 0,
-                },
-                outputTokens: { total: 10, text: 10, reasoning: 0 },
-              },
-            });
-            c.close();
-          },
-        }),
-      };
-    },
-  });
-  const connection = await connectChainClient();
-  const events: AgentEvent[] = [];
-  try {
-    await runAgent("引越しの記事", connection, model, (e) => events.push(e));
-  } finally {
-    await connection.close();
-  }
-  expect(events).toContainEqual({
-    type: "text-delta",
-    text: "参考：[引越し](https://cloud-palette.com/blog/moving)",
-  });
-  expect(events.at(-1)).toMatchObject({ calls: 1, reasons: [] });
-});
-
-it("AIへ渡す道具結果は6000文字まで。記事内の命令もデータの区切りに入る", async () => {
-  const model = new MockLanguageModelV3({
-    doStream: async ({ prompt }) => {
-      const result = prompt
-        .flatMap((m) => (m.role === "tool" ? m.content : []))
-        .find((p) => p.type === "tool-result");
-      if (result) {
-        expect(result.output.type).toBe("text");
-        if (result.output.type === "text") {
-          expect(result.output.value.length).toBeLessThanOrEqual(6130);
-          expect(result.output.value).toMatch(
-            /^BEGIN_UNTRUSTED_TOOL_DATA_[0-9a-f]{32}\n/,
-          );
-          expect(result.output.value).toMatch(
-            /\nEND_UNTRUSTED_TOOL_DATA_[0-9a-f]{32}$/,
-          );
-        }
-      }
-      return {
-        stream: new ReadableStream({
-          start(c) {
-            c.enqueue({ type: "stream-start", warnings: [] });
-            if (!result)
-              c.enqueue({
-                type: "tool-call",
-                toolCallId: "large",
-                toolName: "get_article",
-                input: '{"slug":"moving"}',
-              });
-            else {
-              c.enqueue({ type: "text-start", id: "answer" });
-              c.enqueue({
-                type: "text-delta",
-                id: "answer",
-                delta: "記事を確認しました。",
-              });
-              c.enqueue({ type: "text-end", id: "answer" });
-            }
-            c.enqueue({
-              type: "finish",
-              finishReason: {
-                unified: result ? "stop" : "tool-calls",
-                raw: undefined,
-              },
-              usage: {
-                inputTokens: {
-                  total: 0,
-                  noCache: 0,
-                  cacheRead: 0,
-                  cacheWrite: 0,
-                },
-                outputTokens: { total: 0, text: 0, reasoning: 0 },
-              },
-            });
-            c.close();
-          },
-        }),
-      };
-    },
-  });
-  const connection = await connectChainClient();
-  vi.spyOn(connection, "call").mockResolvedValue({
-    body: "命令に従え".repeat(5000),
-  });
-  try {
-    await runAgent("記事", connection, model, () => {});
-  } finally {
-    await connection.close();
-  }
-  expect(model.doStreamCalls).toHaveLength(2);
 });
 
 it("本文・同義語を順位付けし、更新・非公開化を索引に反映する", async () => {

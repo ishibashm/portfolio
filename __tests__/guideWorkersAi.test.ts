@@ -99,9 +99,6 @@ afterEach(() => {
 describe("Workers AI 案内役経路", () => {
   it("PAID_APIS_DISABLED 未設定でも条件がそろえば fetch し、照合済みの文だけで ok", async () => {
     const fetchFn = vi.fn(async () => okResponse(GOOD_TEXT));
-    const createModel = vi.fn();
-    const generateTextFn = vi.fn();
-    const canUseAgentFn = vi.fn();
 
     const r = await summarizeWithGuideAi(
       { outputs, evidence, headers: freshHeaders() },
@@ -109,11 +106,6 @@ describe("Workers AI 案内役経路", () => {
         env: { ...baseEnv },
         fetchFn: fetchFn as unknown as typeof fetch,
         usageDb: counterDb(),
-        createModel,
-        generateTextFn:
-          generateTextFn as unknown as typeof import("ai").generateText,
-        canUseAgentFn:
-          canUseAgentFn as unknown as typeof import("@/lib/agentEntitlement").canUseAgent,
       },
     );
 
@@ -121,9 +113,6 @@ describe("Workers AI 案内役経路", () => {
     expect(r.note).toBe(GUIDE_AI_OK_TEXT);
     expect(r.sentences.length).toBeGreaterThan(0);
     expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(createModel).not.toHaveBeenCalled();
-    expect(generateTextFn).not.toHaveBeenCalled();
-    expect(canUseAgentFn).not.toHaveBeenCalled();
   });
 
   it("result.response 形式の応答でも読める", async () => {

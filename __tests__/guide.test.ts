@@ -904,9 +904,7 @@ describe("loadGuideAnswer（停止スイッチ・上限・AI停止）", () => {
   });
 
   it("paidApisDisabled のとき AI を一切呼ばず status が paused になる", async () => {
-    const createModel = vi.fn();
-    const generateTextFn = vi.fn();
-    const canUseAgentFn = vi.fn();
+    const fetchFn = vi.fn();
 
     const aiResult = await summarizeWithGuideAi(
       {
@@ -916,19 +914,13 @@ describe("loadGuideAnswer（停止スイッチ・上限・AI停止）", () => {
       },
       {
         env: { PAID_APIS_DISABLED: "true", GUIDE_AI_ENABLED: "true" },
-        createModel,
-        generateTextFn:
-          generateTextFn as unknown as typeof import("ai").generateText,
-        canUseAgentFn:
-          canUseAgentFn as unknown as typeof import("@/lib/agentEntitlement").canUseAgent,
+        fetchFn: fetchFn as unknown as typeof fetch,
       },
     );
 
     expect(aiResult.status).toBe("paused");
     expect(aiResult.note).toBe(GUIDE_AI_PAUSED_TEXT);
-    expect(createModel).not.toHaveBeenCalled();
-    expect(generateTextFn).not.toHaveBeenCalled();
-    expect(canUseAgentFn).not.toHaveBeenCalled();
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });
 

@@ -97,20 +97,12 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Personal MCP, LINE webhook and LINE daily cron authenticate every request
-  // with their own signature / Bearer boundary. Site cookie refresh must not
-  // introduce login redirects, Set-Cookie or a Supabase dependency here.
+  // LINE webhook and LINE daily cron authenticate every request with their own
+  // signature / Bearer boundary. Site cookie refresh must not introduce login
+  // redirects, Set-Cookie or a Supabase dependency here.
   if (
-    url.pathname === "/api/mcp/personal" ||
-    url.pathname === "/api/mcp/personal/" ||
-    url.pathname === "/api/mcp/connections" ||
-    url.pathname === "/api/mcp/workspace" ||
     url.pathname === "/api/line/webhook" ||
-    url.pathname === "/api/cron/line-daily-houi" ||
-    url.pathname.startsWith("/oauth/") ||
-    url.pathname.startsWith("/api/mcp-authorization/") ||
-    url.pathname.startsWith("/.well-known/oauth-") ||
-    url.pathname === "/.well-known/openid-configuration/oauth"
+    url.pathname === "/api/cron/line-daily-houi"
   ) {
     return NextResponse.next();
   }
@@ -129,15 +121,11 @@ export async function middleware(request: NextRequest) {
     [
       "/api/user-config",
       "/api/profile-presets",
-      "/api/ask-data",
       "/api/comments",
-      "/api/practitioners",
       "/api/reminders",
       "/api/favorite-days",
       "/api/spots",
       "/api/saved-analyses",
-      "/api/relocation/simulation",
-      "/api/relocation/history",
     ].includes(url.pathname.replace(/\/$/, "")) ||
     url.pathname.startsWith("/api/admin/");
   if (

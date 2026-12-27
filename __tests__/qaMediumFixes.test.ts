@@ -7,7 +7,6 @@ import {
 } from "@/lib/relocationPresentation";
 import { isValidIsoDate } from "@/utils/dateValidation";
 import { getAuspiciousDayErrorMessage } from "@/lib/auspiciousDayErrors";
-import { getAgentLogFeedState } from "@/lib/agentLogState";
 import { birthYearsThrough, currentYearInJapan } from "@/lib/kigakuContent";
 
 describe("medium-priority QA regression helpers", () => {
@@ -59,12 +58,6 @@ describe("medium-priority QA regression helpers", () => {
     expect(msg).toContain("時間をおいて");
     expect(msg).not.toContain("入力内容");
     expect(msg).not.toContain("INTERNAL_ERROR");
-  });
-
-  it("distinguishes database failure from an empty agent log", () => {
-    expect(getAgentLogFeedState(false, 0)).toBe("empty");
-    expect(getAgentLogFeedState(true, 0)).toBe("unavailable");
-    expect(getAgentLogFeedState(false, 3)).toBe("ready");
   });
 
   it("generates the birth-year list through a supplied current year", () => {

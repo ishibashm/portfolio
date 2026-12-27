@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { PREF_REGION, regionSiblings, prefNameByCode } from "@/lib/prefContent";
-import { PRACTITIONER_AREAS } from "@/lib/practitioners";
 import { PREF_EDITORIAL } from "@/lib/prefEditorial";
+
+const CANONICAL_REGIONS = new Set([
+  "北海道",
+  "東北",
+  "関東",
+  "北陸・甲信越",
+  "東海",
+  "近畿",
+  "中国",
+  "四国",
+  "九州・沖縄",
+]);
 
 /**
  * 県ページ同士の導線（同じ地方の県）。
@@ -22,13 +33,9 @@ describe("PREF_REGION", () => {
     expect(codes[46]).toBe("47");
   });
 
-  it("地方の呼び名は鑑定士の対応地域と同じ語だけを使う", () => {
-    /* オンラインは地域ではないので対象外 */
-    const areas = new Set<string>(
-      PRACTITIONER_AREAS.filter((a) => a !== "オンライン"),
-    );
+  it("地方の呼び名は標準の9区分だけを使う", () => {
     for (const region of new Set(Object.values(PREF_REGION))) {
-      expect(areas.has(region)).toBe(true);
+      expect(CANONICAL_REGIONS.has(region)).toBe(true);
     }
   });
 

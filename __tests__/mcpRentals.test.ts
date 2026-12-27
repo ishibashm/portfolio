@@ -4,9 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { CHAIN_TOOLS } from "@/lib/mcpChain";
 import { describeListingFreshness } from "@/lib/listingFreshness";
-import { createMcpPersonalServer } from "@/lib/mcpPersonalServer";
 import { createMcpServer } from "@/lib/mcpServer";
 import marketStats from "@/data/marketStats.json";
 import {
@@ -639,7 +637,7 @@ describe("公開MCPの道具", () => {
     return client;
   }
 
-  it("読み取り専用として登録し、個人用としるべには出さない", async () => {
+  it("読み取り専用として公開MCPに登録する", async () => {
     const client = await connect(
       createMcpServer({
         rentals: createFixtureRentalReader([
@@ -672,31 +670,7 @@ describe("公開MCPの道具", () => {
     const body = JSON.parse((called.content as { text: string }[])[0].text);
     expect(body.results).toHaveLength(1);
     expect(body.readOnly).toBe(true);
-    const chain = CHAIN_TOOLS as readonly string[];
-    for (const name of [
-      "search_rentals",
-      "get_rental",
-      "rental_market_stats",
-    ]) {
-      expect(chain).not.toContain(name);
-    }
-
-    const personal = await connect(
-      createMcpPersonalServer({
-        userId: "11111111-1111-4111-8111-111111111111",
-        grantId: "22222222-2222-4222-8222-222222222222",
-        clientId: "test-client",
-        allowedProfileIds: ["one"],
-      }),
-    );
-    const names = (await personal.listTools()).tools.map((tool) => tool.name);
-    for (const name of [
-      "search_rentals",
-      "get_rental",
-      "rental_market_stats",
-    ]) {
-      expect(names).not.toContain(name);
-    }
+    expect(body.scrapingStarted).toBe(false);
   });
 
   it("接続失敗の文言に接続文字列を出さない", async () => {

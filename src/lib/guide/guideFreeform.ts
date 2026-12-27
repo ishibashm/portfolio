@@ -9,7 +9,6 @@
 
 import { z } from "zod";
 import { STAR_NAMES } from "@/lib/kigakuContent";
-import { withinSignal } from "@/lib/mcpAgent";
 import { untrustedNonce, wrapUntrusted } from "@/lib/untrustedData";
 import { admitFreeQuestion, settleNeurons } from "./guideBudget";
 import {
@@ -43,6 +42,7 @@ import {
   WORKERS_AI_PRIMARY_MODEL,
   callWorkersAiChatMessages,
   redactBirthData,
+  withinSignal,
   workersAiGuideState,
   workersAiNeurons,
   type GuideUsageDb,

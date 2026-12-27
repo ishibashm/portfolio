@@ -17,16 +17,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "32kb",
     },
   },
-  // Native Node API handlers keep oidc-provider's request/cookie semantics.
-  serverExternalPackages: [
-    "oidc-provider",
-    "puppeteer-core",
-    "@sparticuz/chromium",
-  ],
-  // 賃貸のオンデマンド取得（公開 MCP・既定オフ）で使うブラウザーを standalone に含める。
-  // 開く先は myhome.nifty.com だけで、URL は safeFetchUrl を通す。
+  // 賃貸のオンデマンド取得（既定オフの Chromium 同梱）および休眠個人 MCP（oidc-provider）は
+  // Phase 2-B-2 で撤去済みのため、serverExternalPackages / Chromium バイナリ同梱は不要。
   outputFileTracingIncludes: {
-    "/api/mcp": ["./node_modules/@sparticuz/chromium/bin/**"],
     /*
       og:image の日本語フォント。Satori は実行時にファイルを読む。
       standalone の追跡は import.meta.url だけでは漏れることがあるので、
@@ -50,22 +43,6 @@ const nextConfig: NextConfig = {
           source: "/blog",
           has: [{ type: "query", key: "sort", value: "date" }],
           destination: "/blog/sort/date",
-        },
-      ],
-      afterFiles: [
-        {
-          source: "/oauth/:oauthPath*",
-          destination: "/api/mcp-authorization/:oauthPath*",
-        },
-        {
-          source: "/.well-known/oauth-authorization-server/oauth",
-          destination:
-            "/api/mcp-authorization/.well-known/openid-configuration",
-        },
-        {
-          source: "/.well-known/openid-configuration/oauth",
-          destination:
-            "/api/mcp-authorization/.well-known/openid-configuration",
         },
       ],
     };
@@ -286,7 +263,7 @@ const nextConfig: NextConfig = {
       },
       {
         source:
-          "/api/:path(user-config|profile-presets|ask-data|spots|saved-analyses|favorite-days|reminders|voice|admin|agent|local-media|ai|relocation)/:rest*",
+          "/api/:path(user-config|profile-presets|spots|saved-analyses|favorite-days|reminders|admin|relocation)/:rest*",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
       {

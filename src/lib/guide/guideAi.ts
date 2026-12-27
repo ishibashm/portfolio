@@ -1,8 +1,3 @@
-import { generateText, type LanguageModel } from "ai";
-import { canUseAgent, prepareAgentEntitlement } from "@/lib/agentEntitlement";
-import { clientKey } from "@/lib/apiGuard";
-import { createAgentModel, withinSignal } from "@/lib/mcpAgent";
-import { chainLlmState } from "@/lib/mcpAgentConfig";
 import { paidApisDisabled } from "@/lib/paidApis";
 import { wrapUntrusted } from "@/lib/untrustedData";
 import { checkGuideAiSentences, narrowGuideOutputs } from "./guideAiCheck";
@@ -18,6 +13,7 @@ import {
   redactBirthData,
   reserveWorkersAiCall,
   takeWorkersAiIpToken,
+  withinSignal,
   workersAiDailyCap,
   workersAiGuideState,
   workersAiNeurons,
@@ -56,10 +52,6 @@ export type GuideAiResult = {
 export type GuideAiDeps = {
   env?: Record<string, string | undefined>;
   timeoutMs?: number;
-  createModel?: () => Promise<LanguageModel>;
-  generateTextFn?: typeof generateText;
-  canUseAgentFn?: typeof canUseAgent;
-  prepareEntitlementFn?: typeof prepareAgentEntitlement;
   /** Workers AI 経路用（テストで注入）。 */
   fetchFn?: typeof fetch;
   usageDb?: GuideUsageDb;
@@ -139,9 +131,9 @@ function splitJapaneseSentences(text: string): string[] {
 }
 
 /**
- * 道具の結果を AI で3文以内に要約し、verifySentences で機械照合する。
- * paidApisDisabled() が true なら "paused"、GUIDE_AI_ENABLED !== "true" または
- * chainLlmState().enabled が false なら "disabled" を返し、AI を一切呼ばない。
+ * 道具の結果を AI（Workers AI 無料枠）で3文以内に要約し、verifySentences で機械照合する。
+ * GUIDE_AI_PROVIDER === "workers-ai" 以外の環境では、有料AI経路を撤去済みのため
+ * paidApisDisabled() が true なら "paused"、それ以外は "disabled" を返し AI を一切呼ばない。
  */
 export async function summarizeWithGuideAi(
   input: GuideAiInput,
@@ -149,8 +141,6 @@ export async function summarizeWithGuideAi(
 ): Promise<GuideAiResult> {
   const env = deps.env ?? process.env;
 
-  // 案内役専用の Workers AI 経路。PAID_APIS_DISABLED・chainLlmState・
-  // canUseAgent・createAgentModel は通らない。
   if (env.GUIDE_AI_PROVIDER?.trim() === "workers-ai") {
     return summarizeWithWorkersAi(input, env, deps);
   }
@@ -165,128 +155,13 @@ export async function summarizeWithGuideAi(
     };
   }
 
-  const state = chainLlmState(env);
-  if (env.GUIDE_AI_ENABLED !== "true" || !state.enabled) {
-    return {
-      status: "disabled",
-      note: GUIDE_AI_DISABLED_TEXT,
-      sentences: [],
-      dropped: [],
-      matchedValues: [],
-    };
-  }
-
-  const ip = clientKey(input.headers);
-  const prepareFn = deps.prepareEntitlementFn ?? prepareAgentEntitlement;
-  try {
-    await prepareFn({ ip });
-  } catch {
-    /* 台帳の準備失敗時も canUseAgent 側で検査する */
-  }
-
-  const checkEntitlement = deps.canUseAgentFn ?? canUseAgent;
-  const entitlement = checkEntitlement({ ip, mode: "llm" });
-  if (!entitlement.allowed) {
-    return {
-      status: "failed",
-      note: GUIDE_AI_FAILED_TEXT,
-      sentences: [],
-      dropped: [],
-      matchedValues: [],
-    };
-  }
-
-  const usedModel = `${state.provider}:${state.model}`;
-  const measured: {
-    model: string;
-    inputTokens: number;
-    outputTokens: number;
-  }[] = [];
-  let modelStarts = 0;
-  let invalidUsage = false;
-  const timeoutMs = deps.timeoutMs ?? GUIDE_AI_TIMEOUT_MS;
-  const abortController = new AbortController();
-  const timer = setTimeout(() => abortController.abort(), timeoutMs);
-  const signal = abortController.signal;
-
-  try {
-    const createModel = deps.createModel ?? (() => createAgentModel());
-    const genText = deps.generateTextFn ?? generateText;
-    const model = await withinSignal(createModel(), signal);
-    modelStarts++;
-
-    // 道具の出力ごとに乱数つきの wrapUntrusted で囲む（本人の行に絞った後）
-    const material = guideAiMaterial(input);
-    const wrappedBlocks = material.outputs
-      .map(
-        (out, idx) =>
-          `道具結果${idx + 1}:\n${wrapUntrusted(JSON.stringify(out))}`,
-      )
-      .join("\n\n");
-
-    const response = await withinSignal(
-      genText({
-        model,
-        system: GUIDE_AI_SYSTEM_PROMPT,
-        prompt: wrappedBlocks,
-        maxOutputTokens: 400,
-        abortSignal: signal,
-      }),
-      signal,
-    );
-
-    const inTok = response.usage?.inputTokens;
-    const outTok = response.usage?.outputTokens;
-    if (typeof inTok === "number" && typeof outTok === "number") {
-      measured.push({
-        model: usedModel,
-        inputTokens: inTok,
-        outputTokens: outTok,
-      });
-    } else {
-      invalidUsage = true;
-    }
-
-    const verified = verifyGuideAiText(
-      response.text ?? "",
-      material.evidence,
-      input.facts,
-    );
-    if (!verified.ok) {
-      return {
-        status: "failed",
-        note: GUIDE_AI_FAILED_TEXT,
-        sentences: [],
-        dropped: verified.dropped,
-        matchedValues: [],
-      };
-    }
-
-    return {
-      status: "ok",
-      note: GUIDE_AI_OK_TEXT,
-      sentences: verified.sentences,
-      dropped: verified.dropped,
-      matchedValues: verified.matchedValues,
-    };
-  } catch {
-    return {
-      status: "failed",
-      note: GUIDE_AI_FAILED_TEXT,
-      sentences: [],
-      dropped: [],
-      matchedValues: [],
-    };
-  } finally {
-    clearTimeout(timer);
-    entitlement.finish({
-      model: usedModel,
-      measured,
-      complete:
-        !invalidUsage && !signal.aborted && measured.length === modelStarts,
-      toolCalls: input.toolCalls ?? 0,
-    });
-  }
+  return {
+    status: "disabled",
+    note: GUIDE_AI_DISABLED_TEXT,
+    sentences: [],
+    dropped: [],
+    matchedValues: [],
+  };
 }
 
 function guideAiResult(

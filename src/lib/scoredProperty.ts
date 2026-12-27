@@ -13,8 +13,37 @@
  * 載せているのは**画面が実際に読む列だけ**。応答には他にも列があるが、
  * 読まないものまで書き写すと、応答が変わったときに嘘が増える（#149）。
  */
-import type { DateScore } from "@/components/realestate/AstroGridCalendar";
 import type { JointOutcome, TimingSummary } from "@/utils/arbitrageParty";
+
+/**
+ * 1 日ぶんの吉凶。
+ */
+export interface DateScore {
+  date: string; // YYYY-MM-DD
+  score: number;
+  status: string;
+  rokuyo: string;
+  luckyDays: {
+    isIchiryumanbai: boolean;
+    isTensho: boolean;
+    isTendo: boolean;
+    labels: string[];
+  };
+  isUltraLucky: boolean;
+  weekday: number; // 0: 日, 1: 月, ...
+  holiday: { isHoliday: boolean; name: string };
+  scoreDetails?: {
+    baseAstrologyScore: number;
+    tendoBonus: number;
+    sunLineBonus: number;
+    venusLineBonus: number;
+    jupiterLineBonus: number;
+    lunarPhaseScore: number;
+    doyouPenalty: number;
+    voidPenalty: number;
+    rawTotalScore: number;
+  };
+}
 
 export interface ScoredProperty {
   id: string;

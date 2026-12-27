@@ -130,10 +130,7 @@ describe("物件検索: 時間軸の組み合わせ", () => {
 });
 
 describe("if の連鎖を戻していない（源の検査）", () => {
-  const FILES = [
-    "src/utils/arbitrageAstro.ts",
-    "src/app/api/municipalities-wealth/route.ts",
-  ];
+  const FILES = ["src/utils/arbitrageAstro.ts"];
   it.each(FILES)(
     "%s は vectorsForLayerMode を使い、layerMode の連鎖を持たない",
     async (file) => {

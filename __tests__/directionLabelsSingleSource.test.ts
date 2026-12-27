@@ -95,16 +95,6 @@ describe("手元の表を持ち直していない", () => {
     expect(src).not.toContain('NOISE_GOU: "');
   });
 
-  it("カレンダーの凶の解説は状態コードで引く", () => {
-    const src = read("src/components/realestate/AstroGridCalendar.tsx");
-    // 日本語名を鍵にすると、呼び名を集約先で直した瞬間に引けなくなる。
-    expect(src).toContain("NOISE_GOU:");
-    expect(src).not.toContain("五黄殺:");
-    expect(src).not.toContain('badFactors.push("五黄殺")');
-    // 状態を 1 つずつ書き並べると、表に無い凶を取りこぼす。
-    expect(src).toContain("isNoise(day.status)");
-  });
-
   it("凶かどうかの判定は noiseSeverity 1 か所", () => {
     // auspiciousDays は判定エンジンを値として import しているので、
     // 画面から呼ぶとエンジンがバンドルに乗る（#177〜#179）。

@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import fs from "fs";
-import path from "path";
 import { NBAEngine, type NBAParams } from "@/utils/nbaEngine";
 
 /**
@@ -119,29 +117,4 @@ describe("本命星と提案の点数", () => {
     expect(moved.has(5)).toBe(false);
     expect(moved.size).toBe(8);
   });
-});
-
-/**
- * 応答を作る側の見張り。エンジンの振る舞いだけでは
- * 「ルートが入れ忘れている」ことを捕まえられない。
- */
-const ROUTES = [
-  "src/app/api/nba/route.ts",
-  "src/app/api/relocation/nba-evaluate/route.ts",
-];
-
-describe("応答に本命星を入れているか", () => {
-  for (const file of ROUTES) {
-    it(`${file}: personalBazi に honmeiStar を入れている`, () => {
-      const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-      const code = source
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
-
-      expect(
-        /honmeiStar:\s*getHonmeiStar\(/.test(code),
-        `honmeiStar を入れていない。エンジンは読むので、無いと全利用者が五黄になる`,
-      ).toBe(true);
-    });
-  }
 });

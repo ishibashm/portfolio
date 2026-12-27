@@ -38,8 +38,6 @@ const EXCEPTIONS: Record<string, string> = {
   // 地図の上に置く注記。文字色も濃い琥珀で直書きしてあり、地図の上では
   // ライト・ダークどちらでも同じ見え方にしている。
   "components/map/CurrentLocationControl.tsx": "地図上の注記（文字色も固定）",
-  // どこからも import されていない（2026-12-16 時点）。
-  "components/realestate/AstroGridCalendar.tsx": "未使用",
 };
 
 const HUE =
