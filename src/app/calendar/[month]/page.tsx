@@ -449,21 +449,58 @@ export default async function Page({
             です。中宮は
             {STAR_NAMES[cal.centerStar]}。
           </p>
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-theme-border text-ink-muted">
-                  <th className="py-2 pr-3 whitespace-nowrap">本命星</th>
-                  <th className="py-2 pr-3 whitespace-nowrap">吉方位</th>
-                  <th className="py-2 whitespace-nowrap">避けたい方位</th>
+          {/*
+            スマホ（640px 未満）は 1 星を 1 組にして縦に積み、横に動かさず読めるようにする。
+            display を変えると表の意味が読み上げから落ちるので、role を明示して残す。
+            列の見出しは目に見える所から外すだけで消さない（各欄の前の見出しは目で読む用）。
+          */}
+          <div className="mt-5 sm:overflow-x-auto">
+            <table
+              role="table"
+              className="w-full text-left border-collapse text-sm max-sm:block sm:min-w-[560px] sm:text-xs"
+            >
+              <thead role="rowgroup" className="max-sm:sr-only">
+                <tr
+                  role="row"
+                  className="border-b border-theme-border text-ink-muted"
+                >
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className="py-2 pr-3 whitespace-nowrap"
+                  >
+                    本命星
+                  </th>
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className="py-2 pr-3 whitespace-nowrap"
+                  >
+                    吉方位
+                  </th>
+                  <th
+                    role="columnheader"
+                    scope="col"
+                    className="py-2 whitespace-nowrap"
+                  >
+                    避けたい方位
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="max-sm:block">
                 {cal.starDirections.map((s) => {
                   const href = houiMonthHref(year, s.star, month);
                   return (
-                    <tr key={s.star} className="border-b border-theme-border">
-                      <td className="py-2 pr-3 font-bold whitespace-nowrap">
+                    <tr
+                      key={s.star}
+                      role="row"
+                      className="border-b border-theme-border max-sm:block max-sm:py-3"
+                    >
+                      <th
+                        role="rowheader"
+                        scope="row"
+                        className="font-bold whitespace-nowrap max-sm:block sm:py-2 sm:pr-3"
+                      >
                         {href ? (
                           <Link
                             prefetch={false}
@@ -475,13 +512,34 @@ export default async function Page({
                         ) : (
                           s.starName
                         )}
+                      </th>
+                      <td
+                        role="cell"
+                        className="text-theme-good max-sm:mt-1.5 max-sm:flex max-sm:gap-2 max-sm:break-keep sm:py-2 sm:pr-3"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="w-[6em] shrink-0 text-ink-muted sm:hidden"
+                        >
+                          吉方位
+                        </span>
+                        <span>{directionListLabel(s.good)}</span>
                       </td>
-                      <td className="py-2 pr-3 text-theme-good">
-                        {directionListLabel(s.good)}
-                      </td>
-                      <td className="py-2 text-theme-bad">
-                        {s.bad.map((b) => `${b.jp}（${b.label}）`).join("、") ||
-                          "なし"}
+                      <td
+                        role="cell"
+                        className="text-theme-bad max-sm:mt-1.5 max-sm:flex max-sm:gap-2 max-sm:break-keep sm:py-2"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="w-[6em] shrink-0 text-ink-muted sm:hidden"
+                        >
+                          避けたい方位
+                        </span>
+                        <span>
+                          {s.bad
+                            .map((b) => `${b.jp}（${b.label}）`)
+                            .join("、") || "なし"}
+                        </span>
                       </td>
                     </tr>
                   );
