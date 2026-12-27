@@ -1,0 +1,61 @@
+name: Send Daily LINE Houi
+
+# 公式LINE「毎日吉方位配信」を 1 日 1 回送る（src/app/api/cron/line-daily-houi/route.ts）。
+# LINE_DAILY_PUSH_ENABLED !== "true" または鍵未設定の間はエンドポイントが何もせず
+# {"skipped":"disabled","sent":0} を 200 で返すため、本番適用前でもジョブは緑のまま。
+
+on:
+  schedule:
+    # 毎日 21:37 UTC = 翌 06:37 JST（00分/30分台の混雑遅延を避ける端数分）
+    - cron: "37 21 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: line-daily-houi
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call LINE daily houi cron endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET secret is not set."
+            exit 1
+          fi
+          code=$(curl -sS --max-time 60 -X POST -o response.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://cloud-palette.com/api/cron/line-daily-houi)
+          echo "HTTP $code"
+          cat response.json
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::error::LINE daily houi batch failed with HTTP $code"
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync("response.json", "utf8"));
+            const lines = [
+              "## 公式LINE 毎朝吉方位配信",
+              `- 対象日: ${data.today ?? "-"}`,
+              `- 送信: ${data.sent ?? 0} / 失敗: ${data.failed ?? 0} / 自動停止: ${data.paused ?? 0} / 済スキップ: ${data.alreadyClaimed ?? 0}`,
+              `- 当月累計通数: ${data.monthlyUsage ?? "未取得"} / 上限: ${data.monthlyCap ?? "-"}`,
+              ...(data.skipped ? [`- スキップ理由: ${data.skipped}`] : []),
+            ];
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+            }
+            if (data.skipped === "monthly_cap_reached") {
+              console.log("::warning::公式LINEの月間安全停止上限に到達したため配信を停止しました。");
+            } else if (data.skipped === "quota_check_failed") {
+              console.log("::warning::公式LINEの当月実績通数の照会に失敗したため安全側で配信を停止しました。");
+            } else if (typeof data.monthlyUsage === "number" && typeof data.monthlyCap === "number" && data.monthlyUsage >= data.monthlyCap - 30) {
+              console.log(`::warning::公式LINEの当月累計通数が上限に近づいています（${data.monthlyUsage}/${data.monthlyCap}）。`);
+            }
+          '

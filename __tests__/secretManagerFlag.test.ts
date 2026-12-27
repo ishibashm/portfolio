@@ -32,6 +32,9 @@ function parsed(args: string[] = []) {
 
 it("optional keys are a subset of the Secret Manager map", () => {
   expect(optionalKeys).toContain("XAI_API_KEY");
+  expect(optionalKeys).toContain("LINE_CHANNEL_SECRET");
+  expect(optionalKeys).toContain("LINE_CHANNEL_ACCESS_TOKEN");
+  expect(optionalKeys).toContain("LINE_SUBSCRIBER_ENC_KEY");
   optionalKeys.forEach((key) => expect(secretMap).toHaveProperty(key));
 });
 
@@ -40,15 +43,18 @@ it("omits optional secrets from --update-secrets and keeps required ones", () =>
   const required = Object.keys(secretMap).filter(
     (key) => !optionalKeys.includes(key),
   );
-  expect(secrets).not.toHaveProperty("XAI_API_KEY");
+  for (const optionalKey of optionalKeys) {
+    expect(secrets).not.toHaveProperty(optionalKey);
+  }
   expect(flag()).not.toContain("xai-api-key");
+  expect(flag()).not.toContain("line-channel-secret");
   expect(Object.keys(secrets).sort()).toEqual(required.sort());
   expect(secrets.NEXTAUTH_SECRET).toBe("nextauth-secret:latest");
   expect(secrets.GEMINI_API_KEY).toBe("gemini-api-key:latest");
 });
 
 it("prints only optional env names, never values", () => {
-  expect(flag(["--print-optional"])).toBe("XAI_API_KEY");
+  expect(flag(["--print-optional"]).split(",")).toEqual(optionalKeys);
   expect(flag()).not.toContain("synthetic-value");
 });
 
