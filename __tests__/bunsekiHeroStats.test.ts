@@ -8,7 +8,7 @@ import {
   sma,
   smaSlopeWord,
   volatilityWord,
-} from "@/lib/bunseki/hero";
+} from "@/lib/bunseki/hero/stats";
 
 function makeDailyPoints(
   count: number,

@@ -8,13 +8,55 @@ import {
   WEATHER_HISTORY_SOURCE,
   type WeatherHistorySource,
 } from "./weatherHistory";
-import {
-  BUNSEKI_DEFAULT_RANGE,
-  BUNSEKI_DEFAULT_SELECTED,
-  BUNSEKI_SERIES_ORDER,
-  buildBunsekiHref,
-  type BunsekiSeriesId,
-} from "./query";
+
+export const BUNSEKI_RANGE_KEYS = ["3m", "1y", "5y"] as const;
+export type BunsekiRangeKey = (typeof BUNSEKI_RANGE_KEYS)[number];
+export const BUNSEKI_SERIES_ORDER = [
+  "usdjpy",
+  "us10y",
+  "jp10y",
+  "wti",
+  "cot-vix",
+  "cot-es",
+  "cot-jpy",
+  "cpanxw",
+  "temp",
+  "precip",
+  "mansion-aichi",
+  "watcher-tokai",
+  "cpi-car",
+] as const;
+export type BunsekiSeriesId = (typeof BUNSEKI_SERIES_ORDER)[number];
+const BUNSEKI_DEFAULT_RANGE: BunsekiRangeKey = "3m";
+const BUNSEKI_DEFAULT_SELECTED: readonly BunsekiSeriesId[] = [
+  "usdjpy",
+  "us10y",
+  "jp10y",
+  "cpanxw",
+  "temp",
+];
+
+function buildBunsekiHref(
+  state: {
+    range: BunsekiRangeKey;
+    selected: readonly BunsekiSeriesId[];
+    pref?: number;
+    tf?: Tf;
+    stl?: boolean;
+  },
+  hash = "",
+): string {
+  const parts: string[] = [];
+  if (state.range !== BUNSEKI_DEFAULT_RANGE) parts.push(`range=${state.range}`);
+  const sameDefault =
+    state.selected.length === BUNSEKI_DEFAULT_SELECTED.length &&
+    state.selected.every((v, i) => v === BUNSEKI_DEFAULT_SELECTED[i]);
+  if (!sameDefault) parts.push(`s=${state.selected.join(",")}`);
+  if (state.pref !== undefined) parts.push(`pref=${state.pref}`);
+  if (state.tf && state.tf !== "d") parts.push(`tf=${state.tf}`);
+  if (state.stl) parts.push("stl=1");
+  return `/bunseki${parts.length ? `?${parts.join("&")}` : ""}${hash}`;
+}
 
 export const RANGES = {
   "3m": { label: "3か月", days: 92 },

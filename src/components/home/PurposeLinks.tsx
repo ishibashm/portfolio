@@ -7,7 +7,7 @@ export function PurposeLinks() {
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["今日の吉方位", "/houi/today"],
-          ["引越しの方位", "/relocation/dashboard"],
+          ["引越しの方位", "/relocation/arbitrage"],
           ["天中殺", "/houi/tenchusatsu"],
           ["年の吉方位", "/houi"],
         ].map(([label, href]) => (

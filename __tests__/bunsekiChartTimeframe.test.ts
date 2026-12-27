@@ -17,7 +17,7 @@ import {
   tfBarDays,
   toDailyOhlc,
   unitLabel,
-} from "@/lib/bunseki/chart";
+} from "@/lib/bunseki/chart/timeframe";
 import type { DatePoint } from "@/lib/bunseki/correlation";
 
 function makeDaily(

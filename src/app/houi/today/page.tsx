@@ -36,8 +36,7 @@ import { MUNICIPALITY_POINTS } from "@/lib/municipalityCoords";
   検索語に合わせた言い方を題と説明文に置き、「真太陽時」は本文（刻の基準）へ回す。
   出発地と目的地で確かめる画面は /relocation/dashboard が受け持つ。
 */
-const title =
-  "今日の吉方位 時間別一覧｜十二支の時間帯と本命星別";
+const title = "今日の吉方位 時間別一覧｜十二支の時間帯と本命星別";
 const description =
   "今日の吉方位と避けたい方位を、時間別（子〜亥の十二支の時間帯）と本命星別の一覧で確認できます。生まれ年を入れると自分の吉方位も表示。日本時間の日付で毎日切り替わります。吉凶は占い上の目安です。";
 export const metadata: Metadata = {
@@ -123,14 +122,11 @@ export default async function TodayPage({ searchParams }: Props) {
             </p>
           </details>
           <p className="text-sm">
-            出発地と目的地を入れて、行き先が今使えるかを確かめるときは
-            <Link
-              href="/relocation/dashboard"
-              className="text-theme-link underline"
-            >
-              出発地と目的地で方位を確かめる画面
+            出発地と目的地の組み合わせや、これからの吉方位取りの日程は
+            <Link href="/houi/planner" className="text-theme-link underline">
+              吉方位取りプランナー
             </Link>
-            を使ってください。
+            で確認できます。
           </p>
           <p className="text-sm">
             引越しで使う月盤は
@@ -338,12 +334,12 @@ export default async function TodayPage({ searchParams }: Props) {
                   </table>
                 </div>
                 <p className="text-xs text-ink-muted">
-                  吉・凶に挙げていない方位は平です。時盤は既存の時計と同じ簡易算出です。場所に合わせた時間帯は
+                  吉・凶に挙げていない方位は平です。時盤は既存の時計と同じ簡易算出です。引越し先の試算は
                   <Link
-                    href="/relocation/dashboard"
+                    href="/relocation/simulator"
                     className="text-theme-link underline"
                   >
-                    方位と時刻の画面
+                    引越し先シミュレーター
                   </Link>
                   で確認できます。
                 </p>

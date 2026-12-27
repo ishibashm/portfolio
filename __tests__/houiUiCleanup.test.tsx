@@ -11,9 +11,6 @@ import {
   STARS,
 } from "@/lib/kigakuContent";
 
-vi.mock("@/components/practitioners/PractitionerStrip", () => ({
-  PractitionerStrip: () => null,
-}));
 vi.mock("@/components/ads/AdBanner", () => ({ AdBanner: () => null }));
 vi.mock("@/components/motion/CompassDial", () => ({ CompassDial: () => null }));
 

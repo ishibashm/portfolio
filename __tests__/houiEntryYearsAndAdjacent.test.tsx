@@ -9,9 +9,6 @@ import {
 } from "@/lib/kigakuContent";
 
 vi.mock("@/components/ads/AdBanner", () => ({ AdBanner: () => null }));
-vi.mock("@/components/practitioners/PractitionerStrip", () => ({
-  PractitionerStrip: () => null,
-}));
 vi.mock("@/components/motion/CompassDial", () => ({ CompassDial: () => null }));
 vi.mock("@/components/houi/HonmeiLookup", () => ({ HonmeiLookup: () => null }));
 vi.mock("@/components/houi/MagneticCompass", () => ({
@@ -69,9 +66,7 @@ describe("/houi: 3 年ぶんの入口ページ", () => {
     vi.setSystemTime(new Date("2027-03-01T00:00:00+09:00"));
     const { generateMetadata } = await import("@/app/houi/page");
     const metadata = generateMetadata();
-    expect(metadata.title).toBe(
-      "2027・2028・2029年 引越しの吉方位早見表",
-    );
+    expect(metadata.title).toBe("2027・2028・2029年 引越しの吉方位早見表");
     expect(metadata.description).toContain("2027〜2029年の吉方位");
   });
 });

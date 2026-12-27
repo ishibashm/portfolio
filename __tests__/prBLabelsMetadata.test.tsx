@@ -5,7 +5,6 @@ import { generateMetadata as yearMetadata } from "@/app/houi/[year]/[star]/page"
 import { generateMetadata as monthMetadata } from "@/app/houi/[year]/[star]/[month]/page";
 import { metadata as areaMetadata } from "@/app/houi/area/page";
 import { metadata as todayMetadata } from "@/app/houi/today/page";
-import { metadata as dashboardMetadata } from "@/app/relocation/dashboard/layout";
 import BlogPage, { generateMetadata as blogMetadata } from "@/app/blog/page";
 vi.mock("@/lib/blogStore", () => ({ loadBlogPosts: vi.fn(async () => []) }));
 afterEach(() => vi.useRealTimers());
@@ -74,12 +73,6 @@ describe("PR-B: 検索意図を先頭に置くメタデータ", () => {
     );
     expect(todayMetadata.openGraph).toMatchObject({
       title: `${todayMetadata.title} | Cloud Palette`,
-    });
-    expect(dashboardMetadata.title).toBe(
-      "出発地と目的地で方位を確かめる｜行き先がいま使えるかを判定",
-    );
-    expect(dashboardMetadata.openGraph).toMatchObject({
-      title: `${dashboardMetadata.title} | Cloud Palette`,
     });
   });
   it.each([2026, 2027])(

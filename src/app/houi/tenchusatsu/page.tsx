@@ -128,9 +128,6 @@ export default function TenchusatsuPage() {
             転勤・仮住まいなどの事情と、移転先・入居日を整理して相談できます。
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/practitioners" className="wg-btn-accent">
-              鑑定士に相談する
-            </Link>
             <Link href="/annai" className="wg-btn-primary">
               案内役に聞く
             </Link>

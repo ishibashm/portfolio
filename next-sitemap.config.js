@@ -203,12 +203,6 @@ function sourceFiles(loc) {
       "src/lib/guideContent.ts",
     ];
   }
-  if (/^\/bunseki\/methodology\/[^/]+$/.test(loc)) {
-    return [
-      "src/app/bunseki/methodology/[id]/page.tsx",
-      "src/lib/bunseki/methodologyContent.ts",
-    ];
-  }
   if (loc.startsWith("/relocation/")) {
     return [`src/app${loc}/page.tsx`, `src/app${loc}/layout.tsx`];
   }
@@ -258,8 +252,6 @@ const NOT_A_PAGE = [
   "/contact", // 連絡用フォーム。公開は続けるが検索の入口にはしない
   // ホームの起点切り替え。ブラウザの URL は / と /?from= のまま。
   "/home-origin/registered",
-  // 掲載が 0 件のあいだは noindex（src/app/practitioners/layout.tsx に戻す手順）。
-  "/practitioners",
 ];
 
 /**
@@ -721,10 +713,8 @@ module.exports = {
   blogLastmod: BLOG_LASTMOD,
   contentLastmod,
   exclude: [
-    "/ask",
     "/annai/ask",
     "/annai/memory",
-    "/houi/3d",
     "/houi/mcp-explorer",
     "/relocation/candidates",
     "/admin/*",
@@ -749,14 +739,6 @@ module.exports = {
     "/blog/sort/date",
     /* テーマ外の記事。200 + noindex のまま、サイトマップには出さない。 */
     ...offThemeBlogSlugs.map((slug) => `/blog/${slug}`),
-    /*
-      手法の版ごとの頁（/bunseki/methodology/<id>/v1.0）。最新版は
-      /bunseki/methodology/<id> が正典なので noindex、旧版も
-      METHODOLOGY_POLICY.supersededVersionRobots が noindex
-      （src/app/bunseki/methodology/[id]/[version]/page.tsx）。
-      noindex の頁はサイトマップに載せない。
-    */
-    "/bunseki/methodology/*/*",
   ],
   /* 戻す一覧そのもの。検査が住宅統計と突き合わせるために読む。 */
   additionalPathsSource: AREA_DATA_PATHS,
@@ -781,9 +763,8 @@ module.exports = {
         "/blog",
         "/houi/today",
         /* force-dynamic の頁は事前生成の一覧に出ないので、/blog と同じく
-           ここで足す。どちらも索引する頁（noindex ではなく、exclude にも
+           ここで足す。索引する頁（noindex ではなく、exclude にも
            当たらない）で、足さないと sitemap から漏れていた（監査 2026-11-10）。 */
-        "/relocation/dashboard",
         "/relocation/arbitrage",
         /* クエリ無しは索引する。クエリ付きは頁側で noindex。
            force-dynamic なので事前生成の一覧には出ない。 */

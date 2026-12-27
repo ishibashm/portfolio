@@ -582,7 +582,7 @@ export function TodayCompass(props: TodayCompassProps) {
               </a>
             ) : null}
             <Link
-              href={`/relocation/dashboard?pref=${props.region.prefCode}`}
+              href="/houi/planner"
               className="min-h-11 rounded-full border border-theme-border px-4 py-2.5 text-sm font-semibold"
             >
               出発地・目的地で計画

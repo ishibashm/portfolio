@@ -10,7 +10,6 @@ import { blocksFromTool, selectBlocks } from "@/lib/answerBlockBuilder";
 import { AnswerBlocks } from "@/components/home/AnswerBlocks";
 import { AgentAnswer } from "@/components/home/AgentAnswer";
 import nextConfig from "../next.config";
-import { metadata } from "@/app/ask/page";
 const output = {
   results: [
     {
@@ -196,15 +195,18 @@ describe("safe answer blocks", () => {
     expect(container.querySelectorAll("a")).toHaveLength(1);
     expect(container.querySelectorAll("script,img,[onerror]")).toHaveLength(0);
   });
-  it("redirects the old route and keeps canonical and noindex", async () => {
-    expect(await nextConfig.redirects!()).toContainEqual({
+  it("redirects old /houi/mcp-explorer and /ask routes to /annai", async () => {
+    const redirects = await nextConfig.redirects!();
+    expect(redirects).toContainEqual({
       source: "/houi/mcp-explorer",
-      destination: "/ask",
+      destination: "/annai",
       permanent: true,
     });
-    expect(metadata.alternates).toEqual({ canonical: "/ask" });
-    expect(metadata.robots).toEqual({ index: false, follow: true });
-    expect(JSON.stringify(metadata)).not.toContain("MCP");
+    expect(redirects).toContainEqual({
+      source: "/ask",
+      destination: "/annai",
+      statusCode: 301,
+    });
   });
 });
 

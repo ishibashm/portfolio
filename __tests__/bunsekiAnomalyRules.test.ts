@@ -177,8 +177,8 @@ describe("anomalyRules", () => {
     });
   });
 
-  it("contains no 'use client' directive in seasonalStats.ts or anomalyRules.ts", () => {
-    for (const file of ["seasonalStats.ts", "anomalyRules.ts"]) {
+  it("contains no 'use client' directive in anomalyRules.ts", () => {
+    for (const file of ["anomalyRules.ts"]) {
       const content = fs
         .readFileSync(path.join(SRC_DIR, file), "utf8")
         .toLowerCase();

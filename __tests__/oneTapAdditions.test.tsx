@@ -80,7 +80,7 @@ it("トップの目的ボタンはチャットを経由せず4つの道具を開
   const links = screen.getAllByRole("link");
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
     "/houi/today",
-    "/relocation/dashboard",
+    "/relocation/arbitrage",
     "/houi/tenchusatsu",
     "/houi",
   ]);
@@ -89,7 +89,6 @@ it("トップの目的ボタンはチャットを経由せず4つの道具を開
   // #1785 が AgentEntry を外して指さしのしるべが消えた。目的ボタンは残し、案内役を戻す。
   expect(home).toContain("<AgentEntry");
   expect(home).not.toContain('href="/ask');
-  expect(readFileSync("src/app/ask/page.tsx", "utf8")).toBeTruthy();
 });
 
 it("2020年代から2020〜2029年をボタンで選べる", () => {

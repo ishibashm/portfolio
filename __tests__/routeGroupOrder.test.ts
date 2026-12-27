@@ -89,15 +89,11 @@ describe("サイドバーに出す今日の吉方位（2026-11-20）", () => {
     ]);
   });
 
-  it("「今日の方位と時刻を確かめる」は中核のままナビからは外す", () => {
+  it("/relocation/dashboard は /houi/today へ統合済みで CORE_ROUTES に残らない", () => {
     const dashboard = CORE_ROUTES.find(
       (r) => r.href === "/relocation/dashboard",
     );
-    expect(dashboard).toMatchObject({
-      group: "timing",
-      inNav: false,
-      label: "今日の方位と時刻を確かめる",
-    });
+    expect(dashboard).toBeUndefined();
   });
 
   it("天中殺はいつ群に置く", () => {
