@@ -38,8 +38,6 @@ const TOOL_PAGES = [
   "src/app/relocation/timing/page.tsx",
   "src/app/relocation/wealth/page.tsx",
   "src/app/houi/page.tsx",
-  // 総点検（2026-09-12）で、この頁だけ帯が無いと分かった。
-  "src/app/relocation/dashboard/page.tsx",
 ];
 
 /** 桁区切りのある数（1,022 / 1,149 など）。 */

@@ -22,8 +22,6 @@ export const SITE_FOOTER_LINKS = [
   { href: "/blog", label: "記事一覧" },
   { href: "/houi", label: "引越しの吉方位" },
   { href: "/guide", label: "使い方ガイド" },
-  { href: "/practitioners", label: "鑑定士の掲載" },
-  { href: "/owners", label: "オーナーの方へ" },
   { href: "/about", label: "このサイトについて" },
   { href: "/editorial", label: "編集方針" },
   { href: "/contact", label: "お問い合わせ" },

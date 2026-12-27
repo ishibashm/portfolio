@@ -2,7 +2,6 @@ import { RelocationStepNavigator } from "@/components/houi/RelocationStepNavigat
 import Link from "next/link";
 import { CompassDial } from "@/components/motion/CompassDial";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
-import { PractitionerStrip } from "@/components/practitioners/PractitionerStrip";
 import { DirectionEffects } from "@/components/houi/DirectionEffects";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -813,8 +812,6 @@ export default async function Page({
         </section>
 
         <AreaEntryLinks heading="吉方位に何があるかを見る" />
-
-        <PractitionerStrip />
 
         <div className="mt-10">
           <AdBanner />

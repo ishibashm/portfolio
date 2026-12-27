@@ -18,9 +18,6 @@ import {
 } from "@/components/houi/MovingQuotePrSlot";
 
 vi.mock("@/components/ads/AdBanner", () => ({ AdBanner: () => null }));
-vi.mock("@/components/practitioners/PractitionerStrip", () => ({
-  PractitionerStrip: () => null,
-}));
 vi.mock("@/components/motion/CompassDial", () => ({ CompassDial: () => null }));
 
 const paramsFor = (year: number, star: number) => ({

@@ -117,7 +117,6 @@ describe("置き場所", () => {
     ["src/app/houi/tenchusatsu/page.tsx", '<GuideCharacter pose="magnifier"'],
     ["src/app/houi/fortune-compare/page.tsx", '<GuideCharacter pose="compass"'],
     ["src/components/blog/BlogIndex.tsx", '<GuideCharacter pose="pointing"'],
-    ["src/app/ask/page.tsx", '<GuideAvatar pose="magnifier"'],
   ])(
     "%s に案内役がいる（最初の画面の主役より先に読ませない＝priority 指定なし）",
     (file, tag) => {

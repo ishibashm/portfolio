@@ -96,9 +96,6 @@ export function isListedInNav(route: CoreRoute): boolean {
   return route.inNav !== false;
 }
 
-export const DASHBOARD_DESCRIPTION =
-  "生年月日と出発地・目的地を入れると、行き先の方位が自分にとって今使えるかを、出発地の真太陽時で確認できます。入力なしでも、今日の共通の凶方位といまの刻を表示します。本命星別の十二支の表は「今日の吉方位」のページへ。占い上の目安です。";
-
 /**
  * 中核。検索に出し、ナビに載せ、広告を出す対象。群ごとに並べる。
  *
@@ -220,13 +217,6 @@ export const CORE_ROUTES: CoreRoute[] = [
       "生年月日から天中殺のグループと3年間の月別周期を確認し、方位・日取り・仮住まいを検討する。",
     group: "timing",
   },
-  {
-    href: "/relocation/dashboard",
-    label: "今日の方位と時刻を確かめる",
-    summary: DASHBOARD_DESCRIPTION,
-    group: "timing",
-    inNav: false,
-  },
   // ── いくら（相場を知る）─────────────────────────────
   {
     href: "/relocation/market",
@@ -304,7 +294,7 @@ export interface NavOnlyRoute {
 export const NAV_ONLY_ROUTES: NavOnlyRoute[] = [
   {
     href: "/bunseki",
-    label: "暦と公的データを並べて見る",
+    label: "暮らしの試算と経済指標",
     group: "verify",
     after: "/kensho",
   },

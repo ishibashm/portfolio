@@ -69,26 +69,14 @@ describe("/houi/today: 本命星を選ぶ前に時間帯ごとの表が見える
   });
 });
 
-describe("/relocation/dashboard: 時間別の検索語と重ならず、/houi/today へ誘導する", () => {
-  it("題・説明文・見出しに「時間別」を使わず、先頭に /houi/today への目立つリンクを置く", async () => {
-    vi.doMock("@/components/fortune/FortuneReport", () => ({
-      FortuneReport: () => null,
-    }));
-    const { metadata } = await import("@/app/relocation/dashboard/layout");
-    const { default: DashboardPage } =
-      await import("@/app/relocation/dashboard/page");
-    expect(String(metadata.title)).not.toContain("時間別");
-    expect(String(metadata.title)).not.toContain("今日の方位と時間");
-    expect(metadata.description).not.toContain("時間別");
-    const doc = parse(renderToStaticMarkup(<DashboardPage />));
-    expect(doc.querySelector("h1")?.textContent).toBe(
-      "出発地と目的地で方位を確かめる",
-    );
-    const firstLink = doc.querySelector('a[href="/houi/today"]')!;
-    const h1 = doc.querySelector("h1")!;
-    expect(firstLink.textContent).toBe("今日の吉方位 時間別一覧");
-    // h1 の直後の案内文の中にある（本文の奥ではない）。
-    expect(h1.nextElementSibling?.contains(firstLink)).toBe(true);
+describe("/relocation/dashboard: /houi/today へ 301 リダイレクトで統合", () => {
+  it("next.config.ts で /relocation/dashboard を /houi/today へ 301 転送する", async () => {
+    const { default: nextConfig } = await import("../next.config");
+    expect(await nextConfig.redirects!()).toContainEqual({
+      source: "/relocation/dashboard",
+      destination: "/houi/today",
+      statusCode: 301,
+    });
   });
 });
 

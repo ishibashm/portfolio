@@ -55,10 +55,9 @@ export function AgentEntry() {
     };
   }, []);
   /*
-    自由な質問の行き先。AIが実際に使えるときだけ /ask（会話）へ、
-    それ以外（JSなしの初回描画・停止中・確認失敗）はJSなしで動く /annai へ。
+    自由な質問の行き先。/ask は /annai へ統合（301）したため、常に /annai へ案内する。
   */
-  const questionHref = available ? "/ask" : "/annai";
+  const questionHref = "/annai";
   return (
     <section className="w-full max-w-[1700px] rounded-3xl border border-theme-border bg-theme-surface dark:bg-theme-surface p-6">
       {/* 2026-11-15: 有料AIを止めているので「エージェント」をやめ、案内役の名前にする。
@@ -88,7 +87,7 @@ export function AgentEntry() {
         {SHIRUBE_INVITATIONS.map((item) => (
           <Link
             key={item.id}
-            href={available ? `/ask?start=${item.id}` : item.calculationHref}
+            href={item.calculationHref}
             prefetch={false}
             className="rounded-xl border border-theme-border px-4 py-3 text-sm hover:bg-theme-accent-soft"
           >
@@ -130,7 +129,13 @@ export function AgentEntry() {
         </div>
       )}
       {faq && (
-        <FaqPanel onQuestion={() => window.location.assign(questionHref)} />
+        <FaqPanel
+          onQuestion={() =>
+            window.location.assign(
+              new URL(questionHref, window.location.origin).toString(),
+            )
+          }
+        />
       )}
       <Link
         href={questionHref}

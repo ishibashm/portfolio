@@ -7,9 +7,6 @@ import {
   getYearDirections,
 } from "@/lib/kigakuContent";
 vi.mock("@/components/ads/AdBanner", () => ({ AdBanner: () => null }));
-vi.mock("@/components/practitioners/PractitionerStrip", () => ({
-  PractitionerStrip: () => null,
-}));
 vi.mock("@/components/motion/CompassDial", () => ({ CompassDial: () => null }));
 it("renders badges only for the same direction good in both boards, including January's previous year", async () => {
   const year = contentYears()[0];

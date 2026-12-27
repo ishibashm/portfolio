@@ -87,7 +87,6 @@ describe("force-dynamic で索引する頁のサイトマップ", () => {
 
     // 空振りの見張りにしない。見つかるはずの頁が見つかっていること
     expect(routes).toContain("/relocation/arbitrage");
-    expect(routes).toContain("/relocation/dashboard");
 
     for (const route of routes) {
       expect(

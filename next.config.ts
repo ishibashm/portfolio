@@ -87,7 +87,24 @@ const nextConfig: NextConfig = {
   // redirect is issued here rather than at the edge.
   async redirects() {
     return [
-      { source: "/houi/mcp-explorer", destination: "/ask", permanent: true },
+      { source: "/houi/mcp-explorer", destination: "/annai", permanent: true },
+      { source: "/ask", destination: "/annai", statusCode: 301 },
+      {
+        source: "/relocation/dashboard",
+        destination: "/houi/today",
+        statusCode: 301,
+      },
+      { source: "/houi/3d", destination: "/houi", statusCode: 301 },
+      {
+        source: "/bunseki/methodology",
+        destination: "/bunseki",
+        statusCode: 301,
+      },
+      {
+        source: "/bunseki/methodology/:path*",
+        destination: "/bunseki",
+        statusCode: 301,
+      },
       {
         // 凶方位への不安を扱う公開記事へ。削除した個人情報の記事は送らない。
         source: "/blog/when-you-cannot-avoid-a-bad-direction",

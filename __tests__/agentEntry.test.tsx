@@ -38,14 +38,14 @@ it("ホームは入力欄やチャットJSを持たず、固定選択肢で会�
   await waitFor(() =>
     expect(
       screen.getByRole("link", { name: "引越しを考えている" }),
-    ).toHaveAttribute("href", "/ask?start=move"),
+    ).toHaveAttribute("href", "/relocation/arbitrage"),
   );
   expect(
     screen.getByRole("link", { name: "いまの街から方位ごとの街を探す" }),
-  ).toHaveAttribute("href", "/ask?start=towns");
+  ).toHaveAttribute("href", "/houi/area");
   expect(screen.getByRole("link", { name: "自由に質問する" })).toHaveAttribute(
     "href",
-    "/ask",
+    "/annai",
   );
   expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
   fireEvent.click(
@@ -110,7 +110,7 @@ it("保存済みの拠点名はマウント後だけ案内に使い、設定を�
   await waitFor(() =>
     expect(
       screen.getByRole("link", { name: "名古屋駅から方位ごとの街を探す" }),
-    ).toHaveAttribute("href", "/ask?start=towns"),
+    ).toHaveAttribute("href", "/houi/area"),
   );
   expect(localStorage.getItem(SETTINGS_KEY)).toBe(saved);
 });

@@ -158,7 +158,6 @@ describe("明るい地で読めない文字色を使っていない", () => {
     "src/components/home/DestinationMapPanel.tsx": [],
     "src/components/home/HomePortal.tsx": [],
     "src/components/home/QuickProfileBar.tsx": [],
-    "src/app/relocation/dashboard/page.tsx": [],
     "src/components/SolarTimeClock.tsx": [],
     "src/components/SolarTimeTable.tsx": [],
     "src/components/ClockDisplay.tsx": [],

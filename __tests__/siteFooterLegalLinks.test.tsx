@@ -12,11 +12,11 @@ describe("全ページ共通フッターの案内リンク", () => {
       "/privacy",
       "/terms",
       "/guide",
-      "/owners",
-      "/practitioners",
     ]) {
       expect(hrefs, href).toContain(href);
     }
+    expect(hrefs).not.toContain("/owners");
+    expect(hrefs).not.toContain("/practitioners");
   });
 
   it("描画したフッターからそれらの URL と llms.txt へ辿れる", () => {

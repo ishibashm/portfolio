@@ -425,12 +425,6 @@ export default function Page() {
               しるべに案内してもらう
             </Link>
           </p>
-
-          <p className="mt-3 text-sm">
-            <Link href="/houi/3d" className="underline text-ink-muted">
-              住所から街の立体と方位を見る
-            </Link>
-          </p>
         </section>
 
         {/* 本命星の表のすぐ後ろに置く。**以前は算出方法の註と広告の

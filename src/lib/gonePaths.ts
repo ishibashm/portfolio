@@ -9,6 +9,8 @@ export const GONE_PATHS: readonly string[] = [
   "/blog/moved-to-an-unlucky-direction",
   "/blog/one-birthdate-through-all-mcp-tools",
   "/extract",
+  "/practitioners",
+  "/owners",
 ];
 
 export function isGonePath(pathname: string): boolean {
