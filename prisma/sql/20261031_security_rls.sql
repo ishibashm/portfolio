@@ -47,6 +47,8 @@ BEGIN
     'guide_memory',
     'land_listings',
     'land_price_points',
+    'line_push_daily_log',
+    'line_subscribers',
     'listing_candidate_rates',
     'listing_candidates',
     'listing_email_connections',

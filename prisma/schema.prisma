@@ -1241,3 +1241,40 @@ model VoiceToolCall {
   @@id([session_hash, call_id])
   @@map("voice_tool_calls")
 }
+
+/// 公式LINE 毎日吉方位配信・ワンタップ応答の登録者。
+/// 生年月日・郵便番号・自宅住所・氏名は保持しない。
+/// lineUserId は HMAC-SHA256（user_id_hash）を主キーとし、Push 用の実体は
+/// AES-256-GCM で暗号化して user_id_enc に保存する。
+/// 定義は prisma/sql/20261228_add_line_daily_houi.sql と揃える。
+model LineSubscriber {
+  userIdHash     String   @id @map("user_id_hash") @db.Char(64)
+  userIdEnc      Bytes    @map("user_id_enc")
+  honmeiStar     Int?     @map("honmei_star") @db.SmallInt
+  originType     String?  @map("origin_type") @db.VarChar(8)
+  originCode     String?  @map("origin_code") @db.VarChar(16)
+  originLabel    String?  @map("origin_label") @db.VarChar(32)
+  originPref     Int?     @map("origin_pref") @db.SmallInt
+  originLon      Float?   @map("origin_lon")
+  deliveryMode   String   @map("delivery_mode") @db.VarChar(16)
+  dialogState    String?  @map("dialog_state") @db.VarChar(24)
+  lastPushedDate String?  @map("last_pushed_date") @db.Char(10)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("line_subscribers")
+}
+
+/// 公式LINE 毎朝 Push 配信の 1 日 1 回冪等ロック兼日次台帳（35 日で自動削除）。
+/// 定義は prisma/sql/20261228_add_line_daily_houi.sql と揃える。
+model LinePushDailyLog {
+  dayJst     String   @map("day_jst") @db.Char(10)
+  userIdHash String   @map("user_id_hash") @db.Char(64)
+  retryKey   String   @map("retry_key") @db.Uuid
+  status     String   @db.VarChar(16)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@id([dayJst, userIdHash])
+  @@index([dayJst], map: "line_push_daily_log_day_idx")
+  @@map("line_push_daily_log")
+}

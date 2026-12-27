@@ -97,15 +97,16 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Personal MCP authenticates every request with its own Bearer boundary.
-  // Site cookie refresh must not introduce login redirects, Set-Cookie or a
-  // Supabase dependency here. Keep sibling APIs and consent/management pages
-  // on their own verified-login path. Release gates remain inside each entry.
+  // Personal MCP, LINE webhook and LINE daily cron authenticate every request
+  // with their own signature / Bearer boundary. Site cookie refresh must not
+  // introduce login redirects, Set-Cookie or a Supabase dependency here.
   if (
     url.pathname === "/api/mcp/personal" ||
     url.pathname === "/api/mcp/personal/" ||
     url.pathname === "/api/mcp/connections" ||
     url.pathname === "/api/mcp/workspace" ||
+    url.pathname === "/api/line/webhook" ||
+    url.pathname === "/api/cron/line-daily-houi" ||
     url.pathname.startsWith("/oauth/") ||
     url.pathname.startsWith("/api/mcp-authorization/") ||
     url.pathname.startsWith("/.well-known/oauth-") ||
