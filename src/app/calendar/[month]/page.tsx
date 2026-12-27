@@ -11,13 +11,10 @@ import {
   publishedCalendarMonths,
   weekdayLabel,
   directionListLabel,
+  isPastCalendarMonth,
 } from "@/lib/monthlyCalendar";
 import { calendarMonthNote } from "@/lib/calendarMonthNotes";
-import {
-  MONTHLY_DIRECTIONS_ID,
-  isPastCalendarMonth,
-} from "@/lib/calendarMonths";
-import { todayInJapan } from "@/utils/japanDate";
+import { MONTHLY_DIRECTIONS_ID } from "@/lib/calendarMonths";
 import { STAR_NAMES, houiMonthHref } from "@/lib/kigakuContent";
 import { STAR_MEANINGS } from "@/lib/kigakuMeanings";
 import {
@@ -157,7 +154,7 @@ function yearMetadata(year: number): Metadata {
 
 /*
   過ぎた月を noindex に切り替えるため、1 日 1 回は描き直す。静的なままだと
-  月が替わっても次のデプロイまで「索引してよい」と出し続ける。
+  節入りを過ぎても次のデプロイまで「索引してよい」と出し続ける。
 */
 export const revalidate = 86400;
 
@@ -191,7 +188,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical },
-    /* 過ぎた月は日取りに使えない。頁は残し、索引だけ外す */
+    /* 月盤の適用期間が終わった月は使えない。頁は残し、索引だけ外す */
     ...(isPastCalendarMonth(year, month)
       ? { robots: { index: false, follow: true } }
       : {}),
@@ -224,7 +221,7 @@ export default async function Page({
     暦の月は過ぎても、節入りの前日までは月盤が有効。「今月の本命星別・吉方位」の
     リンクはこの期間ここへ来るので、「過ぎた月」とだけ書くと食い違って見える。
   */
-  const boardStillActive = todayInJapan() <= cal.termEnd;
+  const boardStillActive = !isPastCalendarMonth(year, month);
   const weekendCount = cal.recommended.filter(
     (d) => d.weekday === 0 || d.weekday === 6,
   ).length;
@@ -272,7 +269,7 @@ export default async function Page({
           {year}年{month}月の引越しに向く日
         </h1>
 
-        {isPastCalendarMonth(year, month) && upcoming[0] && (
+        {!inUpcoming && upcoming[0] && (
           <p className="mt-4 rounded-2xl border border-theme-border bg-theme-gold-soft px-4 py-3 text-xs leading-relaxed text-theme-gold">
             {boardStillActive ? (
               <>
