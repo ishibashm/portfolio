@@ -1,5 +1,8 @@
 import { findRelocationWindows } from "./relocationWindows";
-import { buildTodayDirections } from "@/lib/todayDirections";
+import {
+  buildTodayDayBoards,
+  buildTodayDirections,
+} from "@/lib/todayDirections";
 import { getMonthDirections } from "@/lib/kigakuContent";
 import {
   monthStarDirections,
@@ -855,7 +858,7 @@ export function createMcpServer(deps?: { rentals?: RentalReader }): McpServer {
     {
       title: "今日の吉方位",
       description:
-        "/houi/today と同じ本命星別の日盤・時間帯。東京基準、日付省略時は今日（JST）。",
+        "/houi/today と同じ本命星別の日盤・時間帯。東京基準、日付省略時は今日（JST）。時間帯まで含む応答は大きいので、日盤だけでよい場合は includeHours=false を指定すると軽くなります。",
       inputSchema: {
         date: z.iso
           .date()
@@ -864,6 +867,12 @@ export function createMcpServer(deps?: { rentals?: RentalReader }): McpServer {
               Number(v.slice(0, 4)) >= 1900 && Number(v.slice(0, 4)) <= 2099,
           )
           .optional(),
+        includeHours: z
+          .boolean()
+          .optional()
+          .describe(
+            "時間帯の詳細（hours・lateHours）を含めるか。既定true。falseなら今日と明日の日盤だけ",
+          ),
       },
       annotations: {
         readOnlyHint: true,
@@ -871,12 +880,14 @@ export function createMcpServer(deps?: { rentals?: RentalReader }): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ date }) =>
-      text(
-        buildTodayDirections(
-          date ? new Date(`${date}T12:00:00+09:00`) : new Date(),
-        ),
-      ),
+    async ({ date, includeHours }) => {
+      const now = date ? new Date(`${date}T12:00:00+09:00`) : new Date();
+      return text(
+        includeHours === false
+          ? buildTodayDayBoards(now)
+          : buildTodayDirections(now),
+      );
+    },
   );
   server.registerTool(
     MCP_PUBLIC_TOOLS.get_month_directions,

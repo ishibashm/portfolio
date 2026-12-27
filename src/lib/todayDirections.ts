@@ -95,11 +95,38 @@ export function buildTodayDirections(
   return built;
 }
 
-function buildTodayDirectionsUncached(now: Date, lon: number) {
+/**
+ * 今日と明日の日盤だけ。刻は組まない。
+ *
+ * 時間帯つきの表（buildTodayDirections）の同じ項目と 1 つの計算を共有する。
+ * 9 星 × 2 日ぶんの判定だけで軽いので、結果は覚えておかない。
+ */
+export function buildTodayDayBoards(now: Date = new Date()) {
   const date = jstNoonOf(now);
   const tomorrow = new Date(date.getTime() + 86400000);
   const center = getClassicalDayStar(date);
   const tomorrowCenter = getClassicalDayStar(tomorrow);
+  return {
+    date: todayInJapan(date),
+    tomorrow: todayInJapan(tomorrow),
+    center,
+    stars: STARS.map((value) => {
+      const star = value as StarFrequency;
+      return {
+        star,
+        name: STAR_NAMES[star],
+        today: summarize(verdicts(center, star, date)),
+        tomorrow: summarize(verdicts(tomorrowCenter, star, tomorrow)),
+      };
+    }),
+  };
+}
+
+function buildTodayDirectionsUncached(now: Date, lon: number) {
+  const date = jstNoonOf(now);
+  const tomorrow = new Date(date.getTime() + 86400000);
+  const dayBoards = buildTodayDayBoards(now);
+  const { center } = dayBoards;
   // Reuse the dashboard's solar-hour schedule at the selected origin.
   const schedule = getDailySolarSchedule(date, lon, 9);
   const lateSlots = getDailySolarSchedule(tomorrow, lon, 9).filter(
@@ -114,11 +141,9 @@ function buildTodayDirectionsUncached(now: Date, lon: number) {
   const timeLabel = (instant: Date) =>
     `${toJapanDateString(instant) < todayInJapan(date) ? "前日 " : ""}${timeFormatter.format(instant)}`;
   return {
-    date: todayInJapan(date),
-    tomorrow: todayInJapan(tomorrow),
-    center,
-    stars: STARS.map((value) => {
-      const star = value as StarFrequency;
+    ...dayBoards,
+    stars: dayBoards.stars.map((day) => {
+      const { star } = day;
       const daily = verdicts(center, star, date);
       const hours = [...schedule, ...lateSlots].map((slot) => {
         const hourly = verdicts(slot.kyusei.number as StarFrequency, star);
@@ -141,10 +166,7 @@ function buildTodayDirectionsUncached(now: Date, lon: number) {
         };
       });
       return {
-        star,
-        name: STAR_NAMES[star],
-        today: summarize(daily),
-        tomorrow: summarize(verdicts(tomorrowCenter, star, tomorrow)),
+        ...day,
         hours: hours.slice(0, schedule.length),
         lateHours: hours.slice(schedule.length),
       };
