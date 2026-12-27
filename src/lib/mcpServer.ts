@@ -1,6 +1,10 @@
 import { findRelocationWindows } from "./relocationWindows";
 import { buildTodayDirections } from "@/lib/todayDirections";
 import { getMonthDirections } from "@/lib/kigakuContent";
+import {
+  monthStarDirections,
+  yearStarDirections,
+} from "@/lib/starDirectionLists";
 import { municipalityMatches } from "@/lib/municipalitySearch";
 import {
   isOriginSelection,
@@ -100,7 +104,7 @@ export const MCP_BASE_INSTRUCTIONS = [
 export const MCP_PUBLIC_INSTRUCTIONS = [
   MCP_BASE_INSTRUCTIONS,
   "よくある呼び順:",
-  "本命星だけなら get_honmei_star。今日の日盤の早見は get_today_directions。月盤は get_month_directions。",
+  "本命星だけなら get_honmei_star。今日の日盤の早見は get_today_directions。月盤は get_month_directions、年盤は get_year_directions（どちらも star を省くと9星の一覧）。",
   "街の名前から方位を見るときは、municipalityName または municipalityCode を judge_directions / find_auspicious_days / find_relocation_windows に渡せます。同名が複数なら候補の code を選んで再呼び出し。経度が分かっているときは lon のままでもよいです。search_municipality でもコードと経度を引けます。",
   "市区町村から見える街の一覧は area_directions（code または name）。県のまとめは prefecture_summary。",
   "引越しの期間は find_relocation_windows。日取りの候補は find_auspicious_days。指定日の八方位は judge_directions。",
@@ -151,6 +155,7 @@ export const MCP_PUBLIC_TOOLS = {
   get_month_directions: "get_month_directions",
   get_rental: "get_rental",
   get_today_directions: "get_today_directions",
+  get_year_directions: "get_year_directions",
   judge_directions: "judge_directions",
   judge_hourly_directions: "judge_hourly_directions",
   judge_time_slots: "judge_time_slots",
@@ -172,6 +177,7 @@ export const MCP_PUBLIC_TOOL_NAMES = [
   MCP_PUBLIC_TOOLS.get_month_directions,
   MCP_PUBLIC_TOOLS.get_rental,
   MCP_PUBLIC_TOOLS.get_today_directions,
+  MCP_PUBLIC_TOOLS.get_year_directions,
   MCP_PUBLIC_TOOLS.judge_directions,
   MCP_PUBLIC_TOOLS.judge_hourly_directions,
   MCP_PUBLIC_TOOLS.judge_time_slots,
@@ -877,11 +883,17 @@ export function createMcpServer(deps?: { rentals?: RentalReader }): McpServer {
     {
       title: "年月の吉方位",
       description:
-        "/houi/[year]/[star]/[month] と同じ月盤の吉方位。期間は節入りから翌節入りまで。",
+        "/houi/[year]/[star]/[month] と同じ月盤の吉方位。期間は節入りから翌節入りまで。starを省くと、/calendar/[年-月] の本命星別の表と同じ9星の一覧（吉・凶と理由・平）を1回で返します。一覧のstart・endは日本時間の日付で両端を含みます。引越しは年盤（get_year_directions）と月盤の両方で見ます。",
       inputSchema: {
         year: z.number().int().min(1900).max(2099),
         month: z.number().int().min(1).max(12),
-        star: z.number().int().min(1).max(9).describe("本命星（1〜9）"),
+        star: z
+          .number()
+          .int()
+          .min(1)
+          .max(9)
+          .optional()
+          .describe("本命星（1〜9）。省略すると9星の一覧"),
       },
       annotations: {
         readOnlyHint: true,
@@ -890,7 +902,36 @@ export function createMcpServer(deps?: { rentals?: RentalReader }): McpServer {
       },
     },
     async ({ year, month, star }) =>
-      text(JSON.parse(JSON.stringify(getMonthDirections(year, month, star)))),
+      text(
+        star === undefined
+          ? monthStarDirections(year, month)
+          : JSON.parse(JSON.stringify(getMonthDirections(year, month, star))),
+      ),
+  );
+  server.registerTool(
+    MCP_PUBLIC_TOOLS.get_year_directions,
+    {
+      title: "年盤の吉方位",
+      description:
+        "/houi/[year] の早見表と同じ年盤の本命星別一覧（吉・凶と理由・平）。starを省くと9星ぶん。期間は立春の日〜翌年の立春の前日（日本時間、両端を含む）。1月〜立春前は前年の年盤なので、yearに前年を指定します。引越しは年盤と月盤（get_month_directions）の両方で見ます。生年月日で決まる天中殺は含みません。",
+      inputSchema: {
+        year: z.number().int().min(1900).max(2099),
+        star: z
+          .number()
+          .int()
+          .min(1)
+          .max(9)
+          .optional()
+          .describe("本命星（1〜9）。省略すると9星の一覧"),
+      },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async ({ year, star }) => text(yearStarDirections(year, star)),
   );
 
   server.registerTool(

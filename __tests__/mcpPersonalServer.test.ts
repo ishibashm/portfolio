@@ -67,7 +67,7 @@ describe("request-local personal MCP server", () => {
     const publicNames = (await publicClient.listTools()).tools.map(
       (tool) => tool.name,
     );
-    expect(publicNames).toHaveLength(18);
+    expect(publicNames).toHaveLength(19);
     expect(publicNames).toContain("compare_fortune_perspectives");
     expect(publicNames).toContain("find_relocation_windows");
     expect(tools.map((tool) => tool.name)).not.toContain(

@@ -46,7 +46,7 @@ const parse = (r: Awaited<ReturnType<Client["callTool"]>>) =>
   JSON.parse((r.content as { text: string }[])[0].text);
 
 describe("MCP サーバー", () => {
-  it("18 の道具を公開している", async () => {
+  it("19 の道具を公開している", async () => {
     const c = await connect();
     const names = (await c.listTools()).tools.map((t) => t.name).sort();
     expect(names).toEqual([
@@ -60,6 +60,7 @@ describe("MCP サーバー", () => {
       "get_month_directions",
       "get_rental",
       "get_today_directions",
+      "get_year_directions",
       "judge_directions",
       "judge_hourly_directions",
       "judge_time_slots",
@@ -493,7 +494,7 @@ describe("/api/mcp の入口", () => {
       }),
     );
     expect(list.status).toBe(200);
-    expect((await list.json()).result.tools.length).toBe(18);
+    expect((await list.json()).result.tools.length).toBe(19);
   });
 });
 
