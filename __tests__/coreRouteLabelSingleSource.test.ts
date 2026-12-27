@@ -61,7 +61,7 @@ function filesRepeating(label: string): string[] {
 describe("道具の名前は CORE_ROUTES が正", () => {
   it("href から名前を引ける", () => {
     expect(coreRouteLabel("/relocation/arbitrage")).toBe("方位で街を探す");
-    expect(coreRouteLabel("/relocation/simulator")).toBe("引越し先を試算する");
+    expect(coreRouteLabel("/houi/planner")).toBe("吉方位取りを計画する");
   });
 
   it("知らない href は null（当てずっぽうの名前を作らない）", () => {
@@ -88,7 +88,7 @@ describe("写しを増やさない", () => {
        coreRouteLabel で引く形に寄せた（17 → 2）。残る 2 つはコメント
        （HomePortal・arbitrage/page の経緯）。2026-10-09 に workingDate の
        古い頁名も直したため 3。増えたのは註で、画面の写しではない。 */
-    方位で街を探す: 3,
+    方位で街を探す: 2,
   };
 
   for (const [label, max] of Object.entries(BASELINE)) {

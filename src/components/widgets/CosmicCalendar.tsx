@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
@@ -1059,12 +1060,12 @@ export function CosmicCalendar({
                       )}
                     <p className="text-xs text-ink-muted">
                       方位ごとの吉凶は出発地も要ります。
-                      <a
-                        href="/relocation/timing"
+                      <Link
+                        href="/houi/planner"
                         className="ml-1 underline underline-offset-2"
                       >
-                        時期分析で見る
-                      </a>
+                        吉方位取りプランナーで見る
+                      </Link>
                     </p>
                   </div>
                 ) : (

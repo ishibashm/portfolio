@@ -32,8 +32,6 @@ const ROOT = process.cwd();
 
 /** 判定に関わるファイル。ここに足すときは、その理由も一緒に書くこと。 */
 const WATCHED = [
-  "src/components/SolarTimeClock.tsx",
-  "src/components/home/DestinationMapPanel.tsx",
   "src/utils/arbitrageAstro.ts",
   "src/app/api/municipalities-wealth/route.ts",
 ];

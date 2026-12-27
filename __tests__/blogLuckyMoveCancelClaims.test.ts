@@ -52,15 +52,6 @@ describe("記事の日数と、起点が動く規則", () => {
     expect(baseMovesAfter("TRAVEL", 75)).toBe(false);
     expect(baseMovesAfter("TRAVEL", 365)).toBe(false);
   });
-
-  it("シミュレータは同じ規則を使っている（写しを持たない）", () => {
-    const page = readFileSync(
-      join(process.cwd(), "src/app/relocation/simulator/page.tsx"),
-      "utf8",
-    );
-    expect(page).toContain("baseMovesAfter(step.purpose, stayDuration)");
-    expect(page).not.toMatch(/purpose === "MIGRATION" && stayDuration >= 75/);
-  });
 });
 
 describe("旅行で75日以上のときの注意書きは、計算と食い違わない", () => {
@@ -82,16 +73,6 @@ describe("旅行で75日以上のときの注意書きは、計算と食い違�
     expect(longTravelStayNotice("TRAVEL", BASE_STAY_DAYS - 1)).toBeNull();
     expect(longTravelStayNotice("MIGRATION", 200)).toBeNull();
     expect(baseMovesAfter("MIGRATION", 200)).toBe(true);
-  });
-
-  it("シミュレータの頁は注意書きを stayBase から使い、古い文言を持たない", () => {
-    const page = readFileSync(
-      join(process.cwd(), "src/app/relocation/simulator/page.tsx"),
-      "utf8",
-    );
-    expect(page).toContain("longTravelStayNotice(");
-    expect(page).not.toContain("強制定住");
-    expect(page).not.toContain("拠点定着警告");
   });
 
   it("ガイドも、旅行は拠点を動かさないと言っている", () => {
@@ -119,18 +100,5 @@ describe("長期移住で75日未満の注意書きは、計算と食い違わ�
     expect(shortMigrationStayNotice("MIGRATION", BASE_STAY_DAYS)).toBeNull();
     expect(baseMovesAfter("MIGRATION", BASE_STAY_DAYS)).toBe(true);
     expect(shortMigrationStayNotice("TRAVEL", 10)).toBeNull();
-  });
-
-  it("シミュレータの頁は注意書きを stayBase から使い、Markdown の ** を本文に残さない", () => {
-    const page = readFileSync(
-      join(process.cwd(), "src/app/relocation/simulator/page.tsx"),
-      "utf8",
-    );
-    expect(page).toContain("shortMigrationStayNotice(");
-    expect(page).toContain("<strong>");
-    expect(page).toContain("{BASE_STAY_DAYS}日以上");
-    // コメントを除いた本文に、太字の代わりの ** が残っていないこと
-    const code = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-    expect(code).not.toMatch(/\*\*/);
   });
 });

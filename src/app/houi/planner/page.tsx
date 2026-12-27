@@ -27,6 +27,7 @@ import {
 } from "@/lib/kichihouiPlanner";
 import { buildBase } from "@/lib/mcpDirections";
 import { loadPowerSpots } from "@/lib/powerSpots";
+import { coreRouteLabel } from "@/lib/siteStructure";
 import { plainRokuyo } from "@/lib/rokuyoLabel";
 import { pageOpenGraph, SITE_URL } from "@/lib/siteUrl";
 import { CITY_ORIGINS, TOKYO_ORIGIN } from "@/lib/todayWeather/origin";
@@ -314,10 +315,10 @@ export default async function KichihouiPlannerPage({ searchParams }: Props) {
             今日の吉方位と時間
           </Link>
           <Link
-            href="/houi/relocation-calendar"
+            href="/relocation/arbitrage"
             className="text-theme-link underline"
           >
-            引越しできる日の一覧
+            {coreRouteLabel("/relocation/arbitrage")}
           </Link>
           <Link href="/calendar" className="text-theme-link underline">
             日取りカレンダー

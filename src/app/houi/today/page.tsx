@@ -14,6 +14,7 @@ import {
   STAR_NAMES,
   getMonthlySummary,
 } from "@/lib/kigakuContent";
+import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph, SITE_URL } from "@/lib/siteUrl";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import { TodayFortunePanel } from "@/components/houi/TodayFortunePanel";
@@ -334,12 +335,12 @@ export default async function TodayPage({ searchParams }: Props) {
                   </table>
                 </div>
                 <p className="text-xs text-ink-muted">
-                  吉・凶に挙げていない方位は平です。時盤は既存の時計と同じ簡易算出です。引越し先の試算は
+                  吉・凶に挙げていない方位は平です。時盤は真太陽時の簡易算出です。出発地から見た方位と街の確認は
                   <Link
-                    href="/relocation/simulator"
+                    href="/relocation/arbitrage"
                     className="text-theme-link underline"
                   >
-                    引越し先シミュレーター
+                    {coreRouteLabel("/relocation/arbitrage")}
                   </Link>
                   で確認できます。
                 </p>

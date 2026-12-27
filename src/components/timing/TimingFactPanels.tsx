@@ -34,18 +34,18 @@ export function TimingFactPanels({
 
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted">
         <Link
-          href="/rekishi"
+          href="/blog"
           prefetch={false}
           className="text-accent underline hover:opacity-80"
         >
-          人が決断に使ってきた手がかりの歴史を見る
+          暦や方位の読みもの一覧を見る
         </Link>
         <Link
-          href={`/koyomi-jijitsu?year=${year}`}
+          href="/calendar"
           prefetch={false}
           className="text-accent underline hover:opacity-80"
         >
-          1年ぶんの事実カレンダーを見る
+          引越しの日取りを選ぶへ戻る
         </Link>
       </div>
     </section>

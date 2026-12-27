@@ -19,7 +19,7 @@ const APP = path.join(process.cwd(), "src", "app");
 
 /** 静的ページの実体があるか。動的ルートは対象外（ガイドからは張っていない）。 */
 function pageExists(href: string): boolean {
-  const rel = href.replace(/^\//, "");
+  const rel = href.split("#")[0].replace(/^\//, "");
   const dir = rel ? path.join(APP, rel) : APP;
   return (
     existsSync(path.join(dir, "page.tsx")) || existsSync(path.join(dir, "page.ts"))

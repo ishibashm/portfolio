@@ -68,12 +68,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </li>
               </ol>
               <p className="max-w-[70ch] text-xs leading-relaxed text-ink-muted">
-                候補日を広い期間から絞るときや同行者がいる場合の判定は
+                これからの吉方位の日と行き先を計画するときは
                 <Link
-                  href="/relocation/timing"
+                  href="/houi/planner"
                   className="mx-1 font-bold text-accent underline hover:text-accent"
                 >
-                  {coreRouteLabel("/relocation/timing")}
+                  {coreRouteLabel("/houi/planner")}
                 </Link>
                 、生まれ年から本命星と年の方位早見表を見るときは
                 <Link

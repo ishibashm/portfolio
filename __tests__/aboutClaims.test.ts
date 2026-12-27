@@ -34,9 +34,6 @@ const ABOUT = "src/app/about/page.tsx";
 /** 「使用中のプロフィール」の帯を出す画面。/about がこれを前提に書いている。 */
 const TOOL_PAGES = [
   "src/app/relocation/arbitrage/page.tsx",
-  "src/app/relocation/simulator/page.tsx",
-  "src/app/relocation/timing/page.tsx",
-  "src/app/relocation/wealth/page.tsx",
   "src/app/houi/page.tsx",
 ];
 

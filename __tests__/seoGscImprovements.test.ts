@@ -61,14 +61,14 @@ describe("カレンダーの月別導線", () => {
       join(process.cwd(), "src/app/calendar/page.tsx"),
       "utf8",
     );
-    const homePortal = readFileSync(
-      join(process.cwd(), "src/components/home/HomePortal.tsx"),
+    const siteStructure = readFileSync(
+      join(process.cwd(), "src/lib/siteStructure.ts"),
       "utf8",
     );
     expect(calendarPage).toContain("calendarMonths().map");
     expect(calendarPage).toContain(
       "href={`/calendar/${calendarMonthSlug(c)}`}",
     );
-    expect(homePortal).toContain('href="/calendar"');
+    expect(siteStructure).toContain('href: "/calendar"');
   });
 });

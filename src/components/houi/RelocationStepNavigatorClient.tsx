@@ -217,24 +217,16 @@ export function RelocationStepNavigatorClient({
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
-          href="/relocation/simulator"
+          href="/relocation/arbitrage"
           className="inline-flex rounded-full bg-accent px-5 py-2.5 text-xs font-bold text-on-accent hover:brightness-110"
         >
-          この条件で引越し先を試算する
+          この条件で方位の街を探す
         </Link>
-        {/*
-          以前は /relocation/candidates（候補物件を管理する）へ向けていた。
-          あちらはログインして使う頁で、robots で閉じ・noindex, nofollow・
-          canonical はトップ向き。年の方位を読み終えた人（多くは未ログイン）の
-          次の一歩として不自然で、クローラにも行き止まりを見せていた
-          （2026-12-20 の監査 P1-3）。方位の次は「いつ動けるか」なので、
-          年盤・月盤のそろう期間の一覧へ渡す。
-        */}
         <Link
-          href="/houi/relocation-calendar"
+          href="/houi/planner"
           className="inline-flex rounded-full border border-theme-border px-5 py-2.5 text-xs font-bold text-accent hover:bg-theme-accent-soft"
         >
-          引越しできる期間を一覧で見る
+          吉方位取りを計画する
         </Link>
       </div>
     </section>

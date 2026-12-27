@@ -163,16 +163,7 @@ describe("PlaceInput の地名を落とさない", () => {
    * 設定の `base_label` / `birth_label` を持たない画面。地名を捨てても
    * 誰かの登録内容とは食い違わない。
    */
-  const NOT_WRITERS: Record<string, string> = {
-    "src/components/relocation/PartyMembersEditor.tsx":
-      "同行者の座標。設定の base_*/birth_* ではない",
-    "src/app/relocation/appraisal/AppraisalForm.tsx":
-      "査定の入力。設定に書かない",
-    "src/components/home/DestinationMapPanel.tsx":
-      "引越し先。destinationSetting が自分で地名を持つ",
-    "src/app/relocation/simulator/page.tsx":
-      "試算の各ステップの目的地。下書き（relocation_simulator_draft）にだけ持ち、onChange の名前を toName に入れる",
-  };
+  const NOT_WRITERS: Record<string, string> = {};
 
   function read(rel: string): string {
     return readFileSync(join(process.cwd(), rel), "utf8")

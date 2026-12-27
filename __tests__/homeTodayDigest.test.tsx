@@ -165,7 +165,7 @@ describe("buildHomeDigest", () => {
     expect(move.detailHref).toBe("/bunseki#move");
     expect(move.next?.href).toBe("/calendar");
     const loan = digest.lifeLines.find((l) => l.id === "loan");
-    expect(loan?.next?.href).toBe("/relocation/purchase");
+    expect(loan?.next?.href).toBe("/bunseki#life-calculators");
   });
 
   it("市場は 3 本、温度計と暦の要約も組める", () => {
@@ -345,7 +345,7 @@ describe("今日の要点の札", () => {
     expect(html).toContain("次に決める時期");
     // 暦（占い）の行は経済の札に混ぜない
     expect(html).not.toContain('href="/bunseki#move"');
-    expect(html).toContain('href="/relocation/purchase"');
+    expect(html).toContain('href="/bunseki#life-calculators"');
   });
 
   it("断定・勧誘の言い回しを使わない", () => {

@@ -23,8 +23,8 @@ describe("portfolio route access", () => {
       "/houi/area/23100",
       "/calendar",
       "/relocation/arbitrage",
-      "/relocation/simulator",
-      "/relocation/wealth",
+      "/houi/today",
+      "/houi/planner",
       "/about",
       "/contact",
     ]) {
@@ -44,13 +44,15 @@ describe("portfolio route access", () => {
       "/extract",
       "/agent-log",
       "/ceremonial-sample",
+      "/relocation/history",
+      "/relocation/yield",
     ]) {
       expect(isProtectedRoute(route), route).toBe(false);
     }
   });
 
-  it("残した非中核ページは引き続きログイン必須", () => {
-    expect(isProtectedRoute("/relocation/history")).toBe(true);
+  it("管理ページは引き続きログイン必須", () => {
+    expect(isProtectedRoute("/admin")).toBe(true);
   });
 
   it("管理ページはログイン必須", () => {
@@ -80,7 +82,7 @@ describe("portfolio route access", () => {
  * ------------------------------------------------------------------ */
 
 describe("resolveAuthRedirect", () => {
-  const PROTECTED = "/relocation/history";
+  const PROTECTED = "/admin/metrics";
   const PUBLIC = "/relocation/arbitrage";
 
   it("未ログインで保護ルートならログイン画面へ。戻り先を持たせる", () => {

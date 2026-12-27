@@ -337,12 +337,12 @@ export default function Page() {
                   >
                     {coreRouteLabel("/relocation/arbitrage")}
                   </Link>
-                  、動く時期の絞り込み（一般的な繁忙期や料金の傾向の案内を含む）は{" "}
+                  、動く時期と行き先の計画は{" "}
                   <Link
-                    href="/relocation/timing"
+                    href="/houi/planner"
                     className="font-bold text-accent underline hover:text-accent"
                   >
-                    {coreRouteLabel("/relocation/timing")}
+                    {coreRouteLabel("/houi/planner")}
                   </Link>
                   、六曜・天赦日・一粒万倍日・土用などの日取りは{" "}
                   <Link

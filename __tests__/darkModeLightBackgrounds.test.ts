@@ -25,21 +25,7 @@ const ROOT = join(process.cwd(), "src");
  * 50↔950 … 400↔600 で入れ替えるので、`bg-emerald-50` は暗い地に、
  * `text-emerald-700` は明るい文字になる。`dark:` を足さなくてよい。
  */
-const PALETTE_FLIP_TREE = [
-  "components/SolarTimeClock.tsx",
-  "components/SolarTimeTable.tsx",
-  "components/TacticalMagneticMap.tsx",
-  "components/BioMagneticDashboard.tsx",
-  "components/MagneticMapInner.tsx",
-  "components/ClockDisplay.tsx",
-  "components/MagneticSpatialHUD.tsx",
-  "components/KigakuBoard.tsx",
-  "components/TelemetryChart.tsx",
-  "components/home/ConsultPanel.tsx",
-  "components/home/DestinationMapPanel.tsx",
-  "components/home/ScorecardPanel.tsx",
-  "lib/scoreTier.ts",
-];
+const PALETTE_FLIP_TREE = ["lib/scoreTier.ts"];
 
 const EXCEPTIONS: Record<string, string> = {
   // Leaflet の吹き出し（popup）は地図の CSS で白地のまま。中の文字は
@@ -92,9 +78,9 @@ describe("ダークモードで明るい地色を直書きのまま残さない"
 
   it("見張りが空回りしていない（頁と部品を読めている）", () => {
     expect(files.length).toBeGreaterThan(200);
-    expect(
-      files.some((p) => rel(p) === "app/houi/relocation-calendar/page.tsx"),
-    ).toBe(true);
+    expect(files.some((p) => rel(p) === "app/houi/planner/page.tsx")).toBe(
+      true,
+    );
   });
 
   it("例外に挙げたファイルが実在する（消えたら例外からも外す）", () => {
@@ -139,14 +125,6 @@ describe("ダークモードで明るい地色を直書きのまま残さない"
 describe("palette-flip の範囲", () => {
   const css = readFileSync(join(ROOT, "app", "globals.css"), "utf8");
   const block = css.match(/\.dark \.palette-flip \{([^}]*)\}/)?.[1] ?? "";
-
-  it("ダッシュボードの根に palette-flip が付いている", () => {
-    const src = readFileSync(
-      join(ROOT, "components", "SolarTimeClock.tsx"),
-      "utf8",
-    );
-    expect(src).toMatch(/className="palette-flip /);
-  });
 
   it("どの色も 50〜400・600〜950 の 10 段を入れ替えている（500 は触らない）", () => {
     for (const hue of HUE.split("|")) {

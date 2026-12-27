@@ -18,11 +18,7 @@ import { getCurrentZodiac } from "@/utils/ephemerisEngine";
 const ROOT = process.cwd();
 
 /** 設定が届くべき呼び出し元。ここに足すときは理由も一緒に書くこと。 */
-const WIRED = [
-  "src/components/SolarTimeClock.tsx",
-  "src/components/SolarTimeTable.tsx",
-  "src/app/api/nba/route.ts",
-];
+const WIRED = ["src/app/api/nba/route.ts"];
 
 /**
  * `getCurrentZodiac(...)` の引数を、括弧の対応を取りながら数える。

@@ -558,17 +558,11 @@ export function TransactionsPanel({
               : ""}
           </p>
 
-          {/*
-            ここは出発地の周りだけを方位別に見る口で、母数は半径の中に限られる。
-            全国の水準（種類別・築年数別・都道府県別・地価公示との対比）は
-            /relocation/purchase が持っている。同じ成約価格を扱う頁が 2 つ
-            あるのにどちらからも互いを指していなかったので繋いだ。
-          */}
           <a
-            href="/relocation/purchase"
+            href="/bunseki#life-calculators"
             className="block rounded-lg border border-theme-border bg-theme-accent-soft px-2.5 py-2 text-[10px] font-bold text-accent hover:bg-theme-accent-soft"
           >
-            全国の相場と比べる（種類別・築年数別・都道府県別）→
+            住宅ローン・購入 vs 賃貸を試算する →
           </a>
         </>
       )}

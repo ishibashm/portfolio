@@ -24,14 +24,7 @@ import { describe, expect, it } from "vitest";
  * ソースの文字列検索にすると、この経緯を説明したコメント自身を拾う。
  */
 
-const SOURCES = [
-  "src/components/SolarTimeClock.tsx",
-  // 総合スコアの表はタブ分割（2/3）でこちらへ移った
-  "src/components/home/ScorecardPanel.tsx",
-  "src/app/relocation/wealth/page.tsx",
-  "src/components/WealthMap.tsx",
-  "src/app/api/municipalities-wealth/route.ts",
-];
+const SOURCES = ["src/app/api/municipalities-wealth/route.ts"];
 
 /** 応答に存在しないのに、過去に読まれていた項目名。 */
 const GHOST_FIELDS = ["municipality_name_ja", "averageIncome"];
@@ -66,9 +59,7 @@ describe("市区町村の所得データ：存在しない項目を読まない"
   });
 
   it("正しい項目名を実際に参照している（空回りしていない）", () => {
-    // 「推奨エリア」の表示はタブ分割で ScorecardPanel へ移った
-    const reads = propertyReads("src/components/home/ScorecardPanel.tsx");
-    expect(reads.has("areaName")).toBe(true);
+    const reads = propertyReads("src/app/api/municipalities-wealth/route.ts");
     expect(reads.has("incomePerCapita")).toBe(true);
   });
 

@@ -142,7 +142,7 @@ draft: false
 
 生年月日を入れると、あなたの空亡の 2 支と、それが年・月・日のどこに当たっているかが出ます。設定を切り替えて、動ける日がどれだけ変わるかを見比べてください。
 
-- [引越しの日取りを選ぶ](/relocation/timing)
+- [引越しの日取りを選ぶ](/calendar)
 - [天中殺と吉方位は何が違うか](/blog/tenchusatsu-and-lucky-directions)
 - [流派はどれくらいあるのか](/blog/how-many-schools-are-there)
 

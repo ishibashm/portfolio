@@ -58,11 +58,11 @@ describe("/relocation/arbitrage 冒頭のサーバー出力", () => {
     expect(beforeUi).toContain("いま募集中の家賃や物件一覧ではなく");
   });
 
-  it("/relocation/timing・/houi・/calendar への案内リンクが coreRouteLabel の文言で含まれる", () => {
+  it("/houi/planner・/houi・/calendar への案内リンクが coreRouteLabel の文言で含まれる", () => {
     const html = renderLayoutWithMarker();
     const beforeUi = html.slice(0, html.indexOf("CLIENT_UI_MARKER"));
 
-    for (const href of ["/relocation/timing", "/houi", "/calendar"] as const) {
+    for (const href of ["/houi/planner", "/houi", "/calendar"] as const) {
       const label = coreRouteLabel(href);
       expect(label).toBeTruthy();
       expect(beforeUi).toContain(`href="${href}"`);

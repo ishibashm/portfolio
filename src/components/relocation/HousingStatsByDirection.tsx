@@ -294,10 +294,10 @@ export function HousingStatsByDirection({
                   verdicts[d.direction] &&
                   !isOpenDirection(verdicts[d.direction]) && (
                     <Link
-                      href={`/relocation/timing?dir=${d.direction}`}
+                      href="/calendar"
                       className="mt-1 inline-flex min-h-[24px] items-center text-xs font-bold text-accent underline hover:text-accent"
                     >
-                      この日は塞がっています — 開く日を引っ越し時期で探す
+                      この日は塞がっています — 開く日を日取りカレンダーで探す
                     </Link>
                   )}
                 {d.count > 0 && (

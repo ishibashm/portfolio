@@ -118,15 +118,15 @@ describe("/calendar: アカウントに登録した値を開いたときに読�
   });
 });
 
-describe("サイドバー: 日取りを全期間の分析より上に", () => {
-  it("/calendar が /relocation/timing より先に並ぶ", () => {
+describe("サイドバー: 日取りを天中殺より上に", () => {
+  it("/calendar が /houi/tenchusatsu より先に並ぶ", () => {
     const src = readFileSync(
       join(process.cwd(), "src/lib/siteStructure.ts"),
       "utf8",
     );
     expect(src.indexOf('href: "/calendar"')).toBeGreaterThan(-1);
     expect(src.indexOf('href: "/calendar"')).toBeLessThan(
-      src.indexOf('href: "/relocation/timing"'),
+      src.indexOf('href: "/houi/tenchusatsu"'),
     );
   });
 });

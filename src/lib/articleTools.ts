@@ -62,8 +62,6 @@ const GROUP_TAG_HINTS: Record<RouteGroup, readonly string[]> = {
     "風水",
     "八宅",
     "距離",
-  ],
-  market: [
     "家賃",
     "賃貸",
     "成約",
@@ -87,10 +85,9 @@ const GROUP_TAG_HINTS: Record<RouteGroup, readonly string[]> = {
  * 答えに近づかない。
  */
 const GROUP_REPRESENTATIVES: Record<RouteGroup, readonly string[]> = {
-  timing: ["/calendar", "/relocation/timing"],
-  direction: ["/relocation/arbitrage", "/houi"],
-  market: ["/relocation/market", "/houi/area"],
-  verify: ["/kensho", "/annai"],
+  timing: ["/calendar", "/houi/planner"],
+  direction: ["/relocation/arbitrage", "/houi/area", "/houi"],
+  verify: ["/annai", "/mcp"],
 };
 
 /** 何にも当たらない記事の既定。サイトの主題は方位なので方位の群。 */
