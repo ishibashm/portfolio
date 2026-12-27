@@ -71,8 +71,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(dest, 301);
   }
 
-  // 大量クロールで高価な描画へ入る前に、/bunseki の条件を一意なURLへ寄せる。
-  if (url.pathname === "/bunseki") {
+  // 大量クロールで高価な描画へ入る前に、/bunseki の条件を一意なURLへ寄せる
+  // （クライアント遷移の _rsc はそのまま通す）。
+  if (url.pathname === "/bunseki" && !url.searchParams.has("_rsc")) {
     const canonical = canonicalizeBunsekiQuery(url.searchParams);
     if (canonical.changed) {
       const dest = request.nextUrl.clone();
