@@ -14,7 +14,7 @@ import {
   DIRECTION_LABELS,
   type DirectionVerdict,
 } from "./kigakuContent";
-import { toJapanDateString } from "@/utils/japanDate";
+import { todayInJapan, toJapanDateString } from "@/utils/japanDate";
 import {
   calendarMonths,
   calendarMonthSlug,
@@ -247,6 +247,29 @@ function doyouStateOf(
   const type = doyouTypeOfDay(date);
   if (!type) return { inDoyou: false, isMabi: false };
   return { inDoyou: true, isMabi: DOYOU_MABI[type].includes(dayZodiac) };
+}
+
+/**
+ * もう使えない月か（月盤の適用期間が日本時間の昨日までに終わった）。
+ *
+ * 過ぎた月の頁は 404 にせず残す（CALENDAR_MONTH_PAGES_START）が、日取りにも
+ * 方位にも使えないので**索引には載せない**（noindex, follow）。
+ *
+ * 以前は暦の月が替わった時点で外していた（#2000）。九星気学の月は節入りで
+ * 替わるので、毎月 1 日〜節入りの前日は、まだ有効な月盤の頁が検索から
+ * 外れていた。適用期間の最終日（当日を含む）までは載せておく。
+ *
+ * サイトマップの除外（next-sitemap.config.js の pastCalendarMonths）と
+ * 同じ境目。calendarPastMonths.test.ts が一致を見張る。
+ */
+export function isPastCalendarMonth(
+  year: number,
+  month: number,
+  now = new Date(),
+): boolean {
+  return (
+    todayInJapan(now) > toJapanDateString(kigakuMonthRange(year, month).end)
+  );
 }
 
 export function directionListLabel(list: string[]): string {

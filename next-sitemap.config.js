@@ -291,24 +291,27 @@ const THIN_GENERATED = ["/houi/area/*", "/houi/*/*/*"];
 
 /**
  * 過ぎた月の暦（/calendar/YYYY-MM）。頁は残す（404 にしない。#1860）が、
- * 日取りにはもう使えないので頁側で noindex にしている
- * （src/lib/calendarMonths.ts の isPastCalendarMonth）。**同じ境目で**
- * サイトマップからも外す。境目は日本時間の今月で、ビルドした時点で決まる
- * （master へのマージ＝デプロイなので、ずれても次のデプロイまで）。
+ * 月盤の適用期間が終わったら頁側で noindex にしている
+ * （src/lib/monthlyCalendar.ts の isPastCalendarMonth）。**同じ境目で**
+ * サイトマップからも外す。境目は適用期間の最終日（日本時間、当日は載せる）。
+ * ビルドした時点で決まる（master へのマージ＝デプロイなので、ずれても
+ * 次のデプロイまで）。
  *
- * 開始月 2026-01 は src/lib/calendarMonths.ts の CALENDAR_MONTH_PAGES_START。
- * CommonJS なので TypeScript を読めず、ここに写してある。
- * __tests__/calendarPastMonths.test.ts が両者の一致を見張る。
+ * CommonJS なので TypeScript の節入りの計算（kigakuMonthRange）を読めない。
+ * 計算を書き写さず、その結果を JSON に書き出したものを読む。鍵は
+ * CALENDAR_MONTH_PAGES_START（2026-01）から並ぶ。
+ * __tests__/calendarPastMonths.test.ts が計算との一致と、公開中の月が
+ * 足りていることを見張る。
  */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const kigakuMonthEnds = require("./src/data/kigakuMonthEnds.json");
 function pastCalendarMonths(now = new Date()) {
-  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-  const current = jst.getUTCFullYear() * 12 + jst.getUTCMonth();
-  const out = [];
-  for (let m = 2026 * 12; m < current; m++) {
-    const y = Math.floor(m / 12);
-    out.push(`/calendar/${y}-${String((m % 12) + 1).padStart(2, "0")}`);
-  }
-  return out;
+  const today = new Date(now.getTime() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  return Object.entries(kigakuMonthEnds)
+    .filter(([, end]) => today > end)
+    .map(([month]) => `/calendar/${month}`);
 }
 const PAST_CALENDAR_MONTHS = pastCalendarMonths();
 

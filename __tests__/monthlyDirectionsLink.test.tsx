@@ -124,7 +124,7 @@ describe("今月の本命星別・吉方位へのリンク", () => {
 });
 
 describe("/calendar/YYYY-MM の過ぎた月の注記", () => {
-  it("1/1〜節入り前は月盤が有効と伝え、索引の扱い（noindex）は変えない", async () => {
+  it("1/1〜節入り前は月盤が有効と伝え、検索の対象にも残す", async () => {
     at("2027-01-05T12:00:00");
     const text = (await calendarPage("2026-12")).body.textContent!;
     expect(text).toContain("本命星別・吉方位の表は1月5日まで有効です");
@@ -132,7 +132,7 @@ describe("/calendar/YYYY-MM の過ぎた月の注記", () => {
     const meta = await generateMetadata({
       params: Promise.resolve({ month: "2026-12" }),
     });
-    expect(meta.robots).toEqual({ index: false, follow: true });
+    expect(meta.robots).toBeUndefined();
   });
 
   it("節入り後は従来の「過ぎた月」、今月には注記を出さない", async () => {
