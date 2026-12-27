@@ -73,6 +73,8 @@ describe.each([false, true])(
         "src/lib/gonePaths.ts",
         // /bunseki の条件の正規化。middleware が読む（query.ts は timeframe を型だけで読む）。
         "src/lib/bunseki/query.ts",
+        // /houi/planner の条件の正規化。middleware が読む。
+        "src/lib/plannerQuery.ts",
         "src/lib/requestSecurity.ts",
         "src/app/api/mcp/personal/route.ts",
         "src/lib/mcpDiscovery.ts",

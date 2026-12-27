@@ -685,7 +685,7 @@ export function buildKichihouiPlan(input: {
   };
 }
 
-const planCache = new Lru<string, KichihouiPlan>(200);
+const planCache = new Lru<string, KichihouiPlan>(32);
 
 export function clearKichihouiPlanCache(): void {
   planCache.clear();
@@ -694,9 +694,16 @@ export function clearKichihouiPlanCache(): void {
 }
 
 export function cachedBuildKichihouiPlan(
-  input: Parameters<typeof buildKichihouiPlan>[0],
+  input: Parameters<typeof buildKichihouiPlan>[0] & { cache?: boolean },
 ): KichihouiPlan {
   const startDate = toJapanDateString(input.start);
+  const normalizedStart = noonOfJapanDate(startDate);
+  if (input.cache === false) {
+    return buildKichihouiPlan({
+      ...input,
+      start: normalizedStart,
+    });
+  }
   const key = JSON.stringify({
     star: input.star,
     voidZodiacs: input.voidZodiacs,
@@ -717,7 +724,7 @@ export function cachedBuildKichihouiPlan(
   if (hit) return hit;
   const plan = buildKichihouiPlan({
     ...input,
-    start: noonOfJapanDate(startDate),
+    start: normalizedStart,
   });
   planCache.set(key, plan);
   return plan;

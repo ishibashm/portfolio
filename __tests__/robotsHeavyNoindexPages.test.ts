@@ -15,7 +15,7 @@ describe("robots.txt: 重い動的頁はクローラに辿らせない", () => {
   const list = Array.isArray(rules) ? rules : [rules];
 
   it.each(list.map((r) => [String(r.userAgent), r] as const))(
-    "%s の disallow に /bunseki がある",
+    "%s の disallow に /bunseki と /houi/planner? がある",
     (_, rule) => {
       const disallow = Array.isArray(rule.disallow)
         ? rule.disallow
@@ -25,6 +25,17 @@ describe("robots.txt: 重い動的頁はクローラに辿らせない", () => {
       expect(disallow).toContain("/bunseki?");
       // 前方一致の "/bunseki" は索引する /bunseki/methodology まで止める
       expect(disallow).not.toContain("/bunseki");
+      // /houi/planner 本体（索引対象）は許可し、クエリ付き組合せだけ止める
+      expect(disallow).toContain("/houi/planner?");
+      expect(disallow).not.toContain("/houi/planner");
     },
   );
+
+  it("meta-webindexer と SERankingBacklinksBot が明示的に対象に含まれる", () => {
+    const allAgents = list.flatMap((r) =>
+      Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent],
+    );
+    expect(allAgents).toContain("meta-webindexer");
+    expect(allAgents).toContain("SERankingBacklinksBot");
+  });
 });

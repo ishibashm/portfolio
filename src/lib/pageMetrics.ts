@@ -41,7 +41,7 @@ export function normalizePath(raw: unknown): string | null {
  */
 export function isBotUserAgent(ua: string): boolean {
   if (!ua) return true;
-  return /bot|crawl|spider|slurp|headless|lighthouse|pingdom|uptime|monitor|preview|scrape|curl|wget|python-requests|node-fetch|axios/i.test(
+  return /bot|crawl|spider|slurp|headless|lighthouse|pingdom|uptime|monitor|preview|scrape|curl|wget|python|node-fetch|undici|axios|go-http-client|playwright|puppeteer|phantomjs|selenium|meta-webindexer|meta-externalagent|facebookexternalhit|googleother|google-extended|google-inspectiontool|google-read-aloud|barkrowler|yeti/i.test(
     ua,
   );
 }

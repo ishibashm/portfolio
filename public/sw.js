@@ -46,13 +46,6 @@ function isCacheableAsset(response) {
   return !/no-cache|no-store/i.test(cc);
 }
 
-const STATIC_ASSETS = [
-  "/manifest.json",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/apple-touch-icon.png",
-];
-
 /* 控えの上限。超えたら古い順に消す（入れた順 = keys() の順）。 */
 const PAGE_LIMIT = 30;
 const ASSET_LIMIT = 150;
@@ -68,13 +61,11 @@ async function putWithLimit(cacheName, request, response, limit) {
   }
 }
 
+// install 時に manifest やアイコンを一括プリキャッシュしない。
+// ヘッドレス巡回が 1 頁開くたびに 4 ファイルを追加取得し、リクエスト数が 5 倍に
+// 増幅していたため。通常の fetch による実行時キャッシュは維持する。
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(ASSET_CACHE)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {

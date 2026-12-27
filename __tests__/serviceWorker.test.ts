@@ -171,14 +171,13 @@ beforeEach(() => {
 });
 
 describe("sw.js のナビゲーション", () => {
-  it("install は HTML を焼き込まない（固定資産だけ先読みする）", async () => {
+  it("install は HTML も固定資産も一括プリキャッシュしない（ヘッドレス増幅防止）", async () => {
     await dispatchExtendable("install");
 
     const stored = [...caches.stores.values()].flatMap((cache) => [
       ...cache.store.keys(),
     ]);
-    expect(stored.length).toBeGreaterThan(0);
-    expect(stored).not.toContain(`${ORIGIN}/`);
+    expect(stored).toEqual([]);
   });
 
   it("v1 の不具合の再発防止: install 直後に fetch が失敗しても、焼き込みの HTML は返らない", async () => {
@@ -383,6 +382,7 @@ describe("登録（layout）", () => {
     expect(layout).toContain('process.env.NODE_ENV !== "production"');
     expect(layout).toMatch(/getRegistrations\(\)[\s\S]*?unregister\(\)/);
     expect(layout).toMatch(/caches\.delete/);
+    expect(layout).toContain("if (navigator.webdriver === true) return;");
     expect(layout).toContain("navigator.serviceWorker.register('/sw.js')");
   });
 });

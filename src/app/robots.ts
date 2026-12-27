@@ -42,6 +42,13 @@ export default function robots(): MetadataRoute.Robots {
     */
     "/bunseki$",
     "/bunseki?",
+    /*
+      /houi/planner 本体（クエリなし）は索引する頁として残しつつ、
+      クエリ付きの組合せ（?from=<code>&star=...&purpose=...&weeks=...）は
+      noindex かつ force-dynamic の重い計算を走らせるため辿らせない。
+      前方一致の "/houi/planner" にすると本体まで止まるため "?" 付きだけ塞ぐ。
+    */
+    "/houi/planner?",
     ...NON_CORE_DISALLOW,
   ];
 
@@ -74,11 +81,17 @@ export default function robots(): MetadataRoute.Robots {
           "Applebot-Extended",
           "Amazonbot",
           "meta-externalagent",
+          "meta-webindexer",
           "DuckAssistBot",
           "MistralAI-User",
           "cohere-ai",
         ],
         allow: ["/", "/llms.txt", "/llms-full.txt"],
+        disallow,
+      },
+      {
+        userAgent: "SERankingBacklinksBot",
+        allow: "/",
         disallow,
       },
     ],

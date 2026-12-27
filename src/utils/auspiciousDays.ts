@@ -245,7 +245,7 @@ interface DayNotes {
 // 同じ日の盤を長期 12 か月で何度も計算していた（findPurposeDaysAllDirections・
 // findAuspiciousDaysAllDirections・節代表日・年盤境界走査で重複）。
 // キーの全要素に対する純粋関数の結果をキャッシュするだけなので、判定結果は完全に同一。
-const dayLayersCache = new Lru<string, DayLayers>(6000);
+const dayLayersCache = new Lru<string, DayLayers>(400);
 /** 節をまたがない日の暦。キーは日本時間の正午（出発地によらない）。 */
 const sharedCalendarCache = new Lru<number, DayCalendar | null>(4000);
 /** 節入りの前後の日と、日本の外の経度の暦。キーは評価時刻そのもの。 */

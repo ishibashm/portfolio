@@ -48,6 +48,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
+    const ua = request.headers.get("user-agent") ?? "";
+    if (isBotUserAgent(ua)) return new NextResponse(null, { status: 204 });
+
     // sendBeacon は Content-Type が text/plain になるため、
     // request.json() ではなく text() から読む。
     const body: unknown = JSON.parse(await request.text());
@@ -63,9 +66,6 @@ export async function POST(request: Request) {
 
     const path = normalizePath(rawPath);
     if (!path) return new NextResponse(null, { status: 204 });
-
-    const ua = request.headers.get("user-agent") ?? "";
-    if (isBotUserAgent(ua)) return new NextResponse(null, { status: 204 });
 
     // 逆プロキシ経由なので接続元は x-forwarded-for の先頭。
     // 無ければ空のまま混ぜる（同一 UA が全部同じ人に束なるだけで、

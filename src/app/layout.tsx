@@ -369,6 +369,7 @@ export default async function RootLayout({
                     }).catch(function() {});
                     return;
                   }
+                  if (navigator.webdriver === true) return;
                   navigator.serviceWorker.register('/sw.js').catch(function(err) {
                     console.log('SW registration failed: ', err);
                   });

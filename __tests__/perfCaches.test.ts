@@ -238,6 +238,91 @@ describe("cachedBuildKichihouiPlan", () => {
     expect(cachedDaytripOtherStar).not.toEqual(cachedDaytrip1);
   }, 120_000);
 
+  it("cache: false は同一出力を返し、代表都市の既存キャッシュエントリを追い出さない", () => {
+    const start = new Date("2026-11-28T12:00:00+09:00");
+    clearAuspiciousDayCaches();
+    clearKichihouiPlanCache();
+
+    // 代表都市（名古屋）をキャッシュへ載せる
+    const repFirst = cachedBuildKichihouiPlan({
+      star: 3,
+      purpose: "daytrip",
+      origin: NAGOYA,
+      start,
+      weeks: 4,
+      areas: AREAS,
+      spots: SPOTS,
+      cache: true,
+    });
+
+    // cache: false の出力が buildKichihouiPlan と一致し、都度新規オブジェクトを返すこと
+    const customOrigin = {
+      lat: AREAS[0].lat,
+      lon: AREAS[0].lon,
+      name: AREAS[0].full,
+    };
+    const direct = buildKichihouiPlan({
+      star: 3,
+      purpose: "daytrip",
+      origin: customOrigin,
+      start,
+      weeks: 4,
+      areas: AREAS,
+      spots: SPOTS,
+    });
+    const uncached1 = cachedBuildKichihouiPlan({
+      star: 3,
+      purpose: "daytrip",
+      origin: customOrigin,
+      start,
+      weeks: 4,
+      areas: AREAS,
+      spots: SPOTS,
+      cache: false,
+    });
+    const uncached2 = cachedBuildKichihouiPlan({
+      star: 3,
+      purpose: "daytrip",
+      origin: customOrigin,
+      start,
+      weeks: 4,
+      areas: AREAS,
+      spots: SPOTS,
+      cache: false,
+    });
+    expect(uncached1).toEqual(direct);
+    expect(uncached2).toEqual(direct);
+    expect(uncached2).not.toBe(uncached1);
+
+    // planCache 上限（32件）を超える 36 件の任意市区町村を cache: false で呼んでも
+    // 代表都市のキャッシュエントリが押し出されないこと
+    for (let i = 1; i <= 36; i++) {
+      const a = AREAS[i];
+      cachedBuildKichihouiPlan({
+        star: 3,
+        purpose: "daytrip",
+        origin: { lat: a.lat, lon: a.lon, name: a.full },
+        start,
+        weeks: 4,
+        areas: AREAS,
+        spots: SPOTS,
+        cache: false,
+      });
+    }
+
+    const repAfter = cachedBuildKichihouiPlan({
+      star: 3,
+      purpose: "daytrip",
+      origin: NAGOYA,
+      start,
+      weeks: 4,
+      areas: AREAS,
+      spots: SPOTS,
+      cache: true,
+    });
+    expect(repAfter).toBe(repFirst);
+  }, 120_000);
+
   it("termsInRange は cold と warm で一致し、返り値の変更がキャッシュに影響しない", () => {
     clearKichihouiPlanCache();
     const cold = termsInRange("2026-11-28", "2027-05-28");
