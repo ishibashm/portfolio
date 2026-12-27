@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import { DayTierChip } from "@/components/houi/DayTierChip";
 import { DirectionCountCompass } from "@/components/houi/DirectionCountCompass";
+import { PlannerChoiceButton } from "@/components/houi/PlannerChoiceButton";
 import { AREAS, findArea } from "@/lib/areaContent";
 import { HOUI_BREADCRUMB_LABEL, STAR_NAMES, STARS } from "@/lib/kigakuContent";
 import {
@@ -98,21 +99,43 @@ type Origin = { lat: number; lon: number; name: string };
 function resolvePlannerOrigin(
   from: string | undefined,
   registered: Origin | null,
-): { origin: Origin; fromKey: string | undefined; registered: boolean } {
+): {
+  origin: Origin;
+  fromKey: string | undefined;
+  registered: boolean;
+  cacheable: boolean;
+} {
   const city = from
     ? CITY_ORIGINS.find((c) => c.slug === from || c.name === from)
     : undefined;
-  if (city) return { origin: city, fromKey: city.slug, registered: false };
+  if (city)
+    return {
+      origin: city,
+      fromKey: city.slug,
+      registered: false,
+      cacheable: true,
+    };
   const area = from && /^\d{5}$/.test(from) ? findArea(from) : undefined;
   if (area)
     return {
       origin: { lat: area.lat, lon: area.lon, name: area.full },
       fromKey: area.code,
       registered: false,
+      cacheable: false,
     };
   if (registered)
-    return { origin: registered, fromKey: undefined, registered: true };
-  return { origin: TOKYO_ORIGIN, fromKey: undefined, registered: false };
+    return {
+      origin: registered,
+      fromKey: undefined,
+      registered: true,
+      cacheable: false,
+    };
+  return {
+    origin: TOKYO_ORIGIN,
+    fromKey: undefined,
+    registered: false,
+    cacheable: true,
+  };
 }
 
 export default async function KichihouiPlannerPage({ searchParams }: Props) {
@@ -189,14 +212,14 @@ export default async function KichihouiPlannerPage({ searchParams }: Props) {
             )}
             <div className="flex flex-wrap gap-2">
               {STARS.map((s) => (
-                <Link
+                <PlannerChoiceButton
                   key={s}
                   href={plannerHref({ ...keep, star: s })}
-                  aria-current={star === s ? "true" : undefined}
+                  selected={star === s}
                   className={choiceClass(star === s)}
                 >
                   {STAR_NAMES[s]}
-                </Link>
+                </PlannerChoiceButton>
               ))}
             </div>
             <Link href="/houi" className="text-xs text-theme-link underline">
@@ -207,14 +230,14 @@ export default async function KichihouiPlannerPage({ searchParams }: Props) {
             <p className="text-sm font-bold">2. 用事</p>
             <div className="flex flex-wrap gap-2">
               {PLANNER_PURPOSES.map((p) => (
-                <Link
+                <PlannerChoiceButton
                   key={p}
                   href={plannerHref({ ...keep, purpose: p })}
-                  aria-current={parsed.purpose === p ? "true" : undefined}
+                  selected={parsed.purpose === p}
                   className={choiceClass(parsed.purpose === p)}
                 >
                   {PURPOSE_BUTTON[p]}
-                </Link>
+                </PlannerChoiceButton>
               ))}
             </div>
           </div>
@@ -225,16 +248,14 @@ export default async function KichihouiPlannerPage({ searchParams }: Props) {
             </p>
             <div className="flex flex-wrap gap-2">
               {CITY_ORIGINS.map((c) => (
-                <Link
+                <PlannerChoiceButton
                   key={c.slug}
                   href={plannerHref({ ...keep, from: c.slug })}
-                  aria-current={
-                    resolved.fromKey === c.slug ? "true" : undefined
-                  }
+                  selected={resolved.fromKey === c.slug}
                   className={choiceClass(resolved.fromKey === c.slug)}
                 >
                   {c.name}
-                </Link>
+                </PlannerChoiceButton>
               ))}
             </div>
           </div>
@@ -243,24 +264,24 @@ export default async function KichihouiPlannerPage({ searchParams }: Props) {
             <div className="flex flex-wrap gap-2">
               {parsed.purpose === "long_stay"
                 ? PLANNER_MONTHS.map((m) => (
-                    <Link
+                    <PlannerChoiceButton
                       key={m}
                       href={plannerHref({ ...keep, months: m })}
-                      aria-current={parsed.months === m ? "true" : undefined}
+                      selected={parsed.months === m}
                       className={choiceClass(parsed.months === m)}
                     >
                       これから{m}か月
-                    </Link>
+                    </PlannerChoiceButton>
                   ))
                 : PLANNER_WEEKS.map((w) => (
-                    <Link
+                    <PlannerChoiceButton
                       key={w}
                       href={plannerHref({ ...keep, weeks: w })}
-                      aria-current={parsed.weeks === w ? "true" : undefined}
+                      selected={parsed.weeks === w}
                       className={choiceClass(parsed.weeks === w)}
                     >
                       これから{w}週
-                    </Link>
+                    </PlannerChoiceButton>
                   ))}
             </div>
           </div>
@@ -283,6 +304,7 @@ export default async function KichihouiPlannerPage({ searchParams }: Props) {
               weeks={parsed.weeks}
               months={parsed.months}
               shareUrl={shareUrl}
+              cachePlan={resolved.cacheable && !voidZodiacs?.length}
             />
           </Suspense>
         )}
@@ -323,6 +345,7 @@ async function PlanResults({
   weeks,
   months,
   shareUrl,
+  cachePlan,
 }: {
   star: StarFrequency;
   voidZodiacs: string[] | undefined;
@@ -332,6 +355,7 @@ async function PlanResults({
   weeks: PlannerWeeks;
   months: PlannerMonths;
   shareUrl: string;
+  cachePlan: boolean;
 }) {
   const plan = cachedBuildKichihouiPlan({
     star,
@@ -342,6 +366,7 @@ async function PlanResults({
     ...plannerPeriodInput({ weeks, months }),
     areas: AREAS,
     spots: await loadPowerSpots(),
+    cache: cachePlan,
   });
   const soonestDir = plan.soonest
     ? plan.directions.find((d) => d.direction === plan.soonest!.direction)

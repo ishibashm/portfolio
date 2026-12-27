@@ -708,6 +708,8 @@ export default async function Page({
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link
                   href={`/houi/planner?from=${area.code}`}
+                  rel="nofollow"
+                  prefetch={false}
                   className="inline-flex px-5 py-2.5 rounded-full bg-accent text-on-accent hover:brightness-110 font-bold text-xs transition-colors"
                 >
                   {area.full}から吉方位取りを計画する
