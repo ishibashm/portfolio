@@ -7,6 +7,7 @@ import {
   WebPageJsonLd,
 } from "@/components/JsonLd";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
+import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { HouiCalcRules } from "@/components/houi/HouiCalcRules";
 import { movingMonthRows, risshunLabel } from "@/lib/houiYearStarMonths";
 import { isPublishedCalendarMonth } from "@/lib/calendarMonths";
@@ -322,7 +323,9 @@ export default async function Page({
         </section>
         {hasMonths && (
           <p className="mt-5 text-sm leading-relaxed text-ink">
-            月別ページは各本命星の「月別ページを開く」から選べます。月盤は節入りで切り替わります。引越しなどを検討するときは、年盤と月盤の両方をご確認ください。
+            月別ページは各本命星の「月別ページを開く」から選べます。月盤は節入りで切り替わります。引越しなどを検討するときは、年盤と月盤の両方をご確認ください。いまの月盤を9星まとめて見るときは
+            <MonthlyDirectionsLink className="underline hover:text-slate-600 dark:hover:text-ink-muted" />
+            をご覧ください。
           </p>
         )}
         <section

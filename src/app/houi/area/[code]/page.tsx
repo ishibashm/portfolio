@@ -10,6 +10,7 @@ import {
   nearbyRentPlaces,
   rentFaqs,
 } from "@/lib/rentOverview";
+import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -681,7 +682,9 @@ export default async function Page({
                 <Link href="/houi" className="underline hover:text-accent">
                   生まれ年から引ける早見表
                 </Link>
-                をご覧ください。年盤で吉でも月によって変わるため、実際に動く月の月盤も確認してください。
+                をご覧ください。年盤で吉でも月によって変わるため、実際に動く月の月盤も確認してください。いまの月盤は
+                <MonthlyDirectionsLink className="underline hover:text-accent" />
+                にあります。
               </p>
             </section>
 

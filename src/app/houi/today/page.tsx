@@ -1,4 +1,5 @@
 import { CurrentDirections } from "@/components/houi/CurrentDirections";
+import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { LineFriendLink } from "@/components/LineFriendLink";
 import { AiExportBox } from "@/components/AiExportBox";
 import type { Metadata } from "next";
@@ -130,6 +131,11 @@ export default async function TodayPage({ searchParams }: Props) {
               出発地と目的地で方位を確かめる画面
             </Link>
             を使ってください。
+          </p>
+          <p className="text-sm">
+            引越しで使う月盤は
+            <MonthlyDirectionsLink className="text-theme-link underline" />
+            にまとめています。
           </p>
           <p className="text-sm text-ink-muted">
             表示対象：<time dateTime={data.date}>{data.date}</time>

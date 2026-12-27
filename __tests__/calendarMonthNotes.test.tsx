@@ -166,6 +166,20 @@ function assertDatesInRange(slug: string, text: string, allowed: Set<string>) {
   }
 }
 
+/**
+ * 2026-12-27 に月盤の表の見出しと適用期間の書き方を変えた差。文は全頁で同じで、
+ * 数字の数だけが変わる。前は YYYY-MM-DD が 4 つ（見出しと下の段落に 2 つずつ、
+ * 計 32 字）。今は見出しの年月と、「適用期間」の年月日 2 つ。
+ */
+function boardHeadingSpecific(slug: string): number {
+  const [year, month] = slug.split("-").map(Number);
+  const cal = buildMonthlyCalendar(year, month);
+  const digits = [year, month];
+  for (const iso of [cal.termStart, cal.termEnd])
+    digits.push(...iso.split("-").map(Number));
+  return digits.join("").length - 32;
+}
+
 function textNodes(html: string): string[] {
   const container = document.createElement("div");
   container.innerHTML = html;
@@ -335,7 +349,8 @@ describe("月別カレンダーの月固有の説明", () => {
         after.get(slug)! -
           SPECIFIC_BEFORE[slug] -
           YEAR_LINK_SPECIFIC -
-          HOUI_YEAR_LINK_SPECIFIC,
+          HOUI_YEAR_LINK_SPECIFIC -
+          boardHeadingSpecific(slug),
         slug,
       ).toBe(countChars(CALENDAR_MONTH_NOTES[slug]));
     }

@@ -97,3 +97,13 @@ export function isPastCalendarMonth(
   if (!current) return false;
   return compareMonth({ year, month }, current) < 0;
 }
+
+/**
+ * 月別ページの「本命星別・吉方位（月盤）」の表の見出しに付ける id。
+ * 他の頁からここへ直接リンクするので、変えると着地しなくなる。
+ */
+export const MONTHLY_DIRECTIONS_ID = "honmei-directions";
+
+export function monthlyDirectionsHref(c: CalendarMonthRef): string {
+  return `/calendar/${calendarMonthSlug(c)}#${MONTHLY_DIRECTIONS_ID}`;
+}
