@@ -9,6 +9,29 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { TokenBucket, clientKey, jstDayKey } from "@/lib/apiGuard";
 
+/** AbortSignal が発火したら待機を打ち切るラッパー。 */
+export async function withinSignal<T>(
+  work: Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  let abort: () => void = () => {};
+  try {
+    const value = await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        abort = () =>
+          reject(new Error("時間上限または接続の中断で終了しました。"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }),
+    ]);
+    signal.throwIfAborted();
+    return value;
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
+}
+
 export const GLM_MODEL = "@cf/zai-org/glm-4.7-flash";
 export const WORKERS_AI_PRIMARY_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const WORKERS_AI_FALLBACK_MODEL = GLM_MODEL;

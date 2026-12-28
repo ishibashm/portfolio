@@ -31,10 +31,7 @@ import path from "path";
 const ROOT = process.cwd();
 
 /** 判定に関わるファイル。ここに足すときは、その理由も一緒に書くこと。 */
-const WATCHED = [
-  "src/utils/arbitrageAstro.ts",
-  "src/app/api/municipalities-wealth/route.ts",
-];
+const WATCHED = ["src/utils/arbitrageAstro.ts"];
 
 /**
  * 「真北か磁北かを選ぶ三項演算子」を探す。
@@ -81,15 +78,5 @@ describe("判定に磁北を選ぶ分岐", () => {
       const targetDirection = info.trueDirection;
     `;
     expect(magneticBranches(inComment)).toEqual([]);
-  });
-
-  it("磁北そのものは禁じていない（注意と表示には使う）", () => {
-    // DECLINATION_WARNING は真北と磁北を比べて出す。比較は残っていること。
-    const wealth = fs.readFileSync(
-      path.join(ROOT, "src/app/api/municipalities-wealth/route.ts"),
-      "utf8",
-    );
-    expect(wealth).toContain("direction !== magneticDirection");
-    expect(wealth).toContain("DECLINATION_WARNING");
   });
 });

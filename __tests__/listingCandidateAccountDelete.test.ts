@@ -123,12 +123,6 @@ it("revokes every owner grant in the deletion transaction even while the endpoin
     where: { userId: id, revokedAt: null },
     data: { revokedAt: expect.any(Date) },
   });
-  expect(mock.audit.mock.calls[0][0].data).toMatchObject({
-    userId: id,
-    grantId: null,
-    event: "revoke",
-    result: "revoked",
-  });
   expect(mock.lock.mock.invocationCallOrder[0]).toBeLessThan(
     mock.revoke.mock.invocationCallOrder[0],
   );

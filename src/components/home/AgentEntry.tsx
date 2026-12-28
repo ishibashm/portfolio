@@ -6,11 +6,8 @@ import { useEffect, useState } from "react";
 import GuideCharacter from "@/components/guide/GuideCharacter";
 import { SHIRUBE_INVITATIONS } from "@/lib/shirubeInvitations";
 import { readSettingsSync, settingString } from "@/lib/userSettings";
-import { PAID_APIS_PAUSED_TEXT } from "@/lib/paidApis";
 
 export function AgentEntry() {
-  const [available, setAvailable] = useState(false);
-  const [paidApisPaused, setPaidApisPaused] = useState(false);
   const [faq, setFaq] = useState(false);
   const [baseLabel, setBaseLabel] = useState("");
   useEffect(() => {
@@ -20,39 +17,6 @@ export function AgentEntry() {
       );
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
-  useEffect(() => {
-    const abort = new AbortController();
-    const check = () => {
-      void fetch("/api/mcp-chain/status", {
-        signal: abort.signal,
-        cache: "no-store",
-      })
-        .then((r) => {
-          if (!r.ok) throw new Error("status");
-          return r.json();
-        })
-        .then((s) => {
-          const pausedPaid =
-            s.paused === true || s.reason === "paidApisDisabled";
-          setPaidApisPaused(pausedPaid);
-          setAvailable(
-            s.enabled === true && !s.paused && s.remaining?.requests !== 0,
-          );
-        })
-        .catch(() => {
-          if (!abort.signal.aborted) {
-            setAvailable(false);
-            setPaidApisPaused(false);
-          }
-        });
-    };
-    check();
-    window.addEventListener("focus", check);
-    return () => {
-      abort.abort();
-      window.removeEventListener("focus", check);
-    };
   }, []);
   /*
     自由な質問の行き先。/ask は /annai へ統合（301）したため、常に /annai へ案内する。
@@ -75,14 +39,6 @@ export function AgentEntry() {
           サイトの計算と公開記事にもとづく参考情報です。
         </span>
       </GuideCharacter>
-      {paidApisPaused && (
-        <p
-          role="status"
-          className="mt-4 rounded-xl bg-amber-50 dark:bg-theme-gold-soft p-3 text-sm"
-        >
-          {PAID_APIS_PAUSED_TEXT}
-        </p>
-      )}
       <div className="mt-4 flex flex-wrap gap-2" aria-label="しるべの案内">
         {SHIRUBE_INVITATIONS.map((item) => (
           <Link
@@ -94,11 +50,9 @@ export function AgentEntry() {
             {item.id === "towns" && baseLabel
               ? `${baseLabel}から方位ごとの街を探す`
               : item.label}
-            {!available && (
-              <span className="ml-1 text-xs text-slate-500 dark:text-ink-muted">
-                （計算のみ）
-              </span>
-            )}
+            <span className="ml-1 text-xs text-slate-500 dark:text-ink-muted">
+              （計算のみ）
+            </span>
           </Link>
         ))}
         <button
@@ -142,7 +96,7 @@ export function AgentEntry() {
         prefetch={false}
         className="mt-4 inline-block text-sm underline"
       >
-        {available ? "自由に質問する" : "案内役に聞く"}
+        案内役に聞く
       </Link>
       <p className="mt-3 text-sm text-slate-600 dark:text-ink-muted">
         結果は、ご自分のAIに渡して続きを相談できます。

@@ -427,7 +427,7 @@ export default async function TodayPage({ searchParams }: Props) {
           <a href={shareUrl} target="_blank" rel="noopener noreferrer">
             Xで共有する
           </a>
-          <Link href="/profile/mcp">AIから確認する（MCP設定）</Link>
+          <Link href="/mcp">AIから確認する（MCP設定）</Link>
         </nav>
         <p className="text-sm">
           <LineFriendLink />

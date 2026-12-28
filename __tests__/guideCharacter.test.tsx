@@ -160,11 +160,7 @@ describe("チャット用デフォルメアイコン（例外）", () => {
         fs.readFileSync(f, "utf8").includes("GuideChatAvatar"),
     );
     expect(users.sort()).toEqual(
-      [
-        "src/app/ask/AskWorkspacePanels.tsx",
-        "src/app/ask/McpExplorer.tsx",
-        "src/components/guide/GuideCharacter.tsx",
-      ].map((p) => path.normalize(p)),
+      ["src/components/guide/GuideCharacter.tsx"].map((p) => path.normalize(p)),
     );
     const reserveRefs = walk("src").filter((f) =>
       fs.readFileSync(f, "utf8").includes("shirube-chibi-pointing-reserve"),

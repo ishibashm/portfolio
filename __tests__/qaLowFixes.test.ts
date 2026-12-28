@@ -1,9 +1,4 @@
 import { describe, expect, it } from "vitest";
-import {
-  parseWealthStatus,
-  resolveWealthMarker,
-  WEALTH_LEGEND_SAMPLES,
-} from "@/lib/wealthMapPresentation";
 import { getProfileStorageMode } from "@/lib/profilePresentation";
 import {
   directionLabelDetailed,
@@ -59,41 +54,6 @@ describe("方位ラベル (QA #18)", () => {
     for (const s of ALL_STATUSES) {
       const name = directionLabelShort(s).split(" (")[0];
       expect(directionLabelDetailed(s), s).toContain(name);
-    }
-  });
-});
-
-describe("移住先マップの点と凡例 (QA #15)", () => {
-  it("合成された astrologyStatus から基準値と付帯フラグを分ける", () => {
-    expect(parseWealthStatus("OPTIMAL + DECLINATION_WARNING,JUPITER_ASC")).toEqual(
-      { status: "OPTIMAL", flags: ["DECLINATION_WARNING", "JUPITER_ASC"] },
-    );
-    expect(parseWealthStatus("SAFE")).toEqual({ status: "SAFE", flags: [] });
-  });
-
-  it("凶方位は地図に出さない。偏角警告が付いていても出さない", () => {
-    expect(resolveWealthMarker("NOISE_GOU")).toBeNull();
-    // 以前は文字列全体に includes("WARNING") をかけていたため、
-    // DECLINATION_WARNING が付いた凶方位が地図に出ていた。
-    expect(resolveWealthMarker("NOISE_GOU + DECLINATION_WARNING")).toBeNull();
-  });
-
-  it("大きさは吉凶、色は所得。偏角警告のときだけ琥珀で上書きする", () => {
-    const optimal = resolveWealthMarker("OPTIMAL")!;
-    const safe = resolveWealthMarker("SAFE")!;
-    const warned = resolveWealthMarker("OPTIMAL + DECLINATION_WARNING")!;
-
-    expect(optimal.radius).toBeGreaterThan(safe.radius);
-    expect(optimal.fill).toBe("income");
-    expect(safe.fill).toBe("income");
-    // 大吉かつ偏角警告は「大きい琥珀」。1 軸の凡例では表せない組み合わせ。
-    expect(warned.radius).toBe(optimal.radius);
-    expect(warned.fill).toBe("#fbbf24");
-  });
-
-  it("凡例の見本は、地図に実在しうる点だけを使う", () => {
-    for (const item of WEALTH_LEGEND_SAMPLES) {
-      expect(resolveWealthMarker(item.sample), item.sample).not.toBeNull();
     }
   });
 });

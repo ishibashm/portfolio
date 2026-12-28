@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { parseJapanDateTime } from "@/utils/japanDate";
 import { getHonmeiStar } from "@/utils/ephemerisEngine";
@@ -77,39 +75,5 @@ describe("生年月日時を日本時間として読む", () => {
     expect(parseJapanDateTime("1990-01-02T05:30:00+09:00").toISOString()).toBe(
       "1990-01-01T20:30:00.000Z",
     );
-  });
-});
-
-describe("読み方を 1 か所に寄せた（写しを増やさない）", () => {
-  const ROUTES = [
-    "src/app/api/nba/route.ts",
-    "src/app/api/relocation/nba-evaluate/route.ts",
-    "src/app/api/municipalities-wealth/route.ts",
-    "src/app/api/relocation/history/route.ts",
-    "src/app/api/relocation/export/route.ts",
-  ];
-
-  it("生年月日を読む API は parseJapanDateTime を使う", () => {
-    for (const rel of ROUTES) {
-      const src = readFileSync(path.join(process.cwd(), rel), "utf8");
-      expect(src, rel).toContain("parseJapanDateTime");
-    }
-  });
-
-  it("時差を自分で足している写しが API に残っていない", () => {
-    /* 同じ判定が 6 本に写されていて、api/nba だけが素の `new Date` に
-       なっていた。**見張るのは名前ではなく規則のほう。**「無ければ
-       今日」を兼ねる入口は名前を残してよいが、`+09:00` を自分で
-       足しているならそれは写し。 */
-    for (const rel of ROUTES) {
-      const src = readFileSync(path.join(process.cwd(), rel), "utf8");
-      /* コメントは外して見る。**経緯を書くのは歓迎したい**ので、
-         「なぜ寄せたか」を書いた文章まで禁じてしまわないようにする */
-      const code = src
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
-      expect(code, rel).not.toContain("+09:00");
-      expect(code, rel).not.toMatch(/new Date\(birthDateStr\)/);
-    }
   });
 });

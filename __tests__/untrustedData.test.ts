@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_SYSTEM } from "@/lib/mcpAgent";
+import { GUIDE_AI_SYSTEM_PROMPT } from "@/lib/guide/guideAi";
 import {
   untrustedNonce,
   unwrapUntrusted,
@@ -73,8 +73,12 @@ describe("untrustedData prompt-injection delimiters", () => {
     expect(inner2).toBe(prefix2 + "[removed-delimiter]");
   });
 
-  it("documents the nonce delimiter rule in AGENT_SYSTEM", () => {
-    expect(AGENT_SYSTEM).toContain("BEGIN_UNTRUSTED_TOOL_DATA_<乱数>");
-    expect(AGENT_SYSTEM).toContain("END_UNTRUSTED_TOOL_DATA_<同じ乱数>");
+  it("documents the nonce delimiter rule in GUIDE_AI_SYSTEM_PROMPT", () => {
+    expect(GUIDE_AI_SYSTEM_PROMPT).toContain(
+      "BEGIN_UNTRUSTED_TOOL_DATA_<乱数>",
+    );
+    expect(GUIDE_AI_SYSTEM_PROMPT).toContain(
+      "END_UNTRUSTED_TOOL_DATA_<同じ乱数>",
+    );
   });
 });
