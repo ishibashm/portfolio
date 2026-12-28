@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   MCP_URL,
@@ -17,6 +17,10 @@ import { SITE_JUDGMENT_POLICY } from "@/lib/siteJudgmentPolicy";
 import { emptyGuideFacts } from "@/lib/guide/guideRun";
 import type { GuideAnswerData } from "@/lib/guide/guidePage";
 import TodayPage from "@/app/houi/today/page";
+
+vi.mock("@/components/home/HomeDayRefresh", () => ({
+  HomeDayRefresh: () => null,
+}));
 
 /**
  * 「AI に渡す」文書。生年月日・座標を入れないこと、判定方針と

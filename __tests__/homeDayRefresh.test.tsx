@@ -5,8 +5,11 @@ import {
   HomeDayRefresh,
 } from "@/components/home/HomeDayRefresh";
 import { digestRevalidateSeconds } from "@/lib/home/todayDigest";
+import { privateQueryGuardScript, readPageQuery } from "@/lib/privateQuery";
 
-const { router } = vi.hoisted(() => ({ router: { refresh: vi.fn() } }));
+const { router } = vi.hoisted(() => ({
+  router: { refresh: vi.fn(), replace: vi.fn() },
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 describe("控えの期限は日本時間の 0 時を越えない", () => {
@@ -49,6 +52,7 @@ beforeEach(() => {
   online = true;
   visibility = "visible";
   router.refresh.mockClear();
+  router.replace.mockClear();
   fetchMock.mockClear();
 });
 afterEach(() => {
@@ -136,5 +140,69 @@ describe("前の日に作られたホームを今日の内容へ取り直す", (
     await pass(HOUR);
     expect(fetchMock).toHaveBeenCalledTimes(HOME_REFRESH_DELAYS_MS.length);
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("/houi/today を開いたまま 0 時を過ぎたとき", () => {
+  const native = {
+    push: window.history.pushState,
+    replace: window.history.replaceState,
+  };
+  const open = (url: string) => {
+    native.replace.call(window.history, null, "", url);
+    new Function(privateQueryGuardScript())();
+  };
+  const cross = async () => {
+    // 0 時から動き出すまでのずらしを、最短の 2 秒に固定する
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    at("2026-12-28T23:59:59");
+    const view = render(<HomeDayRefresh renderedOn="2026-12-28" />);
+    await pass(1_000 + 2_000 + HOME_REFRESH_DELAYS_MS[0]);
+    view.rerender(<HomeDayRefresh renderedOn="2026-12-29" />);
+  };
+  afterEach(() => {
+    window.history.pushState = native.push;
+    window.history.replaceState = native.replace;
+    native.replace.call(window.history, null, "", "/");
+  });
+
+  it("生まれ年を戻した URL で取り直し、住所欄には出さない", async () => {
+    open("/houi/today?pref=27&birthYear=1985&star=3&koku=5&dir=E#stars");
+    expect(window.location.search).toBe("?pref=27&star=3&koku=5&dir=E");
+    await cross();
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    const [url, options] = router.replace.mock.calls[0];
+    expect(options).toEqual({ scroll: false });
+    const sent = new URL(url, "https://example.test");
+    expect(sent.pathname + sent.hash).toBe("/houi/today#stars");
+    expect(Object.fromEntries(sent.searchParams)).toEqual({
+      pref: "27",
+      star: "3",
+      koku: "5",
+      dir: "E",
+      birthYear: "1985",
+    });
+    // Next が履歴へ書くときの形。住所欄から外れ、値は残る
+    window.history.replaceState({ __NA: true }, "", url);
+    expect(window.location.href).not.toContain("birthYear");
+    expect(readPageQuery().get("birthYear")).toBe("1985");
+  });
+
+  it("生まれ年が無ければ、いまの URL のまま取り直す", async () => {
+    open("/houi/today?pref=27&koku=5");
+    await cross();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("ホームで使い切った回数を、別の頁には持ち越さない", async () => {
+    window.sessionStorage.setItem(
+      "home-day-refresh",
+      `/ 2026-12-28>2026-12-29|${HOME_REFRESH_DELAYS_MS.length}`,
+    );
+    open("/houi/today");
+    await cross();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 });

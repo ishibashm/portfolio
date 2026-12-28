@@ -6,6 +6,9 @@ import { LineFriendLink } from "@/components/LineFriendLink";
 import { SiteFooter } from "@/components/SiteFooter";
 import TodayPage from "@/app/houi/today/page";
 
+vi.mock("@/components/home/HomeDayRefresh", () => ({
+  HomeDayRefresh: () => null,
+}));
 vi.mock("@/components/houi/CurrentDirections", () => ({
   CurrentDirections: () => null,
 }));
