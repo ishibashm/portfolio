@@ -50,7 +50,30 @@ function resolveSubdomainPath(host: string, pathname: string): string | null {
 // Backstop for legacy APIs; private MCP has shared DB-backed budgets of its own.
 const apiLimit = requestLimiter(120, 1);
 
+/**
+ * robots.txt で断っている /houi/planner?… を取りに来続けるロボット。
+ *
+ * 2026-12-27〜28 の 24 時間で 17,891 件、下り通信量の約 46% を占めた。
+ * 名前の全体で見る。"seranking" まで縮めると、同じ会社の別のロボットも止まる。
+ */
+const BLOCKED_CRAWLER = /SERankingBacklinksBot/i;
+
 export async function middleware(request: NextRequest) {
+  /*
+    頁を作る前、ほかのどの処理よりも先に終える。
+    no-store は、この 403 が途中の控えに残ってほかの訪問者へ渡るのを防ぐため。
+    /robots.txt は下の matcher で外れているので、このロボットにも従来どおり返る。
+  */
+  if (BLOCKED_CRAWLER.test(request.headers.get("user-agent") ?? "")) {
+    return new NextResponse("Forbidden\n", {
+      status: 403,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
   const url = request.nextUrl.clone();
 
   if (isGonePath(url.pathname)) {
