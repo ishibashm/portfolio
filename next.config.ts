@@ -16,7 +16,22 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "32kb",
     },
+    /*
+      ISR の結果をディスクへ書かない。Cloud Run の書き込み先はメモリ上に
+      あり、消えるのはインスタンスが入れ替わるときだけ。既定（true）では
+      要求時に作った頁も、ビルド済みの頁の写しも server/route-cache に
+      溜まり続け、/houi/area を約 1,100 頁開かれると 1GiB を使い切って
+      停止した（1 頁あたり約 0.6MB）。控えはメモリ内（cacheMaxMemorySize）
+      だけにする。ビルド時に作った頁は、これまでどおりイメージから読む。
+
+      next/image の変換結果の控えも同じ設定で止まり、要求のたびに変換が
+      走る。next/image を足すときは unoptimized を付ける。
+    */
+    isrFlushToDisk: false,
   },
+  // メモリ内の控えの上限。古い順に捨てる。Next の既定と同じ 50MB だが、
+  // 上の設定で唯一の控えになるので、既定の変更で動かないよう明示する。
+  cacheMaxMemorySize: 50 * 1024 * 1024,
   // 賃貸のオンデマンド取得（既定オフの Chromium 同梱）および休眠個人 MCP（oidc-provider）は
   // Phase 2-B-2 で撤去済みのため、serverExternalPackages / Chromium バイナリ同梱は不要。
   outputFileTracingIncludes: {
@@ -276,10 +291,11 @@ const nextConfig: NextConfig = {
         ],
       },
       /*
-        記事の図（public/blog）と案内役の絵（public/guide）。
+        記事の図（public/blog）、案内役の絵（public/guide）、ホームの表紙
+        （public/home）。
 
         実在するのは次だけ。blog は png と webp（900 幅の `-900.webp` を
-        含む）。guide は png / webp / jpg / avif。地図タイル
+        含む）。guide は png / webp / jpg / avif、home は webp。地図タイル
         （/zoning-overview）と /ogp.png・アイコンは記事の表示とは別物なので
         ここには含めない。
 
@@ -287,7 +303,7 @@ const nextConfig: NextConfig = {
         にはしない。1 日を過ぎたら裏で取り直し、画面には手元のものを出す。
       */
       {
-        source: "/:dir(blog|guide)/:file(.*\\.(?:png|webp|jpe?g|avif))",
+        source: "/:dir(blog|guide|home)/:file(.*\\.(?:png|webp|jpe?g|avif))",
         headers: [
           {
             key: "Cache-Control",
