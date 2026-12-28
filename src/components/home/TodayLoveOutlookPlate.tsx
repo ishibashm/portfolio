@@ -29,7 +29,9 @@ export function TodayLoveOutlookPlate() {
         alt=""
         width={1280}
         height={720}
-        sizes="(min-width: 100rem) 24rem, (min-width: 64rem) 56rem, 100vw"
+        // 変換結果の控えはディスクに置かない設定（next.config.ts の
+        // isrFlushToDisk）なので、毎回の変換を避けて元の webp を配る。
+        unoptimized
         loading="lazy"
         // 1400px 以上のホームは 2 列の左に入り、全幅のころの半分の幅なので、
         // 帯も低くする（左右の下端をそろえる調整も兼ねる）。
