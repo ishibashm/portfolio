@@ -170,7 +170,7 @@ export default async function TodayPage({ searchParams }: Props) {
           region={{ prefCode: pref.code, prefName: pref.name, city: pref.city }}
           prefectures={PREFECTURES.map(({ code, name }) => ({ code, name }))}
           weather={{
-            text: weather?.today.weather ?? null,
+            text: weather?.today?.weather ?? null,
             pop: weather?.pop ?? null,
             updatedAt: weather?.reportDatetime ?? null,
           }}

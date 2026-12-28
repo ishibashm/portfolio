@@ -1,10 +1,10 @@
 import { getAmedasMinimum } from "./amedas";
-import { todayInJapan } from "@/utils/japanDate";
 import { fetchJson } from "./fetchJson";
 import {
   JMA_REVALIDATE_SECONDS,
   jmaForecastUrl,
   parseJmaForecast,
+  pickTodayAndTomorrow,
   type JmaDay,
 } from "./jma";
 import { PREFECTURES } from "./prefectures";
@@ -19,6 +19,7 @@ export type NationalCityWeather = {
   reportDatetime?: string;
 };
 export type NationalWeather = {
+  /** 今日（日本時間）の予報がある都市だけ。発表が古く今日の分が無ければ空。 */
   cities: NationalCityWeather[];
   reportDatetime: string;
 };
@@ -48,7 +49,7 @@ export function parseNationalWeather(
             : [],
       };
     });
-    const forecast = parseJmaForecast([{ ...report, timeSeries }], pref);
+    const forecast = parseJmaForecast([{ ...report, timeSeries }], pref, 3);
     if (
       !forecast ||
       typeof forecast.areaName !== "string" ||
@@ -59,7 +60,16 @@ export function parseNationalWeather(
       )
     )
       continue;
-    const [today, tomorrow] = forecast.days;
+    if (
+      typeof forecast.reportDatetime === "string" &&
+      Number.isFinite(Date.parse(forecast.reportDatetime)) &&
+      (!reportDatetime ||
+        Date.parse(forecast.reportDatetime) > Date.parse(reportDatetime))
+    )
+      reportDatetime = forecast.reportDatetime;
+    const { today, tomorrow } = pickTodayAndTomorrow(forecast.days, now);
+    // 前の日の予報を「今日」として出さない
+    if (!today) continue;
     const pops = forecast.pops.filter(
       (p) =>
         p.date === today.date &&
@@ -74,15 +84,8 @@ export function parseNationalWeather(
       tomorrow,
       ...(pops.length ? { pop: Math.max(...pops.map((p) => p.pop)) } : {}),
     });
-    if (
-      typeof forecast.reportDatetime === "string" &&
-      Number.isFinite(Date.parse(forecast.reportDatetime)) &&
-      (!reportDatetime ||
-        Date.parse(forecast.reportDatetime) > Date.parse(reportDatetime))
-    )
-      reportDatetime = forecast.reportDatetime;
   }
-  return cities.length ? { cities, reportDatetime } : null;
+  return cities.length || reportDatetime ? { cities, reportDatetime } : null;
 }
 
 export async function getNationalWeather(
@@ -98,8 +101,7 @@ export async function getNationalWeather(
   if (!data) return null;
   const results = await Promise.allSettled(
     data.cities.map(async (city) => {
-      if (city.today.min !== undefined || city.today.date !== todayInJapan(now))
-        return city;
+      if (city.today.min !== undefined) return city;
       const pref = PREFECTURES.find((p) => p.code === city.prefectureCode)!;
       const min = await getAmedasMinimum(pref.amedas, now, fetchImpl);
       if (

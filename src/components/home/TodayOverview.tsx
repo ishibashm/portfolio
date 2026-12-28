@@ -19,6 +19,8 @@ import {
   NationalWeatherMap,
   NationalWeatherTable,
   formatTemps,
+  noWeatherText,
+  reportLabel,
   shortWeather,
   weatherEmoji,
   type CityDirections,
@@ -108,6 +110,9 @@ export function TodayOverviewCard({
 }) {
   const directions = cityDirectionsFor(data, board, origin);
   const groups = citiesByDirection(data, origin);
+  // 0 時から 5 時の発表までは、前の日の 17 時の発表にある今日の予報を出している
+  const hasWeather = Boolean(data?.cities.length);
+  const reported = hasWeather ? reportLabel(data!.reportDatetime) : "";
   const loveFortune = buildLoveFortuneFromBoard(board);
   const loveByStar = new Map(
     loveFortune.items.map((item) => [item.star, item]),
@@ -128,6 +133,7 @@ export function TodayOverviewCard({
         <p className="text-xs text-slate-600 dark:text-ink-muted">
           <time dateTime={board.date}>{board.date}</time>
           （日本時間）・方位は{origin.name}から見たもの
+          {reported ? `・天気は気象庁の${reported}の発表` : ""}
         </p>
       </div>
       <OriginLinks origin={origin} registered={registered} />
@@ -154,7 +160,7 @@ export function TodayOverviewCard({
       {/* 地図は大きく、開いてすぐ指標が見えなかった（利用者の指摘）。
           要点は上の札に出したので、地図本体はたたんでおく。中身は
           サーバーで描いたまま HTML に入る（開かなくても読める）。 */}
-      {data ? (
+      {data && hasWeather ? (
         <details className="group rounded-2xl border border-theme-border">
           <summary className="cursor-pointer px-3 py-2 text-sm font-semibold text-accent hover:underline min-[1400px]:py-1.5">
             全国の天気の地図を開く（10都市・方位つき）
@@ -168,7 +174,7 @@ export function TodayOverviewCard({
         </details>
       ) : (
         <p className="text-sm text-slate-700 dark:text-ink">
-          いま天気を取得できません。時間をおいて開き直してください。
+          {noWeatherText(data)}
         </p>
       )}
       {/* 長い表はたたむ。開かなくても中身は HTML に入り、summary は
@@ -244,7 +250,7 @@ export function TodayOverviewCard({
           </table>
         </div>
       </details>
-      {data ? (
+      {data && hasWeather ? (
         <NationalWeatherTable data={data} directions={directions} />
       ) : null}
     </section>

@@ -1,23 +1,29 @@
-import { todayInJapan } from "@/utils/japanDate";
 import { getAmedasMinimum } from "./amedas";
 import { fetchJson } from "./fetchJson";
 import {
   JMA_REVALIDATE_SECONDS,
   jmaForecastUrl,
   parseJmaForecast,
+  pickTodayAndTomorrow,
+  type JmaDay,
 } from "./jma";
 import type { NationalCityWeather } from "./national";
 import { PREFECTURES } from "./prefectures";
 
+/** 発表が古く今日（日本時間）の予報が無いときは today を持たない。 */
+export type PrefWeather = Omit<NationalCityWeather, "today"> & {
+  today?: JmaDay;
+};
+
 /**
  * 都道府県コード（1〜47）に対応する気象庁の府県予報を取得し、
- * NationalCityWeather 形式で返す。失敗時は null。
+ * 今日・明日の予報を返す。失敗時は null。
  */
 export async function getPrefWeather(
   prefCode: number,
   fetchImpl?: typeof fetch,
   now: Date = new Date(),
-): Promise<NationalCityWeather | null> {
+): Promise<PrefWeather | null> {
   const pref = PREFECTURES.find((p) => p.code === prefCode);
   if (!pref) return null;
 
@@ -28,7 +34,7 @@ export async function getPrefWeather(
   );
   if (!json) return null;
 
-  const forecast = parseJmaForecast(json, pref);
+  const forecast = parseJmaForecast(json, pref, 3);
   if (
     !forecast ||
     typeof forecast.areaName !== "string" ||
@@ -42,16 +48,17 @@ export async function getPrefWeather(
     return null;
   }
 
-  const [firstDay, tomorrow] = forecast.days;
-  let today = firstDay;
+  const picked = pickTodayAndTomorrow(forecast.days, now);
+  const { tomorrow } = picked;
+  let { today } = picked;
   const pops = forecast.pops.filter(
     (p) =>
-      p.date === today.date &&
+      p.date === today?.date &&
       new Date(`${p.date}T00:00:00+09:00`).getTime() + p.endHour * 3600000 >
         now.getTime(),
   );
 
-  if (today.min === undefined && today.date === todayInJapan(now)) {
+  if (today && today.min === undefined) {
     const min = await getAmedasMinimum(pref.amedas, now, fetchImpl).catch(
       () => undefined,
     );
