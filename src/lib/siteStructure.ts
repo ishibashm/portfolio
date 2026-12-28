@@ -352,6 +352,18 @@ export function activeNavHref(
 }
 
 /**
+ * ブラウザの住所欄に出ているパス。
+ *
+ * `/?from=osaka` とログイン済みの `/` は、middleware が `/home-origin/…` を
+ * 描いて返す（住所欄は `/` のまま）。`usePathname()` はサーバーでは
+ * `/home-origin/osaka`、ブラウザでは `/` を返すので、そのまま描画に使うと
+ * 水和が食い違う（React #418。サイドバーの「ホーム」の印で起きていた）。
+ */
+export function browserPathname(pathname: string | null): string | null {
+  return pathname?.startsWith("/home-origin/") ? "/" : pathname;
+}
+
+/**
  * 道具の名前。**`CORE_ROUTES` が正で、写さずにここから引く。**
  *
  * 2026-09-14 に実測したところ、「物件を方位で探す」という文字列が

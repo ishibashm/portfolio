@@ -46,6 +46,7 @@ import type { LucideIcon } from "lucide-react";
 import { hasAuthCookie } from "@/lib/authCookie";
 import {
   activeNavHref,
+  browserPathname,
   navRoutesForGroup,
   ROUTE_GROUPS,
 } from "@/lib/siteStructure";
@@ -139,7 +140,7 @@ const GROUPED_ITEMS: { heading: string; items: NavItem[] }[] = ROUTE_GROUPS.map(
 );
 
 export function GlobalSidebar() {
-  const pathname = usePathname();
+  const pathname = browserPathname(usePathname());
   const router = useRouter();
   /*
     開いているかは `<html data-menu>` が持つ。React の state にすると、
