@@ -66,6 +66,33 @@ describe("/privacy の外部送信の表", () => {
     expect(whereOf("AdSense")).toContain("広告枠がないページでも");
   });
 
+  /*
+    「生年月日・出発地の座標などは上の事業者へ送りません」と言い切って
+    いたが、データベースの委託先（Supabase）も同じ表にあり、座標や
+    生まれ年は頁の URL に載って AdSense へ渡っていた（2026-12-28 に実測）。
+  */
+  const page = readFileSync("src/app/privacy/page.tsx", "utf8");
+
+  it("座標や生まれ年を頁の URL に載せるなら、広告へ伝わることを書いてある", () => {
+    const inUrl =
+      usedInSrc('q.set("baseLat"') || usedInSrc('params.set("birthYear"');
+    if (!inUrl || !usedInSrc("pagead2.googlesyndication.com")) return;
+    expect(page).toContain("URLの一部としてGoogle（AdSense）へ送信されます");
+    expect(page).not.toContain(
+      "生年月日・出生地・出発地の座標・相談の内容は、上の事業者へ送りません",
+    );
+  });
+
+  it("登録内容をサーバーに保存できるなら、保存先を書いてある", () => {
+    if (!usedInSrc("personal_cloud_opt_in: personalCloudOptIn")) return;
+    expect(page).toContain("「サーバーにも保存する」を選んだ場合");
+    expect(page).toContain("データベースの委託先であるSupabase");
+  });
+
+  it("どの事業者にも頁の URL が送られる、と言い切らない", () => {
+    expect(page).not.toContain("どの事業者でも共通して");
+  });
+
   it("どの行にも送信先の方針へのリンクがある", () => {
     for (const t of EXTERNAL_TRANSMISSIONS) {
       expect(t.policy).toMatch(/^https:\/\//);
