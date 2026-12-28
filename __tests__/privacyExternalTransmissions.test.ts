@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EXTERNAL_TRANSMISSIONS } from "@/lib/externalTransmissions";
 
@@ -15,7 +16,8 @@ const HOSTS: { pattern: string; recipient: string }[] = [
   { pattern: "hbb.afl.rakuten.co.jp", recipient: "楽天" },
   { pattern: "youtube-nocookie.com/embed", recipient: "YouTube" },
   { pattern: "cyberjapandata.gsi.go.jp/xyz", recipient: "地理院タイル" },
-  { pattern: "cdnjs.cloudflare.com", recipient: "cdnjs" },
+  { pattern: "disaportaldata.gsi.go.jp/raster", recipient: "ハザードマップ" },
+  { pattern: "accounts.google.com/gsi/client", recipient: "Googleログイン" },
   { pattern: "NEXT_PUBLIC_SUPABASE_URL", recipient: "Supabase" },
 ];
 
@@ -39,6 +41,30 @@ describe("/privacy の外部送信の表", () => {
       ).toBe(true);
     });
   }
+
+  /*
+    名前が載っていても「いつ送られるか」が実装と違えば公表にならない。
+    2026-12-28 まで、YouTube は「再生前はサムネイルだけ」、AdSense は
+    「広告を表示するページ」と書いてあり、どちらも実際より狭かった。
+  */
+  const whereOf = (name: string) =>
+    EXTERNAL_TRANSMISSIONS.find((t) => t.recipient.includes(name))?.where ?? "";
+
+  it("動画の埋め込みを最初から置くなら、再生前の読み込みを書いてある", () => {
+    const facade = readFileSync(
+      "src/components/blog/YouTubeFacade.tsx",
+      "utf8",
+    );
+    if (!facade.includes("<iframe")) return;
+    expect(whereOf("YouTube")).toContain("再生ボタンを押さなくても");
+    expect(whereOf("YouTube")).not.toContain("サムネイル画像だけ");
+  });
+
+  it("広告のプログラムを共通レイアウトで読むなら、広告枠の無いページも書いてある", () => {
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    if (!layout.includes("pagead2.googlesyndication.com")) return;
+    expect(whereOf("AdSense")).toContain("広告枠がないページでも");
+  });
 
   it("どの行にも送信先の方針へのリンクがある", () => {
     for (const t of EXTERNAL_TRANSMISSIONS) {
