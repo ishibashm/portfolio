@@ -26,6 +26,13 @@ export const EXTERNAL_TRANSMISSIONS: {
     policy: "https://www.a8.net/privacy.html",
   },
   {
+    recipient: "楽天グループ株式会社（楽天アフィリエイト）",
+    where:
+      "楽天市場の広告バナーがある記事。バナーを押さなくても、記事を表示した時点で画像を読み込みます",
+    purpose: "広告バナーの画像の表示",
+    policy: "https://privacy.rakuten.co.jp/",
+  },
+  {
     recipient: "Google LLC（YouTube）",
     where:
       "動画を載せた記事。再生ボタンを押す前はサムネイル画像だけを読み込みます",

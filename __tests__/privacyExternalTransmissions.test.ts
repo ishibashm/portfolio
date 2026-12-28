@@ -12,6 +12,7 @@ import { EXTERNAL_TRANSMISSIONS } from "@/lib/externalTransmissions";
 const HOSTS: { pattern: string; recipient: string }[] = [
   { pattern: "pagead2.googlesyndication.com", recipient: "AdSense" },
   { pattern: "a8.net/", recipient: "A8.net" },
+  { pattern: "hbb.afl.rakuten.co.jp", recipient: "楽天" },
   { pattern: "youtube-nocookie.com/embed", recipient: "YouTube" },
   { pattern: "cyberjapandata.gsi.go.jp/xyz", recipient: "地理院タイル" },
   { pattern: "cdnjs.cloudflare.com", recipient: "cdnjs" },
