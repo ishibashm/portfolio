@@ -39,12 +39,6 @@ export const EXTERNAL_TRANSMISSIONS: {
     policy: "https://maps.gsi.go.jp/help/termsofuse.html",
   },
   {
-    recipient: "Cloudflare, Inc.（cdnjs）",
-    where: "一部の地図（移動の履歴、シミュレーター）",
-    purpose: "地図の目印の画像の配信",
-    policy: "https://www.cloudflare.com/privacypolicy/",
-  },
-  {
     recipient: "Supabase（認証とデータベースの委託先）",
     where: "ログイン、ログイン中の設定の保存",
     purpose: "ログインの認証と、アカウントに保存する設定の管理",
