@@ -1,3 +1,5 @@
+import { coreRouteLabel } from "@/lib/siteStructure";
+
 /**
  * 外部送信の公表（電気通信事業法 27 条の 12）。
  *
@@ -49,8 +51,7 @@ export const EXTERNAL_TRANSMISSIONS: {
   {
     recipient:
       "国土交通省（ハザードマップポータルサイト、disaportaldata.gsi.go.jp）",
-    where:
-      "「方位で街を探す」の地図で、「洪水」「土砂」「津波」「高潮」か「土地を調べる」を選んだとき。選択はお使いの端末に残り、消すまでは次に地図を開いたときも読み込みます",
+    where: `「${coreRouteLabel("/relocation/arbitrage")}」の地図で、「洪水」「土砂」「津波」「高潮」か「土地を調べる」を選んだとき。選択はお使いの端末に残り、消すまでは次に地図を開いたときも読み込みます`,
     purpose:
       "災害の想定区域などの地図画像の配信（表示している範囲の画像を取得します）",
     policy:
