@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { consentDefaultScript, getAdsenseIds } from "@/lib/adsense";
+import { privateQueryGuardScript } from "@/lib/privateQuery";
 import { SITE_AUTHOR, SITE_AUTHOR_ID } from "@/lib/siteAuthor";
 import { SITE_SAME_AS } from "@/lib/siteChannels";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -233,6 +234,13 @@ export default async function RootLayout({
   return (
     <html lang="ja" suppressHydrationWarning>
       <head>
+        {/*
+          座標・生まれ年・検索語を URL から外す。広告のプログラムは頁の URL を
+          そのまま Google へ送るので、必ずそれより前に置く（lib/privateQuery）。
+        */}
+        <script
+          dangerouslySetInnerHTML={{ __html: privateQueryGuardScript() }}
+        />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

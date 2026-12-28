@@ -17,6 +17,7 @@ import { TIER_BADGE_CLASS } from "@/utils/tierDisplay";
 /* 段階の名前は dayTier（暦エンジンを引かない葉）から。auspiciousDays を
    値で import すると、この部品を載せる頁にエンジン一式が乗る。 */
 import { TIER_LABELS, type DayTier } from "@/utils/dayTier";
+import { readPageQuery, replacePageQuery } from "@/lib/privateQuery";
 import { addUserSpot } from "@/lib/userSpots";
 import { hasUsableBase, isInJapan } from "@/lib/japanBounds";
 import {
@@ -102,21 +103,6 @@ type SpotPortal = {
 
 function spotKey(lat: number, lon: number): string {
   return `${lat.toFixed(3)},${lon.toFixed(3)}`;
-}
-
-function syncSearchQueryInUrl(q: string) {
-  if (typeof window === "undefined") return;
-  const url = new URL(window.location.href);
-  if (q) {
-    url.searchParams.set("q", q);
-  } else {
-    url.searchParams.delete("q");
-  }
-  window.history.replaceState(
-    window.history.state,
-    "",
-    `${url.pathname}${url.search}${url.hash}`,
-  );
 }
 
 export function parseCoordinates(
@@ -312,7 +298,7 @@ export function SpotVerdict({
   // Re-evaluate an owned candidate by id only; coordinates never go into the URL.
   useEffect(() => {
     if (!candidateContext) return;
-    const id = new URLSearchParams(window.location.search).get("candidate");
+    const id = readPageQuery().get("candidate");
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
     let alive = true;
     const initialSeq = ++lookupSeq.current;
@@ -414,7 +400,7 @@ export function SpotVerdict({
       const syncUrl = options?.syncUrl ?? false;
       const text = (address ?? query).trim();
       if (!text) {
-        if (syncUrl) syncSearchQueryInUrl("");
+        if (syncUrl) replacePageQuery("q", "");
         return;
       }
       setError(null);
@@ -447,7 +433,7 @@ export function SpotVerdict({
           name: `${coords.lat}, ${coords.lon}`,
           inputSource: "coordinates",
         });
-        if (syncUrl) syncSearchQueryInUrl(text);
+        if (syncUrl) replacePageQuery("q", text);
         return;
       }
 
@@ -491,7 +477,7 @@ export function SpotVerdict({
           name: body.name || text,
           source: parseGeocodeSource(body.source),
         });
-        if (syncUrl) syncSearchQueryInUrl(text);
+        if (syncUrl) replacePageQuery("q", text);
       } catch {
         if (seq !== lookupSeq.current) return;
         setTarget(null);
@@ -506,7 +492,7 @@ export function SpotVerdict({
   useEffect(() => {
     if (initialQueryRead.current) return;
     initialQueryRead.current = true;
-    const params = new URLSearchParams(window.location.search);
+    const params = readPageQuery();
     if (params.get("candidate")) return;
     const q = (params.get("q") ?? "").trim();
     if (!q || q.length > 200) return;

@@ -19,7 +19,7 @@ const SRC = readFileSync(
 describe("保存した候補を開いたとき", () => {
   it("札（arb-spot-section）まで画面を送る", () => {
     const m = SRC.match(
-      /if \(new URLSearchParams\(window\.location\.search\)\.has\("candidate"\)\) \{[\s\S]*?\n      return;\n    \}/,
+      /if \(readPageQuery\(\)\.has\("candidate"\)\) \{[\s\S]*?\n      return;\n    \}/,
     );
     expect(m).not.toBeNull();
     expect(m![0]).toContain('getElementById("arb-spot-section")');

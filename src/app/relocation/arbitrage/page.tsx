@@ -41,6 +41,7 @@ import {
 import { savePlacePoint } from "@/lib/placePoint";
 import { nearestMunicipality, nearestPlaceLabel } from "@/lib/nearestPlace";
 import { countByDirection } from "@/lib/directionTowns";
+import { readPageQuery } from "@/lib/privateQuery";
 import { coreRouteLabel } from "@/lib/siteStructure";
 import { saveWorkingDate } from "@/lib/workingDate";
 import type { DayKigaku } from "@/lib/dayKigakuClient";
@@ -216,10 +217,11 @@ function readInitialState(): PageState {
     URL の値を最優先にする。/houi/area/* の「この街を出発地にして探す」と、
     時期ツールの「この日・この方位で街を見る」から来る。保存済みの設定に
     上書きされて別の場所・別の日の結果を見ることがないようにする。
-    useSearchParams だと Suspense 境界が要るので location から直接読む。
+    座標は開いた直後に URL から外してあるので readPageQuery で読む
+    （lib/privateQuery。広告へ渡さないため）。
   */
   try {
-    const qs = new URLSearchParams(window.location.search);
+    const qs = readPageQuery();
     const origin =
       coordinateOrigin(qs.get("baseLat"), qs.get("baseLon")) ??
       cityOrigin(qs.get("from") ?? undefined);
@@ -247,7 +249,7 @@ function readInitialState(): PageState {
     /* URL の解釈に失敗しても保存済みの設定で動かす */
   }
 
-  const qs = new URLSearchParams(window.location.search);
+  const qs = readPageQuery();
   state.detailsOpen =
     state.radiusKm !== DEFAULT_RADIUS_KM ||
     state.tenchusatsuMode !== DEFAULT_TENCHUSATSU_MODE ||
@@ -286,7 +288,7 @@ export default function DirectionTownsPage() {
       const initial = readInitialState();
       if (!alive) return;
       setState(initial);
-      const qs = new URLSearchParams(window.location.search);
+      const qs = readPageQuery();
       const explicitOrigin =
         coordinateOrigin(qs.get("baseLat"), qs.get("baseLon")) ??
         cityOrigin(qs.get("from") ?? undefined);
@@ -604,7 +606,7 @@ export default function DirectionTownsPage() {
     保存済み候補（?candidate=）を開いているときは、そちらが勝つので戻さない。
   */
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("candidate")) {
+    if (readPageQuery().has("candidate")) {
       /* 保存した候補の「現在の条件で再判定」から来た人。札は左の列の
          4 番目にあり、頁の頭に着地すると何も起きていないように見える
          （狭い画面では 1 画面以上下）。札まで送る。地図は候補が読めた
