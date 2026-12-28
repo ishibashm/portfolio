@@ -33,6 +33,12 @@ export function todayInJapan(now: Date = new Date()): string {
   return toJapanDateString(now);
 }
 
+/** 日本時間の次の 0 時までのミリ秒（1 以上、24 時間以下）。 */
+export function msUntilNextJapanDay(now: Date = new Date()): number {
+  const day = 86_400_000;
+  return day - ((now.getTime() + 9 * 3_600_000) % day);
+}
+
 /**
  * 日本時間で n 日前の暦日。集計の窓（直近 30 日など）を day 列と同じ暦で
  * 切るための基準。

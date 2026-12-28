@@ -13,6 +13,8 @@ import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { HonmeiStarLinks } from "@/components/houi/HonmeiStarLinks";
 import { featuredMovingYear } from "@/lib/homePage";
 import { ScrollReset } from "@/components/home/ScrollReset";
+import { HomeDayRefresh } from "@/components/home/HomeDayRefresh";
+import { todayInJapan } from "@/utils/japanDate";
 import Link from "next/link";
 import { Compass, ArrowRight } from "lucide-react";
 import { AdBanner } from "@/components/ads/AdBanner";
@@ -42,6 +44,9 @@ export function HomeMain({
   /** 指標の集計を待つ上限。リクエストごとに描く頁だけ短くする */
   digestBudgetMs?: number;
 }) {
+  // 中身より先に読む。描いている途中で 0 時をまたいだら、古い側に倒して
+  // 画面で取り直させる
+  const renderedOn = todayInJapan();
   const year = featuredMovingYear();
   return (
     // スマホの main には、しるべの通り道として右に 52px の余白がある。見出しと
@@ -50,6 +55,7 @@ export function HomeMain({
     // 下の区画には、同じ余白を付け直してある。
     <div className="min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
       <ScrollReset />
+      <HomeDayRefresh renderedOn={renderedOn} />
       {/* Background Soft Glow Auras */}
       <div className="fixed top-[-10vw] left-[-10vw] w-[40vw] h-[40vw] bg-theme-accent-soft rounded-full blur-[100px] pointer-events-none -z-10" />
       <div className="fixed bottom-[-10vw] right-[-10vw] w-[40vw] h-[40vw] bg-theme-gold-soft rounded-full blur-[100px] pointer-events-none -z-10" />

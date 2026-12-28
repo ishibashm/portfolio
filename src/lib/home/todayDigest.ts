@@ -61,7 +61,7 @@ import {
   type WeatherDay,
 } from "@/lib/bunseki/weatherHistory";
 import type { Origin } from "@/lib/todayWeather/origin";
-import { todayInJapan } from "@/utils/japanDate";
+import { msUntilNextJapanDay, todayInJapan } from "@/utils/japanDate";
 
 /** 取得の元。/bunseki と同じ関数が返す形のまま受け取る。 */
 export interface HomeDigestSources {
@@ -665,12 +665,24 @@ const DIGEST_PAGE_REVALIDATE_SECONDS = 300;
  * 呼ぶとホーム全体が毎回の動的描画に落ちる（天気を ISR に載せた意味が消える）。
  * 集計した結果を Next のキャッシュ越しに受け取り、頁を静的なままにする。
  * 日付を鍵に入れて、日をまたいだ控えを今日のものとして出さない。
+ *
+ * 期限は 0 時（日本時間）までに切る。頁の控えの期限は、中で使った控えの
+ * いちばん短いものになる。5 分のままだと、23:59 に作った「今日」が
+ * 0:04 まで新しいものとして配られる。
  */
+export function digestRevalidateSeconds(now: Date): number {
+  return Math.min(
+    DIGEST_PAGE_REVALIDATE_SECONDS,
+    Math.ceil(msUntilNextJapanDay(now) / 1000),
+  );
+}
+
 function digestForPage(prefCode: number): Promise<HomeDigest> {
+  const now = new Date();
   return unstable_cache(
     () => getHomeDigest(prefCode),
-    ["home-digest", String(prefCode), todayInJapan(new Date())],
-    { revalidate: DIGEST_PAGE_REVALIDATE_SECONDS },
+    ["home-digest", String(prefCode), todayInJapan(now)],
+    { revalidate: digestRevalidateSeconds(now) },
   )();
 }
 
