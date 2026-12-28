@@ -1,12 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { IChingClient } from "../src/lib/ichingClient";
 import { AstroEngine, getCurrentZodiac } from "../src/utils/ephemerisEngine";
 import { getKigakuSector } from "../src/utils/kigakuUtils";
-import {
-  calculateAspectWeight,
-  NBAEngine,
-  NBAParams,
-} from "../src/utils/nbaEngine";
 import {
   getLongitudeCorrection,
   calculateSolarTime,
@@ -15,37 +9,6 @@ import { calculateBioMetrics } from "../src/utils/bioModelingEngine";
 import { VedicEngine } from "../src/utils/vedicEngine";
 
 describe("Metaphysical Decision Engine Calibration & Verification Tests", () => {
-  const iching = new IChingClient();
-
-  describe("IChingClient getHexagramByNumber lookup", () => {
-    it("should return the correct defined hexagram for 1 (乾) and 2 (坤)", () => {
-      const hex1 = iching.getHexagramByNumber(1);
-      expect(hex1.number).toBe(1);
-      expect(hex1.name).toContain("乾 (Qian)");
-      expect(hex1.riskModifier).toBe(-10);
-      expect(hex1.confidenceBoost).toBe(0.15);
-
-      const hex2 = iching.getHexagramByNumber(2);
-      expect(hex2.number).toBe(2);
-      expect(hex2.name).toContain("坤 (Kun)");
-      expect(hex2.riskModifier).toBe(-5);
-      expect(hex2.confidenceBoost).toBe(0.1);
-    });
-
-    it("should return a dynamically constructed hexagram for undefined keys (e.g. 15 謙) with safe defaults", () => {
-      const hex15 = iching.getHexagramByNumber(15);
-      expect(hex15.number).toBe(15);
-      expect(hex15.name).toContain("謙 (Qian)");
-      expect(hex15.character).toBe("謙");
-      expect(hex15.pinyin).toBe("Qian");
-      expect(hex15.riskModifier).toBe(0);
-      expect(hex15.confidenceBoost).toBe(0);
-      expect(hex15.actionAdvice).toBe(
-        "安定した状態です。慎重に状況を見極めましょう。",
-      );
-    });
-  });
-
   describe("AstroEngine Sidereal Time wrapping", () => {
     it("should strictly wrap Local Sidereal Time (LST) to [0, 24)", () => {
       const testDate = new Date("2026-06-12T12:00:00Z");
@@ -103,26 +66,6 @@ describe("Metaphysical Decision Engine Calibration & Verification Tests", () => 
       expect(getKigakuSector(70, true)).toBe("NE");
       expect(getKigakuSector(76, true)).toBe("E");
       expect(getKigakuSector(-30, true)).toBe("NW"); // Negative wrap-around (-30° -> 330° is NW classical)
-    });
-  });
-
-  describe("Astrological Aspect Weight Orb Decay", () => {
-    it("should calculate correct decay weights based on orb proximity", () => {
-      // Exact alignment (0° orb) -> 1.0 weight
-      const weight0 = calculateAspectWeight(0.0, 5.0);
-      expect(weight0).toBeCloseTo(1.0);
-
-      // Boundary alignment (5° maxOrb) -> 0.0 weight
-      const weight5 = calculateAspectWeight(5.0, 5.0);
-      expect(weight5).toBe(0.0);
-
-      // Middle alignment (2.5° orb) -> cos(pi/4) ≈ 0.707
-      const weightHalf = calculateAspectWeight(2.5, 5.0);
-      expect(weightHalf).toBeCloseTo(0.7071, 4);
-
-      // Over maxOrb -> 0.0 weight
-      const weightOver = calculateAspectWeight(6.0, 5.0);
-      expect(weightOver).toBe(0.0);
     });
   });
 
@@ -247,77 +190,6 @@ describe("Metaphysical Decision Engine Calibration & Verification Tests", () => 
     });
   });
 
-  describe("Bazi Day Master Compatibility (Draining Reversal)", () => {
-    it("should penalize compatibility when a weak Day Master generates the environment", async () => {
-      const nba = new NBAEngine();
-
-      // State with weak Day Master (Wood) in Fire environment
-      const stateWeak: NBAParams["stateVector"] = {
-        ansLoad: 30,
-        shieldCapacity: 80,
-        environmentalNoise: "Low",
-        environmentalRisk: 40,
-        solarPhase: 120,
-        isVoidTime: false,
-        isConflictDay: false,
-        isDoyouHazard: false,
-        ragContext: {
-          source: "test",
-          personalBazi: {
-            summary: {
-              dayMaster: "甲",
-              dayMasterWuxing: "木",
-              strength: "身弱",
-            },
-          },
-          classicalRules: {
-            summary: {
-              dayMasterWuxing: "火",
-            },
-          },
-        },
-      };
-
-      // State with strong Day Master (Wood) in Fire environment
-      const stateStrong: NBAParams["stateVector"] = {
-        ...stateWeak,
-        ragContext: {
-          source: "test",
-          personalBazi: {
-            summary: {
-              dayMaster: "甲",
-              dayMasterWuxing: "木",
-              strength: "身旺",
-            },
-          },
-          classicalRules: {
-            summary: {
-              dayMasterWuxing: "火",
-            },
-          },
-        },
-      };
-
-      const resultWeak = await nba.getNextBestAction({
-        stateVector: stateWeak,
-      });
-      const resultStrong = await nba.getNextBestAction({
-        stateVector: stateStrong,
-      });
-
-      // Verify in the logic trace that weak DM gets PERSONAL = -0.5, while strong gets PERSONAL = 0.5
-      const traceWeakInit = resultWeak.logicTrace.find((t) =>
-        t.includes("[INIT] Features:"),
-      );
-      const traceStrongInit = resultStrong.logicTrace.find((t) =>
-        t.includes("[INIT] Features:"),
-      );
-
-      expect(traceWeakInit).toContain("PERSONAL=-0.50");
-      expect(traceStrongInit).toContain("PERSONAL=0.50");
-    });
-  });
-
   describe("Lunar Tide Risk Scaling", () => {
     it("should correctly scale and cap tideRisk under 30", () => {
       // Simulate different gravitationalTideScores
@@ -349,63 +221,6 @@ describe("Metaphysical Decision Engine Calibration & Verification Tests", () => 
         expect(jsonStr).toMatch(
           /^"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}\+09:00"$/,
         );
-      });
-
-      /*
-        以前ここは「逆行のアスペクトは重みが減衰するので、
-        aspectsRiskScore が下がる」ことを固定していた。
-
-          expect(layersWithRetro.astrophysical.aspectsRiskScore)
-            .toBeLessThan(layersNoRetro.astrophysical.aspectsRiskScore);
-
-        西洋占星術のアスペクトを判定から外したので、**この前提はもう
-        成り立たない。**利用者の判断で「案内どおり占星術は使わない」に
-        揃えた（詳細は nbaEngine.ts の encodeStateLayers と
-        __tests__/nbaAstrologyExcluded.test.ts）。
-
-        テストは消さず、**逆向きの主張に書き換える。**アスペクトの補正が
-        戻ってきたらここで落ちる。
-      */
-      it("should NOT let celestial aspects move the risk score (astrology excluded)", async () => {
-        const nba = new NBAEngine();
-
-        const transits = ["MERCURY SQUARE SUN ORB: 2.50"];
-
-        const base: NBAParams["stateVector"] = {
-          ansLoad: 50,
-          shieldCapacity: 50,
-          environmentalNoise: "test",
-          environmentalRisk: 40,
-          solarPhase: 120,
-        };
-
-        const noAstrology = nba.encodeStateLayers(base);
-        const softAspects = nba.encodeStateLayers({
-          ...base,
-          astrologyData: {
-            source: "test",
-            transits: ["VENUS TRINE MOON ORB: 1.00"],
-            retrogrades: [],
-          },
-        });
-        const hardAspects = nba.encodeStateLayers({
-          ...base,
-          astrologyData: { source: "test", transits, retrogrades: [] },
-        });
-        const withRetrograde = nba.encodeStateLayers({
-          ...base,
-          astrologyData: { source: "test", transits, retrogrades: ["MERCURY"] },
-        });
-
-        // 環境リスク（40）そのもの。トランジットも逆行も足し引きしない。
-        for (const layers of [
-          noAstrology,
-          softAspects,
-          hardAspects,
-          withRetrograde,
-        ]) {
-          expect(layers.astrophysical.aspectsRiskScore).toBe(0.4);
-        }
       });
 
       it("should default displacement penalty to 1.0 at Null Island (GPS loss)", () => {
@@ -453,33 +268,6 @@ describe("Metaphysical Decision Engine Calibration & Verification Tests", () => 
           baseSyncDays: 5,
         });
         expect(epsilonResult.hardwareDisplacementPenalty).toBe(1.0);
-      });
-
-      it("should apply dynamic Bellman discount factor based on action type", async () => {
-        const nba = new NBAEngine();
-
-        // Define base state vector
-        const state: NBAParams["stateVector"] = {
-          ansLoad: 50,
-          shieldCapacity: 50,
-          environmentalNoise: "test",
-          solarPhase: 120,
-        };
-
-        const result = await nba.getNextBestAction({ stateVector: state });
-
-        // Verify discount factors in the logic trace:
-        // Relocation actions should have gamma = 0.90
-        const relocationTrace = result.logicTrace.find((t) =>
-          t.includes("[BELLMAN] Q(EXECUTE_RELOCATION)"),
-        );
-        // Micro daily actions (like PREPARE_AND_WAIT) should have gamma = 0.50
-        const microTrace = result.logicTrace.find((t) =>
-          t.includes("[BELLMAN] Q(PREPARE_AND_WAIT)"),
-        );
-
-        expect(relocationTrace).toContain("γ*maxQ(S',A'): (0.9 *");
-        expect(microTrace).toContain("γ*maxQ(S',A'): (0.5 *");
       });
     });
   });

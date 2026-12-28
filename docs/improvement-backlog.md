@@ -334,7 +334,7 @@ eslint が指した**行番号**を使い、**同じ行を指す警告は畳ん�
 - 宇宙天気は #179 で `/api/space-weather` 経由になった。`fetchSpaceWeather` を
   直接呼ぶ形に戻さないこと（`next: { revalidate }` はブラウザでは効かない）
 
-`utils/ephemerisEngine.ts`（16 件）と `utils/nbaEngine.ts`（12 件）は**判定の中核**。
+`utils/ephemerisEngine.ts`（16 件）は**判定の中核**。
 型だけの変更でも、しきい値や条件式に手が滑ると影響が大きい。
 
 ---
