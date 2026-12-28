@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "fs";
 import path from "path";
 import {
@@ -10,12 +10,11 @@ import {
 /**
  * 「登録した内容をすべて消す」。見張るのは 3 つ。
  *
- *   1. **端末は必ず消す。**クラウドの削除が失敗しても消す。残すと
- *      利用者には「押したのに何も消えていない」に見えるうえ、次の
- *      保存で端末の値がクラウドへ上がって元に戻る
+ *   1. **クラウドを消せたと分かるまで、端末を消さない。**元に戻せない
+ *      操作なので、片方だけ消えた状態で止めない
  *   2. 消す鍵を取りこぼさない（設定・保存済みプロフィール 2 つ・
  *      初期化済みの印・目的地 3 つ）
- *   3. **消すつもりの無いものを巻き込まない**（地図に自分で置いた地点）
+ *   3. **消すつもりの無いものを巻き込まない**（計測の停止など）
  */
 
 function fakeStorage() {
@@ -59,6 +58,7 @@ describe("消す鍵", () => {
       "timing_scan_v1",
       "saved_analyses_v1",
       "favorite_days_v1",
+      "user_spots_v1",
       "dest_lat",
       "dest_lon",
       "dest_label",
@@ -69,10 +69,6 @@ describe("消す鍵", () => {
     /* 鍵の名前に birth が無いので、下の「写しは必ず消す側」の検査を
        すり抜けていた。partyMembers に同行者の生年月日と出発地が入る */
     expect(ACCOUNT_LOCAL_KEYS).toContain("arb_axis_prefs_v1");
-  });
-
-  it("地図に自分で置いた地点は消さない", () => {
-    expect(ACCOUNT_LOCAL_KEYS).not.toContain("user_spots_v1");
   });
 
   it("1 つ消せなくても残りを消す（プライベートモード）", () => {
@@ -90,47 +86,59 @@ describe("消す鍵", () => {
   });
 });
 
-describe("クラウドと端末の両方", () => {
-  it("成功したら cloudCleared", async () => {
-    const fetcher = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+describe("クラウド、端末の順", () => {
+  const AUTH = "sb-test-auth-token";
+  afterEach(() => {
+    document.cookie = `${AUTH}=; max-age=0`;
+  });
+
+  async function run(respond: () => Promise<unknown>) {
     const { removed, storage } = fakeStorage();
-
-    const result = await deleteAccountData(
-      fetcher as unknown as typeof fetch,
-      storage,
-    );
-
-    expect(fetcher).toHaveBeenCalledWith("/api/user-config", {
-      method: "DELETE",
+    const fetcher = vi.fn(async (url: string) => {
+      if (url === "/annai/go") return { ok: false, status: 0 };
+      /* 応答を待っている間に、端末を先に消していないこと */
+      expect(removed).toEqual([]);
+      return respond();
     });
-    expect(result).toEqual({ cloudCleared: true, unauthenticated: false });
-    expect(removed).toHaveLength(ACCOUNT_LOCAL_KEYS.length);
-  });
-
-  it("未ログイン（401）でも端末は消す", async () => {
-    const fetcher = vi.fn().mockResolvedValue({ ok: false, status: 401 });
-    const { removed, storage } = fakeStorage();
-
-    const result = await deleteAccountData(
+    const outcome = await deleteAccountData(
       fetcher as unknown as typeof fetch,
       storage,
     );
+    return { outcome, removed, urls: fetcher.mock.calls.map((c) => c[0]) };
+  }
 
-    expect(result).toEqual({ cloudCleared: false, unauthenticated: true });
-    expect(removed).toHaveLength(ACCOUNT_LOCAL_KEYS.length);
+  it("クラウドを消せたら端末と案内役の Cookie も消す", async () => {
+    document.cookie = `${AUTH}=1`;
+    const r = await run(async () => ({ ok: true, status: 200 }));
+    expect(r.outcome).toBe("cleared");
+    expect(r.removed).toHaveLength(ACCOUNT_LOCAL_KEYS.length);
+    expect(r.urls).toEqual(["/api/user-config", "/annai/go"]);
   });
 
-  it("通信が落ちても端末は消す", async () => {
-    const fetcher = vi.fn().mockRejectedValue(new Error("offline"));
-    const { removed, storage } = fakeStorage();
+  it("ログインしていなければ端末だけ消す", async () => {
+    const r = await run(async () => ({ ok: false, status: 401 }));
+    expect(r.outcome).toBe("local-only");
+    expect(r.removed).toHaveLength(ACCOUNT_LOCAL_KEYS.length);
+  });
 
-    const result = await deleteAccountData(
-      fetcher as unknown as typeof fetch,
-      storage,
-    );
+  it("ログインの期限切れでは何も消さない", async () => {
+    document.cookie = `${AUTH}=1`;
+    const r = await run(async () => ({ ok: false, status: 401 }));
+    expect(r).toEqual({
+      outcome: "session-expired",
+      removed: [],
+      urls: ["/api/user-config"],
+    });
+  });
 
-    expect(result).toEqual({ cloudCleared: false, unauthenticated: false });
-    expect(removed).toHaveLength(ACCOUNT_LOCAL_KEYS.length);
+  it.each([
+    ["サーバーの失敗", async () => ({ ok: false, status: 500 })],
+    ["通信の失敗", () => Promise.reject(new Error("offline"))],
+  ])("%sでは端末を残す", async (_name, respond) => {
+    document.cookie = `${AUTH}=1`;
+    const r = await run(respond);
+    expect(r.outcome).toBe("failed");
+    expect(r.removed).toEqual([]);
   });
 });
 
@@ -151,8 +159,7 @@ const SRC = path.join(process.cwd(), "src");
 /** 消さないと決めた鍵。**理由を必ず書く。** */
 const KEPT: Record<string, string> = {
   /* 個人の値だが、「登録した内容」に含めていない別系統の控え */
-  user_spots_v1: "地図に自分で置いた地点。サーバーに送っていない",
-  favorite_properties_v1: "お気に入り物件。同上",
+  favorite_properties_v1: "お気に入り物件。いまは読み書きする画面が無い",
   /* **消してはいけない側。**消すと黙って計測が再開する */
   "cp:metrics-opt-out": "「集めないでほしい」という意思表示",
   /* 広告の選択。生年月日や座標は入っていない。サーバーへ送らない */

@@ -30,7 +30,7 @@ import {
   findActiveProfile,
 } from "@/lib/activeProfile";
 import { usePlaceName } from "@/lib/placeLabel";
-import { deleteAccountData } from "@/lib/accountData";
+import { deleteAccountData, type DeleteOutcome } from "@/lib/accountData";
 import { Plus, UserCheck } from "lucide-react";
 
 /**
@@ -58,6 +58,17 @@ import { Plus, UserCheck } from "lucide-react";
  */
 
 type Status = "loading" | "ready";
+
+const DELETE_MESSAGES: Record<DeleteOutcome, string> = {
+  cleared:
+    "消しました。アカウントとこの端末の両方から消えています。このサイトを別のタブで開いているときは、そのタブを読み直してください。",
+  "local-only":
+    "この端末から消しました。ログインしていないので、アカウントに保存した内容があれば残っています。消すには、ログインしてからもう一度この操作をしてください。",
+  "session-expired":
+    "ログインの期限が切れているため、まだ何も消していません。ログインし直してから、もう一度お試しください。",
+  failed:
+    "アカウントの内容を消せたことを確かめられませんでした。この端末の内容は消さずに残しています。通信の状態を確かめて、もう一度お試しください。",
+};
 
 /**
  * 一覧の 1 件の場所。座標ではなく地名で出す（利用者の指摘、2026-09-12）。
@@ -92,7 +103,9 @@ export function AccountPanel() {
   /* 消す操作は 2 段。誤って押しただけでは消えないようにする */
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
-  const [deleteMessage, setDeleteMessage] = React.useState<string | null>(null);
+  const [deleteOutcome, setDeleteOutcome] =
+    React.useState<DeleteOutcome | null>(null);
+  const deleted = deleteOutcome === "cleared" || deleteOutcome === "local-only";
   /* 名前を直している 1 件。null なら誰も直していない */
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editingName, setEditingName] = React.useState("");
@@ -501,7 +514,7 @@ export function AccountPanel() {
         </h2>
         <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
           {
-            "生年月日・出生地・いま住んでいる場所・目的地・プロフィールの一覧・設定バーの好み・保存した候補・登録した地点・残した分析・AI相談の会話・相談メモ・人物プロフィールを、アカウントからもこの端末からも消します。元に戻せません。"
+            "生年月日・出生地・いま住んでいる場所・目的地・プロフィールの一覧・設定バーの好み・保存した候補・登録した地点・残した分析・日取りのお気に入り・AI相談の会話・相談メモ・人物プロフィールを、アカウントからもこの端末からも消します。元に戻せません。"
           }
         </p>
         <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
@@ -509,38 +522,48 @@ export function AccountPanel() {
             "Google のアカウントそのものは消えません。消したあとも同じアカウントでログインでき、何も登録していない状態から使い直せます。"
           }
         </p>
+        <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
+          {
+            "ほかの端末に残っている内容は、ここからは消せません。その端末でも同じ操作をしてください。ブラウザの閲覧履歴に残った入力は、ブラウザの設定から消してください。案内役に覚えさせた条件と予定は、"
+          }
+          <Link href="/annai/memory" className="font-semibold underline">
+            記憶を見る・消す
+          </Link>
+          {" から消せます。"}
+        </p>
 
-        {deleteMessage ? (
+        {deleteOutcome && (
           <p
             role="status"
             className="mt-4 rounded-xl border border-theme-border bg-theme-accent-soft p-3 text-[11px] leading-relaxed text-ink"
           >
-            {deleteMessage}
+            {DELETE_MESSAGES[deleteOutcome]}
           </p>
-        ) : confirmingDelete ? (
+        )}
+        {/* 消せなかったときは、もう一度押せるようにボタンを残す */}
+        {deleted ? null : confirmingDelete ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               type="button"
               disabled={deleting}
               onClick={async () => {
                 setDeleting(true);
-                const result = await deleteAccountData(
+                setDeleteOutcome(null);
+                const outcome = await deleteAccountData(
                   fetch,
                   window.localStorage,
                 );
-                /* 消えた後の見え方に合わせる。読み直しはしない
-                   （消した直後にクラウドを引くと 404 待ちになる） */
-                setCompletion(profileCompletion({}));
-                setPresets([]);
+                if (outcome === "cleared" || outcome === "local-only") {
+                  /* 消えた後の見え方に合わせる。読み直しはしない
+                     （消した直後にクラウドを引くと 404 待ちになる） */
+                  setCompletion(profileCompletion({}));
+                  setPresets([]);
+                  setActiveId(null);
+                  setDestination(null);
+                }
                 setDeleting(false);
                 setConfirmingDelete(false);
-                setDeleteMessage(
-                  result.cloudCleared
-                    ? "消しました。アカウントとこの端末の両方から消えています。"
-                    : result.unauthenticated
-                      ? "この端末から消しました。ログインしていないので、アカウント側には元から何もありません。"
-                      : "この端末から消しました。アカウント側は消せていません（通信の状態を確かめて、もう一度お試しください）。",
-                );
+                setDeleteOutcome(outcome);
               }}
               className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-accent px-6 py-2 text-xs font-bold text-on-accent transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:bg-theme-subtle disabled:text-ink-muted"
             >
