@@ -32,6 +32,7 @@ const here = () =>
 describe("privateQueryGuardScript", () => {
   beforeEach(() => {
     delete window.adsbygoogle;
+    window.sessionStorage.clear();
   });
   afterEach(() => {
     window.history.pushState = proto.push;
@@ -112,38 +113,166 @@ describe("privateQueryGuardScript", () => {
     expect(readPageQuery().get("baseLat")).toBe("35.1234");
   });
 
-  it("サーバーが描く値は、再読み込みのとき広告を止めて元の URL で取り直す", () => {
+  /** 差し替えた location / history / sessionStorage で head のプログラムを走らせる。 */
+  function runWith(opts: {
+    href: string;
+    history: unknown;
+    storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
+  }) {
     const replace = vi.fn();
-    const state = { [PRIVATE_QUERY_STATE]: "birthYear=1981" };
-    const run = new Function(
-      "location",
-      "history",
-      "document",
-      "addEventListener",
-      privateQueryGuardScript(),
-    );
-    const href = "https://example.com/houi/today?pref=13#top";
-    const u = new URL(href);
-    run(
-      {
-        href,
-        origin: u.origin,
-        pathname: u.pathname,
-        search: u.search,
-        hash: u.hash,
-        replace,
-      },
-      { state, pushState() {}, replaceState() {} },
-      { baseURI: href },
-      () => {},
-    );
+    const assign = vi.fn();
+    const u = new URL(opts.href);
+    const appended: HTMLMetaElement[] = [];
+    const run = () =>
+      new Function(
+        "location",
+        "history",
+        "document",
+        "sessionStorage",
+        "addEventListener",
+        privateQueryGuardScript(),
+      )(
+        {
+          href: u.href,
+          origin: u.origin,
+          pathname: u.pathname,
+          search: u.search,
+          hash: u.hash,
+          replace,
+          assign,
+        },
+        opts.history,
+        {
+          baseURI: u.href,
+          createElement: (t: string) => document.createElement(t),
+          head: { appendChild: (m: HTMLMetaElement) => appended.push(m) },
+        },
+        opts.storage ?? window.sessionStorage,
+        () => {},
+      );
+    return { run, replace, assign, appended };
+  }
+  const paused = () =>
+    (window.adsbygoogle as unknown as { pauseAdRequests?: number } | undefined)
+      ?.pauseAdRequests === 1;
+  const throws = () => {
+    throw new DOMException("denied", "SecurityError");
+  };
+  const reloaded = () => ({
+    state: { [PRIVATE_QUERY_STATE]: "birthYear=1981" },
+    pushState() {},
+    replaceState() {},
+  });
+
+  it("サーバーが描く値は、再読み込みのとき広告を止めて元の URL で取り直す", () => {
+    const { run, replace } = runWith({
+      href: "https://example.com/houi/today?pref=13#top",
+      history: reloaded(),
+    });
+    run();
     expect(replace).toHaveBeenCalledExactlyOnceWith(
       "/houi/today?pref=13&birthYear=1981#top",
     );
-    expect(
-      (window.adsbygoogle as unknown as { pauseAdRequests?: number })
-        .pauseAdRequests,
-    ).toBe(1);
+    expect(paused()).toBe(true);
+  });
+
+  it("取り直しても値の無い URL に戻るときは、続けて取り直さない", () => {
+    const { run, replace } = runWith({
+      href: "https://example.com/houi/today",
+      history: reloaded(),
+    });
+    run();
+    run();
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("取り直せたら歯止めの印を消し、次の再読み込みも効く", () => {
+    const first = runWith({
+      href: "https://example.com/houi/today",
+      history: reloaded(),
+    });
+    first.run();
+    openPage("/houi/today?birthYear=1981");
+    expect(window.sessionStorage.length).toBe(0);
+    first.run();
+    expect(first.replace).toHaveBeenCalledTimes(2);
+  });
+
+  it("sessionStorage が使えないときは、取り直さない（繰り返しを止められないため）", () => {
+    const { run, replace } = runWith({
+      href: "https://example.com/houi/today",
+      history: reloaded(),
+      storage: { getItem: throws, setItem: throws, removeItem: throws },
+    });
+    expect(run).not.toThrow();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "replaceState が例外",
+      { state: null, pushState() {}, replaceState: throws },
+    ],
+    [
+      "replaceState が効かない",
+      { state: null, pushState() {}, replaceState() {} },
+    ],
+    ["履歴の操作が無い", { state: null }],
+    [
+      "state も replaceState も例外",
+      {
+        get state() {
+          return throws();
+        },
+        pushState: throws,
+        replaceState: throws,
+      },
+    ],
+  ])(
+    "%s：壊れず、読み直さず、広告を止めて次の頁へも URL を渡さない",
+    (_name, history) => {
+      const { run, replace, appended } = runWith({
+        href: "https://example.com/relocation/arbitrage?baseLat=35.1234",
+        history,
+      });
+      expect(run).not.toThrow();
+      expect(replace).not.toHaveBeenCalled();
+      expect(paused()).toBe(true);
+      expect(appended.map((m) => [m.name, m.content])).toEqual([
+        ["referrer", "strict-origin"],
+      ]);
+    },
+  );
+
+  it("履歴の操作が使えなくても、値の無い頁の広告は止めない", () => {
+    const { run } = runWith({
+      href: "https://example.com/blog",
+      history: { state: null, pushState: throws, replaceState: throws },
+    });
+    expect(run).not.toThrow();
+    expect(paused()).toBe(false);
+  });
+
+  it("後から履歴の操作が例外になっても、画面を落とさず、移動は普通の読み込みにする", () => {
+    const history = { state: null, pushState: throws, replaceState: throws };
+    const { run, assign } = runWith({
+      href: "https://example.com/calendar",
+      history,
+    });
+    run();
+    const h = history as unknown as History;
+    expect(() => h.replaceState({}, "", "/calendar")).not.toThrow();
+    expect(assign).not.toHaveBeenCalled();
+    expect(() => h.pushState({}, "", "/blog")).not.toThrow();
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/blog");
+  });
+
+  it("画面側も、state が読めない・書けないときに例外を出さず URL の値を読む", () => {
+    proto.replace.call(window.history, null, "", "/x?q=a");
+    vi.spyOn(window.history, "state", "get").mockImplementation(throws);
+    window.history.replaceState = throws;
+    expect(readPageQuery().get("q")).toBe("a");
+    expect(() => replacePageQuery("q", "b")).not.toThrow();
   });
 
   it("layout で、広告のタグより前に置かれている", () => {

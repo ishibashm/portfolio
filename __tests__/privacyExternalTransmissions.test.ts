@@ -80,8 +80,13 @@ describe("/privacy の外部送信の表", () => {
     expect(page).not.toContain(
       "URLの一部としてGoogle（AdSense）へ送信されます。",
     );
+    expect(page).toContain(
+      "生年月日・生まれ年と相談の内容を送ることはありません",
+    );
     // 取り除かない項目（地域・本命星・日付）まで送らないとは書かない
-    expect(page).toContain("本命星や、選んだ都道府県・市区町村、日付は");
+    expect(page).toContain(
+      "本命星と、選んだ都道府県・市区町村、日付は取り除かないため",
+    );
   });
 
   it("登録内容をサーバーに保存できるなら、保存先を書いてある", () => {

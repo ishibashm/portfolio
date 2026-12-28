@@ -9,6 +9,7 @@
  * - 配ってある URL・ブックマーク・リンク・GET フォームの形は変えない。
  *   サーバーには従来どおりの URL が届き、開いた直後に住所欄から消える
  * - history.state は履歴ごとに残るので、再読み込み・戻る・進むでも値が残る
+ * - 履歴を書き換えられず URL から外せないときは、その頁の広告を止める
  * - pushState / replaceState も通すので、サイト内の移動でも URL に出ない
  *
  * **新しく個人に関わる値を URL に載せるときは PRIVATE_QUERY_KEYS に足す。**
@@ -58,6 +59,7 @@ export function privateQueryGuardScript(): string {
   return `(function(){
 var K=${JSON.stringify(PRIVATE_QUERY_KEYS)},S=${JSON.stringify(SERVER_KEYS)},N=${JSON.stringify(PRIVATE_QUERY_STATE)};
 var h=history,push=h.pushState,rep=h.replaceState;
+function st(){try{return h.state;}catch(e){return null;}}
 function split(u){
   var keep=[],priv=[];
   u.search.slice(1).split('&').forEach(function(p){
@@ -68,39 +70,67 @@ function split(u){
   return {priv:priv.join('&'),url:u.pathname+(keep.length?'?'+keep.join('&'):'')+u.hash};
 }
 function put(s,v){var o={},k;for(k in s)o[k]=s[k];o[N]=v;return o;}
+function pauseAds(){(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}
 function wrap(orig,isPush){
   return function(state,title,url){
     if(url==null)return orig.call(h,state,title);
     var u=new URL(url,document.baseURI);
     if(u.origin!==location.origin)return orig.call(h,state,title,url);
-    var r=split(u),now=h.state&&h.state[N];
+    var r=split(u),now=(st()||{})[N];
     if(r.priv)return orig.call(h,put(state,r.priv),title,r.url);
     if(isPush&&now&&u.hash&&u.pathname===location.pathname&&u.search===location.search)state=put(state,now);
     return orig.call(h,state,title,url);
   };
 }
-h.pushState=wrap(push,true);
-h.replaceState=wrap(rep,false);
-var first=split(new URL(location.href)),kept=h.state&&h.state[N];
-if(first.priv){
-  rep.call(h,put(h.state,first.priv),'',first.url);
-}else if(kept&&S.some(function(k){return new URLSearchParams(kept).has(k);})){
-  (window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;
-  location.replace(location.pathname+(location.search?location.search+'&':'?')+kept+location.hash);
+/* 取り直しは続けて 2 度しない。印を残せないときは取り直さない */
+function mayRefetch(){
+  try{
+    if(sessionStorage.getItem(N)){sessionStorage.removeItem(N);return false;}
+    sessionStorage.setItem(N,'1');
+    return sessionStorage.getItem(N)==='1';
+  }catch(e){return false;}
 }
+try{
+  var p=wrap(push,true),r=wrap(rep,false);
+  /* Safari は続けて呼ぶと例外を投げる。画面ごと落とさず、移動は普通の読み込みで行う */
+  h.replaceState=function(s,t,u){try{r(s,t,u);}catch(e){}};
+  h.pushState=function(s,t,u){try{p(s,t,u);}catch(e){if(u!=null)location.assign(u);}};
+  var first=split(new URL(location.href)),kept=(st()||{})[N];
+  if(first.priv){
+    try{sessionStorage.removeItem(N);}catch(e){}
+    rep.call(h,put(st(),first.priv),'',first.url);
+  }else if(kept&&S.some(function(k){return new URLSearchParams(kept).has(k);})&&mayRefetch()){
+    pauseAds();
+    location.replace(location.pathname+(location.search?location.search+'&':'?')+kept+location.hash);
+  }
+}catch(e){}
+/* 外せなかった頁では、広告を要求せず、次の頁へも URL を渡さない */
+try{
+  if(split(new URL(location.href)).priv){
+    pauseAds();
+    var m=document.createElement('meta');
+    m.name='referrer';m.content='strict-origin';
+    document.head.appendChild(m);
+  }
+}catch(e){pauseAds();}
 /* 頁の中の目次（#…）を押すと state の無い履歴が増えるので、値を引き継ぐ */
-var last=h.state;
+var last=st();
 addEventListener('hashchange',function(){
-  if(h.state===null&&last&&last[N])rep.call(h,last,'');
+  try{if(h.state===null&&last&&last[N])rep.call(h,last,'');}catch(e){}
 });
-addEventListener('click',function(){last=h.state;},true);
+addEventListener('click',function(){last=st();},true);
 })();`;
 }
 
 /** いまの頁の項目を、URL から外したものも含めて読む。 */
 export function readPageQuery(): URLSearchParams {
   const query = new URLSearchParams(window.location.search);
-  const state: unknown = window.history.state;
+  let state: unknown = null;
+  try {
+    state = window.history.state;
+  } catch {
+    /* 読めない環境では URL に残っている値だけで動かす */
+  }
   if (typeof state !== "object" || state === null) return query;
   const kept = (state as Record<string, unknown>)[PRIVATE_QUERY_STATE];
   if (typeof kept !== "string") return query;
@@ -117,11 +147,17 @@ export function replacePageQuery(key: string, value: string): void {
   if (value) query.set(key, value);
   else query.delete(key);
   const search = query.toString();
-  const state = { ...(window.history.state as Record<string, unknown> | null) };
-  delete state[PRIVATE_QUERY_STATE];
-  window.history.replaceState(
-    state,
-    "",
-    `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
-  );
+  try {
+    const state = {
+      ...(window.history.state as Record<string, unknown> | null),
+    };
+    delete state[PRIVATE_QUERY_STATE];
+    window.history.replaceState(
+      state,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+    );
+  } catch {
+    /* 書き換えられなくても（Safari の回数制限など）、画面の結果は出す */
+  }
 }
