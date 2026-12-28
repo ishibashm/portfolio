@@ -67,19 +67,25 @@ describe("/privacy の外部送信の表", () => {
   });
 
   /*
-    「生年月日・出発地の座標などは上の事業者へ送りません」と言い切って
-    いたが、データベースの委託先（Supabase）も同じ表にあり、座標や
-    生まれ年は頁の URL に載って AdSense へ渡っていた（2026-12-28 に実測）。
+    座標・生まれ年・検索語は頁の URL に載って AdSense へ渡っていた
+    （2026-12-28 に実測）。いまは lib/privateQuery が広告より前に外す。
+    外す仕組みを消したのに「送信しない」と書いたままにしない。
   */
   const page = readFileSync("src/app/privacy/page.tsx", "utf8");
 
-  it("座標や生まれ年を頁の URL に載せるなら、広告へ伝わることを書いてある", () => {
-    const inUrl =
-      usedInSrc('q.set("baseLat"') || usedInSrc('params.set("birthYear"');
-    if (!inUrl || !usedInSrc("pagead2.googlesyndication.com")) return;
-    expect(page).toContain("URLの一部としてGoogle（AdSense）へ送信されます");
+  it("座標や生まれ年を頁の URL から外す仕組みと、本文の説明が合っている", () => {
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    const removed = layout.includes("privateQueryGuardScript()");
+    expect(page.includes("ページのURLから取り除き")).toBe(removed);
     expect(page).not.toContain(
-      "生年月日・出生地・出発地の座標・相談の内容は、上の事業者へ送りません",
+      "URLの一部としてGoogle（AdSense）へ送信されます。",
+    );
+    expect(page).toContain(
+      "生年月日・生まれ年と相談の内容を送ることはありません",
+    );
+    // 取り除かない項目（地域・本命星・日付）まで送らないとは書かない
+    expect(page).toContain(
+      "本命星と、選んだ都道府県・市区町村、日付は取り除かないため",
     );
   });
 
