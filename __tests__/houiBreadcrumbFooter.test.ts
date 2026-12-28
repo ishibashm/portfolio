@@ -24,7 +24,9 @@ describe("方位のパンくずとフッター", () => {
   it("共通フッターは日本時間の現在年を使う", () => {
     const source = readFileSync("src/components/SiteFooter.tsx", "utf8");
     expect(source).not.toContain("© 2026");
-    expect(source).toContain("© {currentYearInJapan()}");
+    expect(source).toContain(
+      "© <JapanYear renderedYear={currentYearInJapan()} />",
+    );
     // 案内リンクはトップ専用フッターではなく、全頁共通の SiteFooter に置く。
     expect(readFileSync("src/app/page.tsx", "utf8")).not.toContain(
       "Footer with Compliance & LLMO Links",

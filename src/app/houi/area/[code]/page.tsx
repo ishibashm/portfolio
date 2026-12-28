@@ -10,6 +10,10 @@ import {
   nearbyRentPlaces,
   rentFaqs,
 } from "@/lib/rentOverview";
+import {
+  AreaYearDirections,
+  type AreaYearBoard,
+} from "@/components/houi/AreaYearDirections";
 import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
 import { notFound } from "next/navigation";
@@ -184,6 +188,30 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * その年に各本命星がどの方位を吉とするか。方位別の一覧と突き合わせられるようにする。
+ * 市区町村に依らず同じ答えで、1 年ぶんに約 10ms かかるので年ごとに 1 度だけ計算する。
+ */
+const yearBoardCache = new Map<number, AreaYearBoard>();
+function yearBoard(year: number): AreaYearBoard {
+  let board = yearBoardCache.get(year);
+  if (!board) {
+    board = {
+      year,
+      rows: STARS.map((star) => ({
+        star,
+        name: STAR_NAMES[star],
+        good: getYearDirections(year, star)
+          .verdicts.filter((v) => v.kind === "good")
+          .map((v) => DIRECTION_LABELS[v.direction])
+          .join("・"),
+      })),
+    };
+    yearBoardCache.set(year, board);
+  }
+  return board;
+}
+
 export default async function Page({
   params,
 }: {
@@ -193,17 +221,14 @@ export default async function Page({
   if (!area) notFound();
 
   const groups = neighboursByDirection(area);
-  const year = contentYears()[0];
   /* 固有の文章がある市区町村だけ。無ければ雛形のまま（noindex） */
   const editorial = AREA_EDITORIAL[area.code];
 
-  // その年に各本命星がどの方位を吉とするか。方位別の一覧と突き合わせられるようにする。
-  const goodByStar = STARS.map((s) => ({
-    star: s,
-    dirs: getYearDirections(year, s)
-      .verdicts.filter((v) => v.kind === "good")
-      .map((v) => v.direction),
-  }));
+  /*
+    この頁は次のデプロイまで描き直さない。元日をまたいでも正しい年を出せるように
+    今年と来年の表を渡し、開いた時刻で選ばせる（AreaYearDirections）。
+  */
+  const yearBoards = contentYears().slice(0, 2).map(yearBoard);
 
   const populated = DIRECTIONS.filter((d) => groups[d].length > 0);
   /* 候補が無い方位。**これを出さないと「街が無い」のか「頁が出し
@@ -636,47 +661,7 @@ export default async function Page({
         */}
 
             <section className="mt-10">
-              <h2 className="text-xl font-bold font-serif border-b border-theme-border pb-2">
-                {year}年、自分にとっての吉方位はどれか
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-ink-muted">
-                方位の吉凶は本命星ごとに違います。{year}
-                年の年盤では次のとおりです。上の表と突き合わせてください。
-              </p>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-theme-subtle">
-                      <th className="border border-theme-border p-2 text-left font-bold">
-                        本命星
-                      </th>
-                      <th className="border border-theme-border p-2 text-left font-bold">
-                        {year}年の吉方位
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {goodByStar.map((g) => (
-                      <tr key={g.star}>
-                        <td className="border border-theme-border p-2">
-                          <Link
-                            prefetch={false}
-                            href={`/houi/${year}/${g.star}`}
-                            className="font-semibold hover:text-accent"
-                          >
-                            {STAR_NAMES[g.star]}
-                          </Link>
-                        </td>
-                        <td className="border border-theme-border p-2">
-                          {g.dirs.length
-                            ? g.dirs.map((d) => DIRECTION_LABELS[d]).join("・")
-                            : "この年は吉方位なし"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <AreaYearDirections boards={yearBoards} />
               <p className="mt-3 text-xs text-ink-muted leading-relaxed">
                 自分の本命星が分からない場合は
                 <Link href="/houi" className="underline hover:text-accent">

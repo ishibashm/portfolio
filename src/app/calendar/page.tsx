@@ -8,9 +8,17 @@ import { FavoriteDaysPanel } from "@/components/relocation/FavoriteDaysPanel";
 import { calendarMonths, calendarMonthSlug } from "@/lib/calendarMonths";
 import { contentYears } from "@/lib/kigakuContent";
 import { coreRouteLabel } from "@/lib/siteStructure";
+import { todayInJapan } from "@/utils/japanDate";
 import { TwinkleStars } from "@/components/motion/TwinkleStars";
 
+/*
+  年別・月別の一覧は「今年から 3 年」「今月から 18 か月」。静的なままだと、年や月が
+  替わっても次のデプロイまで古い一覧が残る。1 頁だけなので 1 時間ごとに描き直す。
+*/
+export const revalidate = 3600;
+
 export default function CalendarPage() {
+  const today = todayInJapan();
   return (
     <div className="min-h-screen bg-background text-ink font-sans relative overflow-hidden flex flex-col">
       {/* 他ページと同じ淡いオーラ。暗い背景を前提にした発光をそのまま
@@ -158,7 +166,7 @@ export default function CalendarPage() {
 
         {/* 手順の説明だけでは日付が決まらない。実際に三盤を重ねて
             候補日を出すところまでをこのページで完結させる。 */}
-        <AuspiciousDayFinder />
+        <AuspiciousDayFinder renderedOn={today} />
 
         {/* 表の ☆ で残した日（端末の localStorage だけ）。出した日取りの
             すぐ下に置き、走査をやり直さなくても見返せるようにする。 */}
@@ -218,7 +226,7 @@ export default function CalendarPage() {
         {/* Calendar Widget
             他のブロックと同じ余白（mt-10）を与えてカードと重ならないようにする。 */}
         <div className="mt-10">
-          <CosmicCalendar />
+          <CosmicCalendar renderedOn={today} />
         </div>
       </main>
     </div>

@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { metadata as calendarMetadata } from "@/app/calendar/layout";
+import { generateMetadata as calendarLayoutMetadata } from "@/app/calendar/layout";
 import { contentYears } from "@/lib/kigakuContent";
 import { CORE_ROUTES, SITE_NAME } from "@/lib/siteStructure";
 
@@ -305,6 +305,7 @@ describe("calendar の月ページにサイト名が付く", () => {
   });
 
   it("calendar/layout の default title と description・OG が検索用タイトルと年リストを持ち、二重接尾辞にならない", () => {
+    const calendarMetadata = calendarLayoutMetadata();
     const titleObj = calendarMetadata.title as {
       default: string;
       template: string;

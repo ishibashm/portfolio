@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JapanYear } from "@/components/JapanToday";
 import { LineFriendLink } from "@/components/LineFriendLink";
 import { YouTubeChannelLinks } from "@/components/YouTubeChannelLinks";
 import { currentYearInJapan } from "@/lib/kigakuContent";
@@ -33,7 +34,8 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-theme-border/80 dark:border-theme-border px-4 py-6 text-sm">
       <p className="text-center text-xs font-semibold text-slate-600 dark:text-ink-muted">
-        © {currentYearInJapan()} {SITE_NAME}. {SITE_TAGLINE}ためのサービスです。
+        © <JapanYear renderedYear={currentYearInJapan()} /> {SITE_NAME}.{" "}
+        {SITE_TAGLINE}ためのサービスです。
       </p>
       <nav
         aria-label="サイト情報"

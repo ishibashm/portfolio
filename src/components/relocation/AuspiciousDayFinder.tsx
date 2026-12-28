@@ -8,6 +8,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import dynamic from "next/dynamic";
+import { useJapanToday } from "@/components/JapanToday";
 import { ProfilePicker } from "@/components/profile/ProfilePicker";
 import { SavedAnalysisPanel } from "@/components/relocation/SavedAnalysisPanel";
 import { buildTimingReport } from "@/lib/timingReport";
@@ -30,6 +31,7 @@ import {
 import { Loader2, CalendarCheck, ArrowRight, Layers, Star } from "lucide-react";
 import Link from "next/link";
 import { saveWorkingDate } from "@/lib/workingDate";
+import { todayInJapan } from "@/utils/japanDate";
 import {
   favoriteDayKey,
   favoriteDaysSnapshot,
@@ -115,11 +117,6 @@ const ThreeBoardStack = dynamic(
   },
 );
 
-function todayString() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 interface DayVerdict {
   date: string;
   weekday: number;
@@ -161,7 +158,13 @@ function toInputCoord(v: unknown): string {
 const choiceClass =
   "rounded-lg border px-3 py-2 text-sm aria-pressed:bg-theme-accent-soft aria-pressed:border-accent";
 
-export function AuspiciousDayFinder() {
+export function AuspiciousDayFinder({
+  renderedOn = todayInJapan(),
+}: {
+  /** 頁を描いた日（日本時間）。静的な頁に置くときは必ずサーバー側から渡す。 */
+  renderedOn?: string;
+}) {
+  const today = useJapanToday(renderedOn);
   const [birthDate, setBirthDate] = useState("");
   const [lon, setLon] = useState("");
   // スキャナーへ引き継ぐために緯度も持つ。方位の判定は経度だけで足りるが、
@@ -171,9 +174,13 @@ export function AuspiciousDayFinder() {
   const [tenchusatsuMode, setTenchusatsuMode] = useState<string>(
     DEFAULT_TENCHUSATSU_MODE,
   );
-  const [from, setFrom] = useState(todayString());
+  /* 選ぶまでは今日。今日を state の初期値にすると、頁を描いた日と開いた日が
+     違うときに水和が食い違う（useJapanToday の註）。 */
+  const [pickedFrom, setFrom] = useState<string | null>(null);
+  const from = pickedFrom ?? today;
   /* 三盤の方位盤で見る日。日取りの表の「盤」で切り替える */
-  const [boardDate, setBoardDate] = useState(todayString());
+  const [pickedBoardDate, setBoardDate] = useState<string | null>(null);
+  const boardDate = pickedBoardDate ?? today;
   const boardRef = useRef<HTMLDivElement>(null);
   const showBoard = (date: string) => {
     setBoardDate(date);
@@ -582,7 +589,7 @@ export function AuspiciousDayFinder() {
         <fieldset className="min-w-0 space-y-1">
           <legend>開始日</legend>
           <p className="text-sm">{from}</p>
-          <DateChips value={from} onChange={setFrom} />
+          <DateChips value={from} onChange={setFrom} today={today} />
         </fieldset>
         <fieldset className="min-w-0 space-y-1">
           <legend>走査期間</legend>
@@ -1196,7 +1203,7 @@ export function AuspiciousDayFinder() {
           */}
           <SavedAnalysisPanel
             kind="calendar"
-            defaultName={`${todayString()} の吉日`}
+            defaultName={`${today} の吉日`}
             buildMarkdown={() =>
               summaries.length === 0
                 ? null
