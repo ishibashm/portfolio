@@ -76,7 +76,17 @@ const todayDirectionsCache = new Map<
   string,
   ReturnType<typeof buildTodayDirectionsUncached>
 >();
-const TODAY_DIRECTIONS_CACHE_LIMIT = 200;
+/*
+  上限は 16（2026-12-28 に 200 から下げた）。1 件は 9 星 × 約 26 刻ぶんの
+  判定で、**実測 1 件あたり約 0.32MB**。200 件まで埋まると 63MB になり、
+  1GiB の Cloud Run では無視できない（12-28 に ISR の控えでメモリ不足の
+  停止が起きている。#2049）。
+
+  鍵は（日本時間の日付, 経度）で、実際に熱いのは「今日と明日」×「使われる
+  出発地の経度」だけ。16 件あれば 2 日ぶん × 8 経度を覚えられる。外れても
+  30ms で組み直すだけで、答えは変わらない。
+*/
+const TODAY_DIRECTIONS_CACHE_LIMIT = 16;
 
 export function buildTodayDirections(
   now: Date = new Date(),
