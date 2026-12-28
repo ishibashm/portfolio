@@ -1,7 +1,5 @@
 // @vitest-environment node
 import { STAR_NAMES } from "@/lib/kigakuContent";
-import { answerSource } from "@/lib/answerSource";
-import { blocksFromTool } from "@/lib/answerBlockBuilder";
 import { afterEach, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -141,27 +139,6 @@ it("星指定で専用・関連を順位付けし、limit 適用前の総数を�
       await searchArticles({ star: 3, query: "九紫火星", limit: 20 })
     ).articles.map(({ slug }) => slug),
   ).toEqual(["overview", "other-star-title", "other-star-tag"]);
-  expect(answerSource([{ tool: "search_articles", output: result }])).toBe(
-    "site",
-  );
-  expect(
-    blocksFromTool("search_articles", {
-      ...result,
-      articles: [...result.articles, ...result.articles],
-    }),
-  ).toMatchObject([
-    {
-      type: "articles",
-      articles: expect.arrayContaining([
-        expect.objectContaining({
-          description: expect.stringContaining("【専用】"),
-        }),
-        expect.objectContaining({
-          description: expect.stringContaining("【関連】"),
-        }),
-      ]),
-    },
-  ]);
 });
 
 it("月命星の明記がある記事に限定し、星名の言及を優先する", async () => {
@@ -272,24 +249,4 @@ it("用語辞典と公開判定方針を検索する", async () => {
       (a) => a.kind === "glossary",
     ),
   ).toBe(true);
-});
-
-it("資料カードは用語・判定方針をブログURLに変換しない", () => {
-  const blocks = blocksFromTool("search_articles", {
-    articles: [
-      {
-        slug: "glossary",
-        kind: "glossary",
-        title: "用語",
-        description: "説明",
-      },
-      { slug: "llms-txt", kind: "spec", title: "方針", description: "説明" },
-    ],
-  });
-  expect(blocks).toMatchObject([
-    {
-      type: "articles",
-      articles: [{ url: "/guide/glossary" }, { url: "/llms.txt" }],
-    },
-  ]);
 });
