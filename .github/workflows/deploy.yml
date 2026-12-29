@@ -198,7 +198,7 @@ jobs:
           GUIDE_MEMORY_KEY: ${{ secrets.GUIDE_MEMORY_KEY }}
           GUIDE_SESSION_KEY: ${{ secrets.GUIDE_SESSION_KEY }}
           # 公式LINE「毎日吉方位配信＋ワンタップ応答」の公開フラグ・上限。
-          # 秘密鍵 3 件は Secret Manager 側で管理（初回は optional_secret_manager_keys.json で除外）。
+          # 秘密鍵 3 件は Secret Manager から必ず読み込む（scripts/secret_manager_map.json）。
           # 未設定なら書かない（既定 false / false / 5 / 180）。
           LINE_BOT_ENABLED: ${{ vars.LINE_BOT_ENABLED }}
           LINE_DAILY_PUSH_ENABLED: ${{ vars.LINE_DAILY_PUSH_ENABLED }}

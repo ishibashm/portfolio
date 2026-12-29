@@ -7,6 +7,12 @@ export const LINE_MONTHLY_PUSH_DEFAULT_CAP = 180;
 export const LINE_MONTHLY_PUSH_HARD_CAP = 200;
 export const LINE_WEBHOOK_MAX_BYTES = 64 * 1024;
 export const LINE_LOG_RETENTION_DAYS = 35;
+/** 毎朝の配信の入口。Cloud Scheduler の OIDC トークンの宛先（audience）も同じ値にする。 */
+export const LINE_DAILY_CRON_URL =
+  "https://cloud-palette.com/api/cron/line-daily-houi";
+/** 毎朝の配信を起動してよいサービスアカウント（この用途だけ。権限は付けない）。 */
+export const LINE_SCHEDULER_SERVICE_ACCOUNT =
+  "line-daily-scheduler@blog-471319.iam.gserviceaccount.com";
 export const LINE_EVENT_DEDUPE_TTL_MS = 5 * 60 * 1000;
 
 type Env = Record<string, string | undefined>;
