@@ -35,3 +35,30 @@ jobs:
             echo "::error::Telemetry batch failed with HTTP $code"
             exit 1
           fi
+
+  # 受付から 180 日を過ぎたお問い合わせの処理。既定は数えるだけで、消さない
+  # （src/lib/retention/contactRetention.ts）。
+  #
+  # 上の記録とは別のジョブにする。needs を付けないので、どちらが失敗しても
+  # もう片方は動く。このログは公開されるので、応答の中身は出さない。
+  # 件数は管理画面（/admin/metrics）で見る。
+  contact-retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call contact retention cron endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET secret is not set."
+            exit 1
+          fi
+          code=$(curl -sS --max-time 60 -X POST -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://cloud-palette.com/api/cron/contact-retention)
+          if [ "$code" != "200" ]; then
+            echo "::error::Contact retention failed with HTTP $code. 管理画面のアクセス状況で確かめること。"
+            exit 1
+          fi
+          echo "ok"
