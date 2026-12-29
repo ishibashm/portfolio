@@ -164,7 +164,7 @@ describe("広告と閲覧の記録を載せない", () => {
 
   it("CSP が外部のプログラムを許さず、共通の設定より後にある", async () => {
     const all = await nextConfig.headers!();
-    const at = all.findIndex((h) => h.source === "/admin/contact");
+    const at = all.findIndex((h) => h.source === "/admin/:path*");
     expect(at).toBeGreaterThan(all.findIndex((h) => h.source === "/:path*"));
     const csp = all[at].headers.find(
       (h) => h.key === "Content-Security-Policy",

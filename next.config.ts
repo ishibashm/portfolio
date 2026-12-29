@@ -7,14 +7,17 @@ const OG_FONTS = [
 ];
 
 /*
-  お問い合わせの管理画面（/admin/contact）だけに掛ける CSP。
+  管理画面（/admin 以下のすべて）に掛ける CSP。
 
-  広告のタグは共通の layout の <head> にあり、頁ごとには外せない。この頁には
-  他人の名前・メールアドレス・本文が並ぶので、外部のプログラムと通信を
-  ブラウザ側で止める。layout の行内スクリプトとスタイルは自サイトのもの。
+  広告のタグは共通の layout の <head> にあり、頁ごとには外せない。お問い合わせ
+  には他人の名前・メールアドレス・本文が、アクセス状況には登録者のメール
+  アドレスが並ぶので、外部のプログラムと通信をブラウザ側で止める。
+  画面内の移動では CSP が入れ替わらないため、管理画面とほかの頁の境目では
+  頁ごと読み直す（components/admin/AdminDocumentBoundary）。
+  layout の行内スクリプトとスタイルは自サイトのもの。
   通信を許すのは自サイトと、共通メニューがログイン状態を見る Supabase だけ。
 */
-const contactAdminCsp = [
+const adminCsp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'" +
     (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
@@ -301,9 +304,9 @@ const nextConfig: NextConfig = {
       },
       // 同じ名前のヘッダは後に書いたほうが勝つので、共通の設定より後に置く。
       {
-        source: "/admin/contact",
+        source: "/admin/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: contactAdminCsp },
+          { key: "Content-Security-Policy", value: adminCsp },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Cache-Control", value: "private, no-store" },
         ],
