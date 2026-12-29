@@ -15,10 +15,11 @@ import {
 import { getRokuyo, getLuckyDays, isJapaneseHoliday } from "@/utils/lunar";
 import { AstroEngine, getPersonalVoidZodiac } from "@/utils/ephemerisEngine";
 import { baziEngine } from "@/utils/baziEngine";
+import { useJapanToday } from "@/components/JapanToday";
 import { KanshiDayDetails } from "@/components/widgets/KanshiDayDetails";
 import { Solar } from "lunar-javascript";
 import { getZonedDateTimeFields } from "@/utils/solarTime";
-import { parseJapanDateTime } from "@/utils/japanDate";
+import { parseJapanDateTime, todayInJapan } from "@/utils/japanDate";
 import {
   readSettingsSync,
   saveSettings,
@@ -386,13 +387,22 @@ export function CosmicCalendar({
   view = "both",
   selectedDayState,
   setSelectedDayState,
+  renderedOn = todayInJapan(),
 }: {
   compact?: boolean;
   view?: "both" | "calendar" | "telemetry";
   selectedDayState?: DayData | null;
   setSelectedDayState?: (day: DayData | null) => void;
+  /** 頁を描いた日（日本時間）。静的な頁に置くときは必ずサーバー側から渡す。 */
+  renderedOn?: string;
 }) {
-  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  /* 月を送るまでは今月。年月しか使わないので、日が替わっただけでは作り直さない。 */
+  const thisMonth = useJapanToday(renderedOn).slice(0, 7);
+  const [pickedMonth, setCurrentDate] = useState<Date | null>(null);
+  const currentDate = useMemo(() => {
+    const [year, month] = thisMonth.split("-").map(Number);
+    return pickedMonth ?? new Date(year, month - 1, 1);
+  }, [pickedMonth, thisMonth]);
   const [internalSelectedDay, setInternalSelectedDay] =
     useState<DayData | null>(null);
 
