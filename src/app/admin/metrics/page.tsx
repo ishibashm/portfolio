@@ -24,6 +24,7 @@ import {
   totalMonthlyYen,
   unsetItems,
 } from "@/lib/operatingCosts";
+import { ContactRetentionStatus } from "@/components/admin/ContactRetentionStatus";
 
 /**
  * アクセス状況（管理者専用）。
@@ -932,6 +933,7 @@ export default function AdminMetricsPage() {
         </header>
 
         <OptOutToggle />
+        <ContactRetentionStatus />
 
         {error && (
           <div className="rounded-2xl border border-theme-border bg-theme-gold-soft p-4 text-sm text-theme-gold">
