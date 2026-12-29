@@ -34,9 +34,10 @@ describe("parseUserSpots", () => {
     expect(out[1].createdAt).toBe("");
   });
 
-  it("上限を超えたぶんは読まない", () => {
-    const many = Array.from({ length: MAX_USER_SPOTS + 5 }, (_, i) => mk(i));
-    expect(parseUserSpots(JSON.stringify(many))).toHaveLength(MAX_USER_SPOTS);
+  it("端末の上限（アカウントの 2 倍）を超えたぶんは読まない", () => {
+    const max = MAX_USER_SPOTS * 2;
+    const many = Array.from({ length: max + 5 }, (_, i) => mk(i));
+    expect(parseUserSpots(JSON.stringify(many))).toHaveLength(max);
   });
 });
 

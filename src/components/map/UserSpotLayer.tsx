@@ -1,7 +1,13 @@
 "use client";
 
 import { CircleMarker, Popup, Tooltip } from "react-leaflet";
-import { useUserSpots, removeUserSpot } from "@/lib/userSpots";
+import {
+  MAX_USER_SPOTS,
+  isUnsentSpot,
+  removeUserSpot,
+  useUserSpots,
+  useWaitingSpotCount,
+} from "@/lib/userSpots";
 import { spotFromBase } from "@/lib/powerSpots";
 import { LIGHT_TIER_BADGE_CLASS } from "@/utils/tierDisplay";
 import { TIER_LABELS, type DayTier } from "@/utils/dayTier";
@@ -13,7 +19,8 @@ import type { DirectionCell } from "@/components/relocation/SpotVerdict";
  *
  * - 判定は名所の層と同じ `spotFromBase`（＝ SpotVerdict と同じ経路）。
  *   ここで別に計算しない
- * - 常に出す。登録は多くて 50 件で、切り替えを要るほど重くない
+ * - 常に出す。多くて 100 件（アカウントの 50 件と、上限で端末にだけ残った
+ *   50 件）で、切り替えを要るほど重くない
  * - 削除は吹き出しから。確認は挟まない（もう一度「保存」すれば戻る）
  * - **物件ページへの印（`url`）は開くだけ。取りに行かない**（2026-09-15。
  *   取りに行けばスクレイピングで、nifty の特約が名指しで禁じている。
@@ -65,6 +72,7 @@ export function UserSpotLayer({
   noBoardNote = "段階は生年月日と出発地を入れると出ます。",
 }: UserSpotLayerProps) {
   const spots = useUserSpots();
+  const waiting = useWaitingSpotCount() > 0;
   if (spots.length === 0) return null;
   const hasBase =
     typeof baseLat === "number" &&
@@ -168,9 +176,9 @@ export function UserSpotLayer({
                     以前ここは「端末だけに保存される」という趣旨の文言で、
                     実装と食い違っていたので直した（2026-09-15）。 */}
                 <div className="text-xs text-ink-muted mt-2 leading-snug">
-                  {
-                    "この端末に保存されています。ログインしていれば、同じ内容が端末をまたいで残ります。"
-                  }
+                  {waiting && isUnsentSpot(s)
+                    ? `この端末にだけ保存されています。アカウントの上限（${MAX_USER_SPOTS}件）に空きができると、アカウントにも保存します。`
+                    : "この端末に保存されています。ログインしていれば、同じ内容が端末をまたいで残ります。"}
                 </div>
               </div>
             </Popup>
