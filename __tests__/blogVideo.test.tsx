@@ -79,6 +79,18 @@ describe("blog YouTube video", () => {
     );
   });
 
+  it.each(["_6fYdnZ-aZ4", "5TZk7_KZHv8"])(
+    "灯守版の動画 %s は、実際の声のクレジットを出す",
+    (youtubeId) => {
+      const { container } = render(
+        <YouTubeFacade youtubeId={youtubeId} title="題" />,
+      );
+      expect(container.querySelector("figcaption")).toHaveTextContent(
+        "ナレーション：Irodori-TTS v4.1-Small（Aratako・MIT）による合成音声",
+      );
+    },
+  );
+
   it("emits complete safely escaped VideoObject", () => {
     const title = "</script><script>alert(1)</script>";
     const { container } = render(<BlogVideo {...video} title={title} />);

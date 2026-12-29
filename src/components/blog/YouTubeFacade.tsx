@@ -1,4 +1,4 @@
-import { isValidYouTubeId } from "@/lib/blogVideo";
+import { isValidYouTubeId, videoNarration } from "@/lib/blogVideo";
 import { HOUI_SUMAI_CHANNEL } from "@/lib/siteChannels";
 
 export function YouTubeFacade({
@@ -31,7 +31,7 @@ export function YouTubeFacade({
         />
       </div>
       <figcaption className="mt-2 text-sm text-slate-600 dark:text-ink-muted">
-        ナレーション：VOICEVOX:玄野武宏
+        {`ナレーション：${videoNarration(youtubeId)}`}
       </figcaption>
       <p className="mt-2 text-sm text-ink dark:text-ink">
         <a
