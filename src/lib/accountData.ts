@@ -1,3 +1,4 @@
+import { markAccountCleared } from "@/lib/accountCleared";
 import { hasAuthCookie } from "@/lib/authCookie";
 import { USER_SPOTS_STORAGE_KEY, withUserSpotsLock } from "@/lib/userSpots";
 
@@ -145,6 +146,8 @@ export function clearLocalAccountData(storage: AccountStorage): void {
       /* 保存無効でも他の削除を続ける */
     }
     window.dispatchEvent(new Event("account-data-cleared"));
+    /* 消し終えてから知らせる。先だと、読み直した別のタブが古い値を拾う */
+    markAccountCleared();
   }
 }
 

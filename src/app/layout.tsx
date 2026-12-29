@@ -137,6 +137,7 @@ export const viewport: Viewport = {
 import { GlobalSidebar } from "@/components/GlobalSidebar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PageViewBeacon } from "@/components/PageViewBeacon";
+import { AccountClearedWatcher } from "@/components/AccountClearedWatcher";
 import { ChunkLoadRecovery } from "@/components/ChunkLoadRecovery";
 import { SerifFontLoader } from "@/components/SerifFontLoader";
 import { SiteShirube } from "@/components/guide/SiteShirube";
@@ -446,6 +447,7 @@ export default async function RootLayout({
       >
         <SerifFontLoader />
         <ChunkLoadRecovery />
+        <AccountClearedWatcher />
         <PageViewBeacon />
         <div className="flex min-h-screen">
           <GlobalSidebar />
