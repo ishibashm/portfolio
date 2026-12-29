@@ -2,6 +2,7 @@ import { RelocationStepNavigator } from "@/components/houi/RelocationStepNavigat
 import Link from "next/link";
 import { CompassDial } from "@/components/motion/CompassDial";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
+import { PastYearNotice } from "@/components/houi/PastYearNotice";
 import { DirectionEffects } from "@/components/houi/DirectionEffects";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -11,7 +12,6 @@ import {
   STARS,
   contentYears,
   getYearDirections,
-  monthContentYears,
   MONTHS,
   kigakuMonthRange,
   formatDate,
@@ -25,7 +25,11 @@ import {
 } from "@/components/JsonLd";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { OperatorByline } from "@/components/OperatorByline";
-import { isCanonicalHouiSegment } from "@/lib/houiCanonicalPath";
+import {
+  houiPublishedMonthYears,
+  houiPublishedYears,
+  isCanonicalHouiSegment,
+} from "@/lib/houiCanonicalPath";
 import { risshunLabel, yearStarMonthRows } from "@/lib/houiYearStarMonths";
 import { isPublishedCalendarMonth } from "@/lib/calendarMonths";
 import { HouiCalcRules } from "@/components/houi/HouiCalcRules";
@@ -76,7 +80,8 @@ function parse(params: { year: string; star: string }) {
   }
   const year = Number(params.year);
   const star = Number(params.star);
-  if (!contentYears().includes(year) || !STARS.includes(star)) return null;
+  if (!houiPublishedYears().includes(year) || !STARS.includes(star))
+    return null;
   return { year, star };
 }
 
@@ -270,7 +275,7 @@ export default async function Page({
   ];
 
   /*
-    前の年・次の年の同じ本命星。年別ページは contentYears() の年だけ作るので、
+    前の年・次の年の同じ本命星。年別ページは houiPublishedYears() の年だけ開けるので、
     その範囲の外（最初の年の前、最後の年の次）には出さない。吉方位は同じ
     getYearDirections から出す。
   */
@@ -280,7 +285,7 @@ export default async function Page({
       { year: year + 1, relation: "next" },
     ] as const
   )
-    .filter((item) => contentYears().includes(item.year))
+    .filter((item) => houiPublishedYears().includes(item.year))
     .map((item) => {
       const adjacentGood = getYearDirections(
         item.year,
@@ -335,6 +340,7 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {heading}
         </h1>
+        <PastYearNotice year={year} subPath={`/${star}`} />
         <OperatorByline className="mt-3 block text-sm text-ink-muted" />
 
         <p
@@ -598,7 +604,7 @@ export default async function Page({
               ),
             )}
           </ul>
-          {monthContentYears().includes(year) && (
+          {houiPublishedMonthYears().includes(year) && (
             <details className="mt-4">
               <summary className="cursor-pointer select-none text-xs font-bold text-ink-muted hover:text-ink">
                 月を選んで開く（1月〜12月）
@@ -863,7 +869,7 @@ export default async function Page({
             ほかの年
           </h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            {contentYears()
+            {houiPublishedYears()
               .filter((y) => y !== year)
               .map((y) => (
                 <Link

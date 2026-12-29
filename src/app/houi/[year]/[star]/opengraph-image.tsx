@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { STAR_NAMES, STARS, contentYears } from "@/lib/kigakuContent";
+import { houiPublishedYears } from "@/lib/houiCanonicalPath";
+import { STAR_NAMES, STARS } from "@/lib/kigakuContent";
 import { HOUI_OG_CATEGORY, OG_HEIGHT, OG_WIDTH, ogImage } from "@/lib/og/card";
 
 export const alt = "本命星の吉方位・凶方位";
@@ -15,7 +16,7 @@ export default async function Image({
   const { year: yearParam, star: starParam } = await params;
   const year = parseInt(yearParam, 10);
   const star = parseInt(starParam, 10);
-  if (!contentYears().includes(year) || !STARS.includes(star)) notFound();
+  if (!houiPublishedYears().includes(year) || !STARS.includes(star)) notFound();
   const name = STAR_NAMES[star];
   if (!name) notFound();
   // C 案の見本（2027年 / 三碧木星の吉方位・凶方位）に合わせ、年で改行する。

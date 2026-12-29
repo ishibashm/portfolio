@@ -1,3 +1,5 @@
+import { CALENDAR_MONTH_PAGES_START } from "@/lib/calendarMonths";
+
 /**
  * /houi/[year]/[star] と /houi/[year]/[star]/[month] の正規パス。
  *
@@ -5,7 +7,8 @@
  * そのままだと正規の頁と同じ中身が別 URL で 200 になる。
  * 正規の断片は先頭ゼロも末尾のゴミも無い十進（"2026" "1" "12"）。
  *
- * 年の幅は kigakuContent の contentYears / monthContentYears と同じ式。
+ * ビルド時に作る年は kigakuContent の contentYears / monthContentYears と同じ式。
+ * 200 で開ける年（過ぎた年を含む）は下の houiPublishedYears が決める。
  * こちらは暦エンジンを引かない（middleware から使うため）。
  * ずれは __tests__/houiCanonicalPath.test.ts が見る。
  */
@@ -34,6 +37,36 @@ export function houiMonthContentYears(now = new Date()): number[] {
   return [current, current + 1];
 }
 
+/**
+ * 200 で開ける年。**年が進んだときにどの年まで残すかは、ここだけで決める。**
+ *
+ * 一度公開した年は消さない。始まりは月別の暦と同じ 2026 年
+ * （CALENDAR_MONTH_PAGES_START）で、それより前は 404。終わりは
+ * contentYears / monthContentYears の最後の年のまま。年盤は翌年の立春まで
+ * 有効なので、元日に消すとまだ使う盤が 404 になる（/calendar/{年} は
+ * 描き直しで、/houi/{年} 以下は年明け最初のデプロイで実際にそうなる作りだった）。
+ *
+ * 過ぎた年はビルドでは作らない（generateStaticParams は contentYears のまま）。
+ * 開かれたときに作るので、年が増えてもビルドの頁数は変わらない。
+ */
+export function houiPublishedYears(now = new Date()): number[] {
+  return yearsFromStart(houiContentYears(now));
+}
+
+/** 月盤（/houi/{年}/{星}/{月}）が 200 で開ける年。始まりは上と同じ。 */
+export function houiPublishedMonthYears(now = new Date()): number[] {
+  return yearsFromStart(houiMonthContentYears(now));
+}
+
+function yearsFromStart(years: number[]): number[] {
+  const start = CALENDAR_MONTH_PAGES_START.year;
+  const last = years[years.length - 1];
+  return Array.from(
+    { length: Math.max(0, last - start + 1) },
+    (_, i) => start + i,
+  );
+}
+
 /** 正規のパス断片。0 始まりと、数字以外が混ざるものは正規ではない。 */
 export function isCanonicalHouiSegment(raw: string): boolean {
   return /^[1-9]\d*$/.test(raw);
@@ -58,7 +91,7 @@ export function canonicalHouiRedirect(
   const year = parseInt(yearRaw, 10);
   const star = parseInt(starRaw, 10);
   if (!Number.isInteger(year) || !Number.isInteger(star)) return null;
-  if (!houiContentYears(now).includes(year) || !STARS.includes(star)) {
+  if (!houiPublishedYears(now).includes(year) || !STARS.includes(star)) {
     return null;
   }
 
@@ -71,7 +104,7 @@ export function canonicalHouiRedirect(
 
   const month = parseInt(monthRaw, 10);
   if (!Number.isInteger(month) || !MONTHS.includes(month)) return null;
-  if (!houiMonthContentYears(now).includes(year)) return null;
+  if (!houiPublishedMonthYears(now).includes(year)) return null;
   if (
     isCanonicalHouiSegment(yearRaw) &&
     isCanonicalHouiSegment(starRaw) &&

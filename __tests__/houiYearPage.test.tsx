@@ -6,6 +6,7 @@ import Page, {
   generateStaticParams,
 } from "@/app/houi/[year]/page";
 import { generateStaticParams as starParams } from "@/app/houi/[year]/[star]/page";
+import { houiPublishedYears } from "@/lib/houiCanonicalPath";
 import {
   contentYears,
   getYearDirections,
@@ -75,7 +76,7 @@ describe("方位の年ページ", () => {
   it("範囲外・非数値・数値に続く文字を404にする", async () => {
     const years = contentYears();
     for (const year of [
-      years[0] - 1,
+      houiPublishedYears()[0] - 1,
       years.at(-1)! + 1,
       "abc",
       `${years[0]}abc`,
@@ -133,7 +134,7 @@ describe("方位の年ページ", () => {
       ];
       expect(adjacentLinks.map((a) => a.getAttribute("href"))).toEqual([
         ...[year - 1, year + 1]
-          .filter((y) => contentYears().includes(y))
+          .filter((y) => houiPublishedYears().includes(y))
           .map((y) => `/houi/${y}`),
         "/houi",
       ]);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
+import { PastYearNotice } from "@/components/houi/PastYearNotice";
 import { DirectionEffects } from "@/components/houi/DirectionEffects";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -194,6 +195,11 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {year}年{month}月 {name}の吉方位
         </h1>
+        <PastYearNotice
+          year={year}
+          subPath={`/${star}/${month}`}
+          about={`この月盤の対象は${formatDate(end)}までです。`}
+        />
         <OperatorByline className="mt-3 block text-sm text-ink-muted" />
 
         <p className="mt-4 text-xs font-semibold text-ink-muted">

@@ -26,6 +26,7 @@ import { BEST_DAY_RULE, pickBestMovingDay } from "@/lib/calendarBestDay";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { TimingFactPanels } from "@/components/timing/TimingFactPanels";
 import { YearCalendarView } from "@/components/calendar/YearCalendarView";
+import { houiPublishedYears } from "@/lib/houiCanonicalPath";
 import { contentYears } from "@/lib/kigakuContent";
 import {
   buildYearlyCalendar,
@@ -58,12 +59,12 @@ function parseMonth(slug: string): { year: number; month: number } | null {
 /**
  * 年の一覧（/calendar/2027）。同じ段に月（/calendar/2027-03）と年の
  * 2 通りの綴りが来る。App Router は同じ段に動的な区間を 2 つ置けないので、
- * ここで綴りを見て分ける。対象の年は /houi/{年} と同じ（今年から 3 年）。
+ * ここで綴りを見て分ける。対象の年は /houi/{年} と同じ（houiPublishedYears）。
  */
 function parseYear(slug: string): number | null {
   if (!/^\d{4}$/.test(slug)) return null;
   const year = Number(slug);
-  return contentYears().includes(year) ? year : null;
+  return houiPublishedYears().includes(year) ? year : null;
 }
 
 // 月別ページの本文と構造化データを実際に見直した日。ビルド時刻にはしない。
@@ -101,7 +102,7 @@ function monthFaq(
 ): { question: string; answer: string }[] {
   const best = pickBestMovingDay(cal);
   const ym = `${year}年${month}月`;
-  const yearPage = contentYears().includes(year);
+  const yearPage = houiPublishedYears().includes(year);
   return [
     {
       question: `${ym}で引越しにいちばん良い日は？`,
@@ -216,7 +217,7 @@ export default async function Page({
   const note = calendarMonthNote(year, month);
   const best = pickBestMovingDay(cal);
   const faq = monthFaq(year, month, cal);
-  const hasYearPage = contentYears().includes(year);
+  const hasYearPage = houiPublishedYears().includes(year);
   /*
     暦の月は過ぎても、節入りの前日までは月盤が有効。「今月の本命星別・吉方位」の
     リンクはこの期間ここへ来るので、「過ぎた月」とだけ書くと食い違って見える。
