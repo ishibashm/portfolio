@@ -29,7 +29,7 @@ import {
  *
  * 「利用者がいるのか」を確かめるための画面。数字の出どころは
  * page_views（PageViewBeacon が送る匿名の閲覧記録）と user_configs、
- * それにお気に入り・履歴・保存プランの件数。
+ * それに履歴・保存プランの件数。
  *
  * コンソール型の高密度レイアウト:
  *   上段  KPI カード 6 枚（数値大・ラベル小・前期間比の矢印・スパークライン）
@@ -57,7 +57,6 @@ type UserRow = {
     baseLocation: boolean;
   };
   presetCount: number;
-  favorites: number;
   histories: number;
   simulations: number;
 };
@@ -82,7 +81,7 @@ type Summary = {
     last30: number;
     beforeTracking: number;
   };
-  usage: { favorites: number; histories: number; simulations: number };
+  usage: { histories: number; simulations: number };
   externalApi: {
     status: "ok" | "error";
     message: string | null;
@@ -984,10 +983,8 @@ export default function AdminMetricsPage() {
               />
               <KpiCard
                 label="機能の利用量"
-                value={String(
-                  s.usage.favorites + s.usage.histories + s.usage.simulations,
-                )}
-                sub={`★${s.usage.favorites} 履歴${s.usage.histories} プラン${s.usage.simulations}`}
+                value={String(s.usage.histories + s.usage.simulations)}
+                sub={`履歴${s.usage.histories} プラン${s.usage.simulations}`}
                 icon={<Star className="w-4 h-4" />}
               />
             </div>
@@ -1692,7 +1689,6 @@ export default function AdminMetricsPage() {
                         <th className="py-1.5 pr-3 font-bold">登録</th>
                         <th className="py-1.5 pr-3 font-bold">最終保存</th>
                         <th className="py-1.5 pr-3 font-bold">設定</th>
-                        <th className="py-1.5 pr-2 font-bold text-right">★</th>
                         <th className="py-1.5 pr-2 font-bold text-right">
                           履歴
                         </th>
@@ -1738,9 +1734,6 @@ export default function AdminMetricsPage() {
                                 label={`ﾌﾟﾘｾｯﾄ${u.presetCount}`}
                               />
                             </span>
-                          </td>
-                          <td className="py-1.5 pr-2 font-mono text-right text-ink">
-                            {u.favorites}
                           </td>
                           <td className="py-1.5 pr-2 font-mono text-right text-ink">
                             {u.histories}
