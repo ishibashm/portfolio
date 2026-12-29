@@ -95,14 +95,15 @@ describe("端末とサーバーの突き合わせ（純粋関数）", () => {
     expect(toPush).toEqual([]);
   });
 
-  it("上限を超える分は送らない", () => {
+  it("上限を超える分は送らず、端末に残す", () => {
     const server = Array.from({ length: MAX_USER_SPOTS }, (_, i) =>
       spot({ id: `s-${i}`, lat: 35 + i * 0.01 }),
     );
     const local = [spot({ id: "local-x", lat: 40, lon: 140 })];
-    const { list, toPush } = mergeUserSpots(local, server);
-    expect(list).toHaveLength(MAX_USER_SPOTS);
+    const { list, toPush, full } = mergeUserSpots(local, server);
+    expect(list).toHaveLength(MAX_USER_SPOTS + 1);
     expect(toPush).toEqual([]);
+    expect(full).toBe(true);
   });
 
   it("並びは登録した順", () => {

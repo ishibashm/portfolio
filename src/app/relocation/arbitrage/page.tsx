@@ -19,6 +19,7 @@ import {
   HousingStatsByDirection,
   type HousingStatsData,
 } from "@/components/relocation/HousingStatsByDirection";
+import { UserSpotLimitNote } from "@/components/map/UserSpotLimitNote";
 import { SpotVerdict } from "@/components/relocation/SpotVerdict";
 import { readDestination, writeDestination } from "@/lib/destinationSetting";
 import type { GeocodeSource } from "@/lib/geocodeSource";
@@ -1073,34 +1074,37 @@ export default function DirectionTownsPage() {
           </div>
 
           {/* 右: 地図。扇形と県塗りは dayKigaku から。物件は描かない。 */}
-          <div
-            id="candidate-location-map"
-            className="scroll-mt-4 w-full lg:w-[64%] xl:w-[68%] h-[60vh] lg:h-[calc(100vh-220px)] min-h-[420px] lg:min-h-[600px] rounded-3xl overflow-hidden shadow-lg border border-theme-border dark:border-theme-border dark:border-theme-border relative bg-theme-subtle dark:bg-theme-subtle dark:bg-theme-subtle shrink-0"
-          >
-            <ArbitrageMap
-              baseLat={hasBaseLocation ? baseLatNum : mapCenter[0]}
-              baseLon={hasBaseLocation ? baseLonNum : mapCenter[1]}
-              mapCenter={mapCenter}
-              useTrueNorth={useTrueNorth}
-              layerMode={layerMode}
-              radiusKm={radiusKm === null ? "all" : String(radiusKm)}
-              keepWideView={state?.openOverview ?? false}
-              prefKigaku={dayKigaku?.byPrefecture}
-              dirKigaku={dayKigaku?.byDirection}
-              kigakuUnavailableReason={kigakuUnavailableReason}
-              onInspectSpot={(lat, lon) =>
-                setSpotRequest((prev) => ({
-                  lat,
-                  lon,
-                  seq: (prev?.seq ?? 0) + 1,
-                }))
-              }
-              targetDate={targetDate}
-              hasBase={hasBaseLocation}
-              focusKind={mapFocusKind}
-              spotPin={spotPin}
-              useClassical={useClassical}
-            />
+          <div className="w-full lg:w-[64%] xl:w-[68%] shrink-0">
+            <div
+              id="candidate-location-map"
+              className="scroll-mt-4 w-full h-[60vh] lg:h-[calc(100vh-220px)] min-h-[420px] lg:min-h-[600px] rounded-3xl overflow-hidden shadow-lg border border-theme-border dark:border-theme-border dark:border-theme-border relative bg-theme-subtle dark:bg-theme-subtle dark:bg-theme-subtle"
+            >
+              <ArbitrageMap
+                baseLat={hasBaseLocation ? baseLatNum : mapCenter[0]}
+                baseLon={hasBaseLocation ? baseLonNum : mapCenter[1]}
+                mapCenter={mapCenter}
+                useTrueNorth={useTrueNorth}
+                layerMode={layerMode}
+                radiusKm={radiusKm === null ? "all" : String(radiusKm)}
+                keepWideView={state?.openOverview ?? false}
+                prefKigaku={dayKigaku?.byPrefecture}
+                dirKigaku={dayKigaku?.byDirection}
+                kigakuUnavailableReason={kigakuUnavailableReason}
+                onInspectSpot={(lat, lon) =>
+                  setSpotRequest((prev) => ({
+                    lat,
+                    lon,
+                    seq: (prev?.seq ?? 0) + 1,
+                  }))
+                }
+                targetDate={targetDate}
+                hasBase={hasBaseLocation}
+                focusKind={mapFocusKind}
+                spotPin={spotPin}
+                useClassical={useClassical}
+              />
+            </div>
+            <UserSpotLimitNote />
           </div>
         </div>
       </div>

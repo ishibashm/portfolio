@@ -47,6 +47,14 @@ export const USER_SPOTS_EVENT = "userSpotsChanged";
  * ときに「端末には入るが DB に入らない」地点ができる。
  */
 export const MAX_USER_SPOTS = SHARED_MAX;
+/**
+ * 端末の控えの上限。サーバーの上限分と、まだ載せていない分を足した数。
+ *
+ * 新しく登録できるのは一覧が `MAX_USER_SPOTS` 件未満のときだけなので、まだ
+ * 載せていない地点もその数を超えない。**2 つを足した数まで持てば、どちらも
+ * 捨てずに済み、それ以上は増えない。**
+ */
+const MAX_LOCAL_SPOTS = MAX_USER_SPOTS * 2;
 
 export interface UserSpot {
   id: string;
@@ -115,7 +123,7 @@ export function parseUserSpots(raw: string | null): UserSpot[] {
       ...(o.pending === true ? { pending: true } : {}),
     });
   }
-  return out.slice(0, MAX_USER_SPOTS);
+  return out.slice(0, MAX_LOCAL_SPOTS);
 }
 
 /** 同じ地点かどうか。座標を 5 桁（約 1m）で丸めて比べる */
@@ -235,7 +243,10 @@ export function addUserSpot(spot: {
   url?: string | null;
   memo?: string | null;
 }) {
-  const r = withUserSpot(readUserSpots(), spot);
+  const before = readUserSpots();
+  /* 待っている地点が無くなっていれば、上限の印は古い（一括削除の後など） */
+  if (!before.some(isUnsentSpot)) full = false;
+  const r = withUserSpot(before, spot);
   write(r.list);
   /* 端末に書けたものだけ送る（上限で入らなかったものは送らない） */
   if (r.added || r.reason === "renamed") {
@@ -249,9 +260,16 @@ export function removeUserSpot(id: string): void {
   if (remote === "off") return;
   void fetch(`/api/spots?id=${encodeURIComponent(id)}`, {
     method: "DELETE",
-  }).catch(() => {
-    /* 通信の失敗。端末からは消えている */
-  });
+  })
+    .then(async (res) => {
+      if (!res.ok || !full || isUnsentSpot({ id })) return;
+      /* 1 件空いたので、待っている地点を古い順に 1 件だけ送る */
+      const next = readUserSpots().find(isUnsentSpot);
+      if (next) await pushSpot(next);
+    })
+    .catch(() => {
+      /* 通信の失敗。端末からは消えている */
+    });
 }
 
 /* ------------------------------------------------------------------ *
@@ -265,6 +283,14 @@ export function removeUserSpot(id: string): void {
 /** サーバーに置けるか。最初の読み出しで分かるまでは unknown。 */
 let remote: "unknown" | "on" | "off" = "unknown";
 let pulled: Promise<void> | null = null;
+/** サーバーが上限に達していて、端末にだけ残っている地点があるか。 */
+let full = false;
+
+function setFull(next: boolean): void {
+  if (full === next) return;
+  full = next;
+  window.dispatchEvent(new Event(USER_SPOTS_EVENT));
+}
 
 /**
  * まだサーバーに載せたことのない地点か。
@@ -350,36 +376,47 @@ function mergeSameSpot(
  * - 端末にしか無い地点のうち、まだ載せたことのないものだけ「送る」側に
  *   入れる。載せたことがあるのに無いものは、よそで消された地点。画面を
  *   開いただけでは端末から消さず、送り直しもしない
- * - 上限を超える分は送らない
+ * - サーバーの空きを超える分は送らず、端末に残す（`full`）。空きが無いのに
+ *   送っても断られるだけなので、開くたびに試すこともしない
  * - 並びは登録した順
  */
 export function mergeUserSpots(
   local: readonly UserSpot[],
   server: readonly UserSpot[],
   max: number = MAX_USER_SPOTS,
-): { list: UserSpot[]; toPush: UserSpot[] } {
+): { list: UserSpot[]; toPush: UserSpot[]; full: boolean } {
   const byKey = new Map<string, UserSpot>();
   for (const s of server) byKey.set(pointKey(s.lat, s.lon), s);
 
-  const toPush: UserSpot[] = [];
+  const pending: UserSpot[] = [];
+  const unsent: UserSpot[] = [];
+  const gone: UserSpot[] = [];
   for (const s of local) {
     const key = pointKey(s.lat, s.lon);
     const existing = byKey.get(key);
     if (existing) {
       const { spot, send } = mergeSameSpot(s, existing);
       byKey.set(key, spot);
-      if (send) toPush.push(spot);
-      continue;
+      if (send) pending.push(spot);
+    } else if (isUnsentSpot(s)) {
+      unsent.push(s);
+    } else if (s.pending) {
+      gone.unshift(s);
+    } else {
+      gone.push(s);
     }
-    if (byKey.size >= max) break;
-    byKey.set(key, s);
-    if (isUnsentSpot(s)) toPush.push(s);
   }
 
-  const list = [...byKey.values()].sort((a, b) =>
-    (a.createdAt || "").localeCompare(b.createdAt || ""),
-  );
-  return { list: list.slice(0, max), toPush };
+  /* 端末にしか無いものを先に残す。よそで消された地点は、余った分だけ */
+  const list = [...byKey.values(), ...unsent, ...gone]
+    .slice(0, MAX_LOCAL_SPOTS)
+    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+  const room = Math.max(0, max - byKey.size);
+  return {
+    list,
+    toPush: [...pending, ...unsent.slice(0, room)],
+    full: unsent.length > room,
+  };
 }
 
 interface ServerSpot {
@@ -453,6 +490,7 @@ async function sendSpot(point: { lat: number; lon: number }): Promise<void> {
       remote = "off";
       return;
     }
+    if (res.status === 409) setFull(true);
     if (!res.ok) return;
     remote = "on";
     const data = (await res.json()) as { spot?: unknown };
@@ -512,6 +550,7 @@ export function syncUserSpots(): Promise<void> {
         const server = parseServerSpots(await res.json());
         const merged = mergeUserSpots(readUserSpots(), server);
         write(merged.list);
+        setFull(merged.full);
         return merged.toPush;
       });
       /* 端末にしか無かった地点を上げる。1 件ずつ順に送る（まとめて
@@ -530,6 +569,7 @@ export function syncUserSpots(): Promise<void> {
 export function resetUserSpotsSyncForTest(): void {
   pulled = null;
   remote = "unknown";
+  full = false;
 }
 
 export function useUserSpots(): readonly UserSpot[] {
@@ -539,4 +579,13 @@ export function useUserSpots(): readonly UserSpot[] {
     void syncUserSpots();
   }, []);
   return useSyncExternalStore(subscribe, readSnapshot, readServerSnapshot);
+}
+
+/** サーバーの上限のため、この端末にだけ残っている地点の数。 */
+export function useWaitingSpotCount(): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => (full ? readSnapshot().filter(isUnsentSpot).length : 0),
+    () => 0,
+  );
 }
