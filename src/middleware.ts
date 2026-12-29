@@ -125,7 +125,8 @@ export async function middleware(request: NextRequest) {
   // redirects, Set-Cookie or a Supabase dependency here.
   if (
     url.pathname === "/api/line/webhook" ||
-    url.pathname === "/api/cron/line-daily-houi"
+    url.pathname === "/api/cron/line-daily-houi" ||
+    url.pathname === "/api/cron/line-retention"
   ) {
     return NextResponse.next();
   }

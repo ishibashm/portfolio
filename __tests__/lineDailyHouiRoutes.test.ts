@@ -63,26 +63,6 @@ function createMemoryStore(): {
     async getSubscriber(userIdHash) {
       return subscribers.get(userIdHash) ?? null;
     },
-    async upsertDraft(input) {
-      const existing = subscribers.get(input.userIdHash);
-      const next: LineSubscriberRecord = {
-        userIdHash: input.userIdHash,
-        userIdEnc: input.userIdEnc,
-        honmeiStar: input.honmeiStar ?? existing?.honmeiStar ?? null,
-        originType: existing?.originType ?? null,
-        originCode: existing?.originCode ?? null,
-        originLabel: existing?.originLabel ?? null,
-        originPref: existing?.originPref ?? null,
-        originLon: existing?.originLon ?? null,
-        deliveryMode: existing?.deliveryMode ?? input.defaultDeliveryMode,
-        dialogState: input.dialogState,
-        lastPushedDate: existing?.lastPushedDate ?? null,
-        createdAt: existing?.createdAt ?? input.now,
-        updatedAt: input.now,
-      };
-      subscribers.set(input.userIdHash, next);
-      return next;
-    },
     async completeRegistrationWithQuota(input: CompleteRegistrationInput) {
       let otherDaily = 0;
       for (const [k, v] of subscribers.entries()) {
@@ -105,8 +85,10 @@ function createMemoryStore(): {
         originPref: input.originPref,
         originLon: input.originLon,
         deliveryMode: assignedMode,
-        dialogState: null,
-        lastPushedDate: existing?.lastPushedDate ?? null,
+        lastPushedDate:
+          canDaily && existing?.deliveryMode !== "daily_push"
+            ? input.todayJst
+            : (existing?.lastPushedDate ?? null),
         createdAt: existing?.createdAt ?? input.now,
         updatedAt: input.now,
       };
@@ -119,13 +101,15 @@ function createMemoryStore(): {
       subscribers.set(userIdHash, {
         ...sub,
         deliveryMode: mode,
-        dialogState: null,
         updatedAt: now,
       });
       return true;
     },
-    async deleteSubscriber(userIdHash) {
-      return subscribers.delete(userIdHash);
+    async deleteSubscriberData(userIdHash) {
+      subscribers.delete(userIdHash);
+      for (const key of [...pushLogs.keys()]) {
+        if (key.endsWith(`:${userIdHash}`)) pushLogs.delete(key);
+      }
     },
     async listDueDailyPushSubscribers(todayJst, limit) {
       return [...subscribers.values()]
@@ -141,7 +125,9 @@ function createMemoryStore(): {
     },
     async claimDailyPush(dayJst, userIdHash, retryKey) {
       const key = `${dayJst}:${userIdHash}`;
-      if (pushLogs.has(key)) return false;
+      const sub = subscribers.get(userIdHash);
+      if (sub?.deliveryMode !== "daily_push") return false;
+      if (sub.lastPushedDate === dayJst || pushLogs.has(key)) return false;
       pushLogs.set(key, { status: "sending", retryKey });
       return true;
     },
@@ -316,7 +302,7 @@ describe("POST /api/line/webhook route guards & flows", () => {
             webhookEventId: `ev-origin-${i}`,
             replyToken: `rt-o-${i}`,
             source: { type: "user", userId: uid },
-            message: { type: "text", text: "名古屋" },
+            message: { type: "text", text: "六白金星／名古屋" },
           },
         ],
         config: cfg,
@@ -357,7 +343,7 @@ describe("POST /api/line/webhook route guards & flows", () => {
           webhookEventId: "ev-o-6",
           replyToken: "rt-o-6",
           source: { type: "user", userId: uid6 },
-          message: { type: "text", text: "460-0001" },
+          message: { type: "text", text: "三碧木星／460-0001" },
         },
       ],
       config: cfg,
@@ -497,7 +483,6 @@ describe("POST /api/cron/line-daily-houi guards, quota, idempotency & auto-pause
         originPref: 23,
         originLon: 136.91,
         deliveryMode: "daily_push",
-        dialogState: null,
         lastPushedDate: null,
         createdAt: new Date(now.getTime() - (10 - idx) * 1000),
         updatedAt: now,
@@ -612,7 +597,6 @@ describe("POST /api/cron/line-daily-houi guards, quota, idempotency & auto-pause
         originPref: 13,
         originLon: 139.69,
         deliveryMode: "daily_push",
-        dialogState: null,
         lastPushedDate: null,
         createdAt: now,
         updatedAt: now,

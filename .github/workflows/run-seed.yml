@@ -1,10 +1,23 @@
-name: Setup Database Schema and Seed Data
+name: Import municipality seed data
+
+# 市区町村の所得・座標と、地価の地点を取り込む。スキーマには触れない。
+#
+# 以前はここで `prisma db push --accept-data-loss` を回していた。これは
+# schema.prisma に無い表と列を、中身ごと確認なしに消す。SQL で足した表や、
+# スキーマから参照を外しただけの表が本番に残っているので、手動で 1 回
+# 動かすだけで消えるところだった。
+#
+# --accept-data-loss だけ外しても足りない。空の表は警告なしで消えるため、
+# db push ごと外してある。表や列を足すときは「Apply additive SQL」
+# （db-apply-sql.yml）を使う。空の DB を新しく作るときは、先に表を作っておく。
+#
+# 戻すと __tests__/workflowsNeverPushSchema.test.ts が落ちる。
 
 on:
   workflow_dispatch: # 手動で実行するためのトリガー
 
 jobs:
-  setup-db:
+  import-seed:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,12 +36,6 @@ jobs:
         run: |
           echo "${{ secrets.ENV_FILE }}" > .env
           bash scripts/apply-estat-override.sh
-
-      - name: Push Prisma Schema to Database
-        run: |
-          source .env
-          # Force Prisma to use the direct connection (5432) for db push by overriding DATABASE_URL
-          DATABASE_URL="$DIRECT_URL" npx prisma db push --accept-data-loss
 
       - name: Generate Prisma Client
         run: npx prisma generate

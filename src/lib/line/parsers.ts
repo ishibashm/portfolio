@@ -171,6 +171,24 @@ export function parseHonmeiInput(raw: string): HonmeiParseResult {
   return { kind: "invalid" };
 }
 
+/**
+ * 「三碧木星／渋谷区」「1985-04-12 渋谷区」のように、本命星と出発地を
+ * 1 通で送られた文を分ける。途中の状態を保存しないための受け方。
+ * 生年月日は本命星に直し、返り値に含めない。
+ */
+export function splitStarAndOrigin(
+  raw: string,
+): { star: StarFrequency; originText: string } | null {
+  const normalized = normalizeDigitsAndSpaces(raw);
+  for (const sep of normalized.matchAll(/[\s/、,]+/g)) {
+    const originText = normalized.slice(sep.index + sep[0].length).trim();
+    if (!originText) continue;
+    const parsed = parseHonmeiInput(normalized.slice(0, sep.index));
+    if (parsed.kind === "star") return { star: parsed.star, originText };
+  }
+  return null;
+}
+
 export function starDisplayName(star: number): string {
   return STAR_NAMES[star] ?? `${star}星`;
 }

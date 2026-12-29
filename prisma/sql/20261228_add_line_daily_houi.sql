@@ -9,11 +9,12 @@
 -- - 生年月日・郵便番号・自宅住所・氏名は列自体を持たない。
 -- - lineUserId は HMAC-SHA256（user_id_hash）を主キーとし、Push API 送信用の実体は
 --   AES-256-GCM で暗号化して user_id_enc に保存する（AAD に user_id_hash を束縛）。
--- - unfollow（ブロック／友だち解除）および「データ削除」コマンドで該当行を即時物理削除する。
--- - line_push_daily_log は 35 日超の古い行を毎朝 Cron 実行時に自動削除する。
+-- - 登録が終わるまで行を作らない。dialog_state は使っていない（常に NULL）。
+-- - unfollow（ブロック／友だち解除）および「データ削除」で、2 表の該当行を同時に物理削除する。
+-- - line_push_daily_log の 35 日超の行は /api/cron/line-retention が毎日削除する（配信の設定によらない）。
 --
 -- ## 適用手順
--- - 状態: 未適用。オーナー承認後に適用する。
+-- - 状態: 本番に適用済み（2026-12-29 時点で 2 表とも 0 行）。
 -- - Actions → Apply additive SQL → file に本ファイル名 / mode: dry-run の後 mode: apply。
 -- - 足すだけの DDL。既存の表には触れない。db push は使わない。
 

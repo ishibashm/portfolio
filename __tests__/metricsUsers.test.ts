@@ -8,25 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  *   2. **設定の生値（生年月日・座標・API キー）を応答に載せない。**
  *      有無のフラグに落とす。管理者専用でも、他人の生年月日を画面に
  *      出す理由は無い
- *   3. 行動データはキー体系の突合を間違えない（favorites は Supabase の
- *      user_id、履歴・プランは NextAuth の User.id → email 経由）
+ *   3. 行動データはキー体系の突合を間違えない（履歴・プランは NextAuth の
+ *      User.id → email 経由）
  */
 
-const {
-  getUser,
-  configFindMany,
-  favGroupBy,
-  userFindMany,
-  histGroupBy,
-  simGroupBy,
-} = vi.hoisted(() => ({
-  getUser: vi.fn(),
-  configFindMany: vi.fn(),
-  favGroupBy: vi.fn(),
-  userFindMany: vi.fn(),
-  histGroupBy: vi.fn(),
-  simGroupBy: vi.fn(),
-}));
+const { getUser, configFindMany, userFindMany, histGroupBy, simGroupBy } =
+  vi.hoisted(() => ({
+    getUser: vi.fn(),
+    configFindMany: vi.fn(),
+    userFindMany: vi.fn(),
+    histGroupBy: vi.fn(),
+    simGroupBy: vi.fn(),
+  }));
 
 vi.mock("@/utils/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser } }),
@@ -35,7 +28,6 @@ vi.mock("@/utils/supabase/server", () => ({
 vi.mock("@/lib/prisma", () => ({
   default: {
     user_configs: { findMany: configFindMany },
-    favoriteProperty: { groupBy: favGroupBy },
     user: { findMany: userFindMany },
     relocationHistory: { groupBy: histGroupBy },
     relocationSimulation: { groupBy: simGroupBy },
@@ -84,7 +76,6 @@ describe("metrics users", () => {
 
     configFindMany.mockResolvedValue([
       {
-        user_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
         user_email: "owner@example.com",
         created_at: new Date("2026-08-13T00:00:00Z"),
         updated_at: new Date("2026-08-13T10:00:00Z"),
@@ -94,7 +85,6 @@ describe("metrics users", () => {
         presets: [{ name: "a" }, { name: "b" }],
       },
       {
-        user_id: null,
         user_email: "someone@example.com",
         created_at: null,
         updated_at: new Date("2026-08-01T00:00:00Z"),
@@ -102,12 +92,6 @@ describe("metrics users", () => {
         birth_lat: null,
         base_lat: null,
         presets: null,
-      },
-    ]);
-    favGroupBy.mockResolvedValue([
-      {
-        user_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-        _count: { _all: 3 },
       },
     ]);
     userFindMany.mockResolvedValue([
@@ -136,7 +120,6 @@ describe("metrics users", () => {
         baseLocation: true,
       },
       presetCount: 2,
-      favorites: 3,
       histories: 4,
       simulations: 2,
     });
@@ -149,7 +132,6 @@ describe("metrics users", () => {
         baseLocation: false,
       },
       presetCount: 0,
-      favorites: 0,
       histories: 0,
       simulations: 0,
     });

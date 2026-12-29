@@ -91,7 +91,12 @@ function PresetPlaces({ preset }: { preset: ProfilePreset }) {
   );
 }
 
-export function AccountPanel() {
+export function AccountPanel({
+  lineOpen = false,
+}: {
+  /** 公式LINE「毎日吉方位」の登録を受け付けているか。 */
+  lineOpen?: boolean;
+}) {
   const [status, setStatus] = React.useState<Status>("loading");
   const [email, setEmail] = React.useState<string | null>(null);
   const [completion, setCompletion] = React.useState(profileCompletion({}));
@@ -530,6 +535,12 @@ export function AccountPanel() {
             記憶を見る・消す
           </Link>
           {" から消せます。"}
+        </p>
+        <p className="mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
+          {
+            "公式LINEの「毎日吉方位」に登録した内容は、サイトの登録とは別に保存するため、ここからは消えません。公式LINEのトークで「データ削除」と送ると消えます。"
+          }
+          {!lineOpen && "現在、「毎日吉方位」の登録は受け付けていません。"}
         </p>
 
         {deleteOutcome && (

@@ -8,7 +8,7 @@ name: Import blog articles into the database
 # 手元にも、ログにも DB の URL が出ない。
 #
 # スキーマの適用（prisma db push）はここではしない。列が足りていなければ
-# 取り込みは落ちる。先に "Setup Database Schema and Seed Data" を回すこと。
+# 取り込みは落ちる。先に "Apply additive SQL" で列を足すこと。
 # 適用は一方向なので、同じワークフローに混ぜて「取り込むつもりが
 # スキーマまで当たっていた」を起こさない。
 #

@@ -450,12 +450,13 @@ direction_comments   1 人 1 日 10 件、本文 800 字
                    （二度当てても同じ結果になる DDL だけ置くこと）
                    dry-run で確かめてから apply。既定値は置かない
 索引               Apply DB indexes（CONCURRENTLY で当てる）
-全面的な作り直し   Setup Database Schema and Seed Data
-                   （db push --accept-data-loss + 取り込み 3 本。重い）
+市区町村の初期値   Import municipality seed data（run-seed.yml）
+                   （取り込み 3 本だけ。スキーマには触れない）
 ```
 
 `prisma db push` はスキーマに無い表・索引を消す。SQL で当てたものは
-`prisma/schema.prisma` にも必ず書くこと。片方だけだと次の run-seed で消える。
+`prisma/schema.prisma` にも必ず書くこと。本番には使わず、ワークフローにも
+置かない（`__tests__/workflowsNeverPushSchema.test.ts` が見ている）。
 
 ---
 

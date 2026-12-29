@@ -20,6 +20,16 @@ export interface DailyPushRunResult {
   purged: number;
 }
 
+/** 35 日を過ぎた配信の記録を消す。配信の設定や鍵が無くても動く。 */
+export async function purgeExpiredPushLogs(
+  store: Pick<LineStore, "purgeOldPushLogs">,
+  now: Date = new Date(),
+): Promise<number> {
+  return store.purgeOldPushLogs(
+    addDays(jstToday(now), -LINE_LOG_RETENTION_DAYS),
+  );
+}
+
 /**
  * 毎朝 06:37 JST の自動配信バッチ本体。
  *
@@ -28,7 +38,8 @@ export interface DailyPushRunResult {
  * 3. line_push_daily_log への INSERT ... ON CONFLICT DO NOTHING で 1 日 1 回冪等ロックを取得。
  * 4. X-Line-Retry-Key を付けて紺と金の Flex Message を 1 通送信。
  * 5. 恒久エラー（ブロック済み等）は自動で delivery_mode = 'paused' に切り替える。
- * 6. 35 日超の古い配信ログを削除する。
+ * 6. 35 日超の古い配信ログを削除する（配信が止まっている間は
+ *    /api/cron/line-retention が消す。ここでの失敗は配信の結果に影響させない）。
  */
 export async function runDailyLinePush(params: {
   config: Extract<LineDailyPushConfig, { enabled: true }>;
@@ -46,11 +57,10 @@ export async function runDailyLinePush(params: {
   } = params;
 
   const today = jstToday(now);
-  const cutoff = addDays(today, -LINE_LOG_RETENTION_DAYS);
 
   const quota = await fetchMonthlyQuotaConsumption(config.accessToken, fetcher);
   if (!quota.ok) {
-    const purged = await store.purgeOldPushLogs(cutoff).catch(() => 0);
+    const purged = await purgeExpiredPushLogs(store, now).catch(() => 0);
     return {
       today,
       skipped: "quota_check_failed",
@@ -68,7 +78,7 @@ export async function runDailyLinePush(params: {
 
   const remainingQuota = config.monthlyPushCap - quota.totalUsage;
   if (remainingQuota <= 0 || config.maxPushUsers <= 0) {
-    const purged = await store.purgeOldPushLogs(cutoff).catch(() => 0);
+    const purged = await purgeExpiredPushLogs(store, now).catch(() => 0);
     return {
       today,
       skipped: "monthly_cap_reached",
@@ -167,7 +177,7 @@ export async function runDailyLinePush(params: {
     }
   }
 
-  const purged = await store.purgeOldPushLogs(cutoff);
+  const purged = await purgeExpiredPushLogs(store, now).catch(() => 0);
 
   return {
     today,

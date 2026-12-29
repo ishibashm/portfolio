@@ -1,0 +1,43 @@
+name: Purge Old LINE Push Logs
+
+# 公式LINE の配信の記録のうち、35 日を過ぎたものを 1 日 1 回消す
+# （src/app/api/cron/line-retention/route.ts）。
+#
+# 配信の起動とは別にしてある。配信を止めていても、起動のしくみを変えても、
+# 古い記録は消え続ける。遅れて動いても害が無いので、ここは GitHub の
+# 定時実行でよい（追加の費用なし）。件数はこの公開ログに出さない。
+
+on:
+  schedule:
+    # 毎日 18:23 UTC = 翌 03:23 JST
+    - cron: "23 18 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: line-retention
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call LINE retention cron endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET secret is not set."
+            exit 1
+          fi
+          code=$(curl -sS --max-time 60 -X POST -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://cloud-palette.com/api/cron/line-retention)
+          echo "HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::LINE retention failed with HTTP $code"
+            exit 1
+          fi

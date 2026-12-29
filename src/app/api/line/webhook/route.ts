@@ -68,6 +68,7 @@ export async function POST(request: Request) {
         ...stats,
       }),
     );
+    if (stats.failed > 0) throw new Error("line_webhook_event_failed");
     return NextResponse.json({ ok: true, ...stats });
   } catch {
     console.error(

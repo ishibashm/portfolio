@@ -32,7 +32,14 @@ export const LINE_BRAND_COLORS = {
 
 export type LineQuickReplyAction =
   | { type: "message"; label: string; text: string }
-  | { type: "postback"; label: string; data: string; displayText?: string };
+  | {
+      type: "postback";
+      label: string;
+      data: string;
+      displayText?: string;
+      inputOption?: "openKeyboard";
+      fillInText?: string;
+    };
 
 export interface LineQuickReply {
   items: Array<{ type: "action"; action: LineQuickReplyAction }>;
@@ -802,25 +809,47 @@ export function buildTomorrowReplyFlexMessage(
   };
 }
 
+type OriginRef = Pick<
+  ResolvedOrigin,
+  "originType" | "originCode" | "originLabel"
+>;
+
 /**
- * ステップ1：本命星の登録案内（9星 Quick Reply ＋ 生年月日入力案内）。
+ * 登録の途中の状態は、サーバーに置かずボタンのデータに持たせる。
+ * LINE の識別子は、本命星と出発地がそろって登録が終わるまで保存しない。
  */
-export function buildAskStarMessage(isWelcome: boolean): LineFlexMessage {
+function registerData(star: number, origin: OriginRef): string {
+  return `reg:${star}:${origin.originType}:${origin.originCode}`;
+}
+
+/**
+ * 本命星の登録案内（9星 Quick Reply ＋ 生年月日入力案内）。
+ * 出発地を先に受け取っているときは、ボタンに出発地を持たせ、選ぶと登録が終わる。
+ */
+export function buildAskStarMessage(
+  isWelcome: boolean,
+  origin?: OriginRef,
+): LineFlexMessage {
   const starQuickReply: LineQuickReply = {
     items: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
       type: "action",
       action: {
         type: "postback",
         label: STAR_NAMES[n],
-        data: `star:${n}`,
+        data: origin ? registerData(n, origin) : `star:${n}`,
         displayText: STAR_NAMES[n],
       },
     })),
   };
 
-  const lead = isWelcome
-    ? "友だち追加ありがとうございます。案内役のしるべです。本命星と出発地を登録すると、今日の方位をいつでもお届けできます。"
-    : "案内役のしるべです。登録する本命星を教えてください。";
+  const lead = origin
+    ? `出発地は「${origin.originLabel}」ですね。続けて本命星を選ぶと、登録が終わります（まだ何も保存していません）。`
+    : isWelcome
+      ? "友だち追加ありがとうございます。案内役のしるべです。本命星と出発地を登録すると、今日の方位をいつでもお届けできます。"
+      : "案内役のしるべです。登録する本命星を教えてください。";
+  const birthdateHint = origin
+    ? `・生年月日と出発地を一緒に送る（例：1985-04-12／${origin.originLabel}）`
+    : "・生年月日を送る（例：1985-04-12 / 19850412）";
 
   return {
     type: "flex",
@@ -832,7 +861,9 @@ export function buildAskStarMessage(isWelcome: boolean): LineFlexMessage {
       type: "bubble",
       size: "mega",
       header: buildHeaderBox(
-        "案内役 しるべ｜初期設定（1 / 2）",
+        origin
+          ? "案内役 しるべ｜初期設定（2 / 2）"
+          : "案内役 しるべ｜初期設定（1 / 2）",
         "本命星を教えてください",
         "生年月日は計算後に破棄し、保存しません",
       ),
@@ -873,7 +904,7 @@ export function buildAskStarMessage(isWelcome: boolean): LineFlexMessage {
                   },
                   {
                     type: "text",
-                    text: "・下のボタンから本命星を直接選ぶ\n・生年月日を送る（例：1985-04-12 / 19850412）",
+                    text: `・下のボタンから本命星を直接選ぶ\n${birthdateHint}`,
                     size: "xs",
                     color: LINE_BRAND_COLORS.navy,
                     wrap: true,
@@ -927,20 +958,39 @@ export function buildAskYearRisshunMessage(
 }
 
 /**
- * ステップ2：出発地の登録案内（代表10都市 Quick Reply ＋ 都道府県/市区町村/郵便番号入力案内）。
+ * 出発地の登録案内（代表10都市 Quick Reply ＋ 都道府県/市区町村/郵便番号入力案内）。
+ * 選んだ本命星はボタンのデータと、入力欄に先に入れる文字に持たせる。
+ * 入力欄に文字を入れる機能は iOS / Android の LINE 12.6.0 以降だけなので、
+ * 押したことは postback（typing:）でも受け、送り方を文でも返す。
  */
 export function buildAskOriginMessage(star: number): LineFlexMessage {
   const starName = STAR_NAMES[star];
   const cityQuickReply: LineQuickReply = {
-    items: CITY_ORIGINS.map((city) => ({
-      type: "action",
-      action: {
-        type: "postback",
-        label: city.name,
-        data: `origin:city:${city.slug}`,
-        displayText: city.name,
+    items: [
+      {
+        type: "action",
+        action: {
+          type: "postback",
+          label: "市区町村・郵便番号を入力",
+          data: `typing:${star}`,
+          inputOption: "openKeyboard",
+          fillInText: `${starName}／`,
+        },
       },
-    })),
+      ...CITY_ORIGINS.map((city) => ({
+        type: "action" as const,
+        action: {
+          type: "postback" as const,
+          label: city.name,
+          data: registerData(star, {
+            originType: "city",
+            originCode: city.slug,
+            originLabel: city.name,
+          }),
+          displayText: city.name,
+        },
+      })),
+    ],
   };
 
   return {
@@ -972,7 +1022,7 @@ export function buildAskOriginMessage(star: number): LineFlexMessage {
             contents: [
               {
                 type: "text",
-                text: "下の代表都市から選ぶか、都道府県名・市区町村名・7桁郵便番号を送ってください。",
+                text: "下の代表都市から選ぶか、「市区町村・郵便番号を入力」を押して、本命星のあとに都道府県名・市区町村名・7桁郵便番号を続けて送ってください。",
                 size: "sm",
                 color: LINE_BRAND_COLORS.ink,
                 wrap: true,
@@ -994,7 +1044,7 @@ export function buildAskOriginMessage(star: number): LineFlexMessage {
                   },
                   {
                     type: "text",
-                    text: "・名古屋 / 愛知県 / 横浜市 / 渋谷区 / 460-0001\n※郵便番号やご住所そのものは保存せず、地域の代表地点だけを記録します。",
+                    text: `・${starName}／渋谷区\n・${starName}／愛知県\n・${starName}／460-0001\n※登録が終わるまで何も保存しないため、本命星と一緒に送っていただきます。郵便番号やご住所そのものは保存せず、地域の代表地点だけを記録します。`,
                     size: "xs",
                     color: LINE_BRAND_COLORS.navy,
                     wrap: true,
@@ -1010,10 +1060,22 @@ export function buildAskOriginMessage(star: number): LineFlexMessage {
 }
 
 /**
+ * 「市区町村・郵便番号を入力」を押したときの返事。
+ */
+export function buildTypeOriginMessage(star: number): LineTextMessage {
+  return {
+    type: "text",
+    text: `「${STAR_NAMES[star]}／渋谷区」「${STAR_NAMES[star]}／460-0001」のように、本命星と出発地を続けて送ってください。`,
+  };
+}
+
+/**
  * 市区町村名が複数候補に一致したときの絞り込み Quick Reply（例：東京都府中市／広島県府中市）。
+ * 本命星がまだ分からなければ、選んだあとに本命星を尋ねる。
  */
 export function buildOriginCandidatesMessage(
   candidates: readonly ResolvedOrigin[],
+  star?: number,
 ): LineTextMessage {
   return {
     type: "text",
@@ -1024,7 +1086,9 @@ export function buildOriginCandidatesMessage(
         action: {
           type: "postback",
           label: c.originLabel.slice(0, 20),
-          data: `origin:${c.originType}:${c.originCode}`,
+          data: star
+            ? registerData(star, c)
+            : `origin:${c.originType}:${c.originCode}`,
           displayText: c.originLabel,
         },
       })),
@@ -1047,7 +1111,7 @@ export function buildRegistrationCompleteFlexMessage(params: {
     ? "毎朝 06:37 ごろに自動でお届けします"
     : "ワンタップ応答専用で登録しました（無料無制限）";
   const modeDetail = isDaily
-    ? "毎朝、今日の吉方位と良さそうな時間帯をお届けします。トークで「今日の方位」「今の時間」と送るといつでも無料でお返事します。"
+    ? "毎朝、今日の吉方位と良さそうな時間帯をお届けします（はじめて登録した方は翌朝から）。トークで「今日の方位」「今の時間」と送るといつでも無料でお返事します。"
     : params.quotaExceeded
       ? "現在、毎朝の自動配信枠がいっぱいのため、トークから「今日の方位」「今の時間」「明日の方位」と送るといつでも無料でお返事する設定で登録しました。"
       : "トークから「今日の方位」「今の時間」「明日の方位」と送るといつでも無料でお返事します。";
@@ -1160,12 +1224,32 @@ export function buildPausedMessage(): LineTextMessage {
 export function buildDeletedMessage(): LineTextMessage {
   return {
     type: "text",
-    text: "ご登録いただいた本命星・出発地・配信設定をすべて削除しました。また使いたくなったときは、いつでも「設定」と送ってください。",
+    text: "ご登録いただいた本命星・出発地・配信設定と、配信の記録をすべて削除しました（LINEのトークに残るやり取りは、この操作では消えません）。また使いたくなったときは、いつでも「設定」と送ってください。",
     quickReply: {
       items: [
         {
           type: "action",
           action: { type: "message", label: "新しく設定する", text: "設定" },
+        },
+      ],
+    },
+  };
+}
+
+/** 消し切れたと確かめられないときの返事。「削除しました」とは言わない。 */
+export function buildDeleteFailedMessage(): LineTextMessage {
+  return {
+    type: "text",
+    text: "申し訳ありません。削除を終えられませんでした。登録した内容が残っている可能性があります。少し時間をおいて、もう一度「データ削除」と送ってください。",
+    quickReply: {
+      items: [
+        {
+          type: "action",
+          action: {
+            type: "message",
+            label: "もう一度削除する",
+            text: "データ削除",
+          },
         },
       ],
     },
