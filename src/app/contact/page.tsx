@@ -17,7 +17,8 @@ export default function ContactPage() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
     setState("sending");
     setMessage("");
     try {
@@ -31,8 +32,22 @@ export default function ContactPage() {
           website: form.get("website"),
         }),
       });
+      // 回数の制限は API の手前（middleware）でも掛かり、どちらも本文が英語。
+      // 状態の番号で見分けて、ここで日本語にする。
+      if (res.status === 429) {
+        setState("error");
+        setMessage(
+          "短い時間に送信が続いたため、受け付けを一時的に止めています。まだ送信できていません。入力した内容は残っているので、1分ほどおいてから、もう一度「送信する」を押してください。",
+        );
+        return;
+      }
       const json = await res.json();
       if (!res.ok) {
+        // 見えない欄は本人には消せない。空にして、次の送信が通るようにする。
+        if (json?.code === "hidden_field") {
+          const hidden = formElement.elements.namedItem("website");
+          if (hidden instanceof HTMLInputElement) hidden.value = "";
+        }
         setState("error");
         setMessage(json?.error ?? "送信に失敗しました。");
         return;
@@ -141,7 +156,12 @@ export default function ContactPage() {
             </p>
 
             {state === "error" && (
-              <p className="text-xs text-accent font-semibold">{message}</p>
+              <p
+                role="alert"
+                className="text-xs text-accent font-semibold leading-relaxed"
+              >
+                {message}
+              </p>
             )}
 
             <button
