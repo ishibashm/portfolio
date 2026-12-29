@@ -10,6 +10,9 @@ import {
 import { TodayFortunePanel } from "@/components/houi/TodayFortunePanel";
 import { getClassicalYearStar } from "@/utils/ephemerisEngine";
 
+vi.mock("@/components/home/HomeDayRefresh", () => ({
+  HomeDayRefresh: () => null,
+}));
 vi.mock("@/components/houi/CurrentDirections", () => ({
   CurrentDirections: () => null,
 }));

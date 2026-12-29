@@ -1,3 +1,4 @@
+import { HomeDayRefresh } from "@/components/home/HomeDayRefresh";
 import { CurrentDirections } from "@/components/houi/CurrentDirections";
 import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { LineFriendLink } from "@/components/LineFriendLink";
@@ -89,6 +90,7 @@ export default async function TodayPage({ searchParams }: Props) {
   const shareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(`${SITE_URL}/houi/today`)}&text=${encodeURIComponent("今日の吉方位と時間別の方位｜本命星別の早見表")}`;
   return (
     <main className="wg-page px-4 py-10 text-ink">
+      <HomeDayRefresh renderedOn={data.date} />
       <BreadcrumbJsonLd
         items={[
           { name: HOUI_BREADCRUMB_LABEL, path: "/houi" },

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { urlForServerRefetch } from "@/lib/privateQuery";
 import { msUntilNextJapanDay, todayInJapan } from "@/utils/japanDate";
 
 /**
@@ -57,8 +58,9 @@ const dayLabel = (iso: string) =>
   `${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
 
 /**
- * 控え（ISR）のホームが前の日のものだったとき、頁の中身をまるごと今日
- * （日本時間）のものへ取り直す。
+ * 画面が前の日のものになったとき、頁の中身をまるごと今日（日本時間）の
+ * ものへ取り直す。控え（ISR）が前の日のものだったホームと、開いたまま 0 時を
+ * 過ぎた頁（ホーム・/houi/today）で使う。選んだ条件は URL のまま保たれる。
  *
  * 日付が合っている間は、通信も描き直しもしない。違うときだけサーバーの
  * 時計を確かめ（端末の時計が狂っている場合の空振りを防ぐ）、`router.refresh()`
@@ -97,7 +99,7 @@ export function HomeDayRefresh({ renderedOn }: { renderedOn: string }) {
         wait(untilNextCheck(now()), check);
         return;
       }
-      const key = `${renderedOn}>${today}`;
+      const key = `${window.location.pathname} ${renderedOn}>${today}`;
       if (key !== attemptsKey) {
         attemptsKey = key;
         attempts = readAttempts(key);
@@ -132,7 +134,11 @@ export function HomeDayRefresh({ renderedOn }: { renderedOn: string }) {
         running = false;
         // 届いていないときに refresh すると、ブラウザの通信エラーの頁へ
         // 移ってしまう。次の回でもう一度確かめる
-        if (server !== null) router.refresh();
+        if (server !== null) {
+          const url = urlForServerRefetch();
+          if (url) router.replace(url, { scroll: false });
+          else router.refresh();
+        }
         // 新しい中身が届けば renderedOn が変わり、ここまで来ない
         wait(1_500, check);
       });

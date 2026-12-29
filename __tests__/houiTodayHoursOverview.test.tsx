@@ -7,6 +7,9 @@ import { STAR_NAMES, STARS } from "@/lib/kigakuContent";
 import { buildTodayDirections } from "@/lib/todayDirections";
 import { primaryPageFor } from "@/lib/articlePrimaryPage";
 
+vi.mock("@/components/home/HomeDayRefresh", () => ({
+  HomeDayRefresh: () => null,
+}));
 vi.mock("@/components/houi/CurrentDirections", () => ({
   CurrentDirections: () => null,
 }));

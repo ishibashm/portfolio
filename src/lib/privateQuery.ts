@@ -141,6 +141,21 @@ export function readPageQuery(): URLSearchParams {
   return query;
 }
 
+/**
+ * サーバーに描き直してもらうときの URL。サーバーが読む項目を URL から外して
+ * あるときだけ、戻したものを返す（無ければ null）。
+ *
+ * `router.refresh()` は住所欄の URL で取りに行くので、外した項目（生まれ年
+ * など）が届かず、その結果だけが画面から消える。代わりに
+ * `router.replace(この URL)` を使う。履歴へ書くときに head のプログラムが
+ * もう一度外すので、住所欄には出ない。
+ */
+export function urlForServerRefetch(): string | null {
+  const query = readPageQuery();
+  if (!SERVER_KEYS.some((key) => query.has(key))) return null;
+  return `${window.location.pathname}?${query}${window.location.hash}`;
+}
+
 /** いまの頁の項目を 1 つ書き換える（空文字なら消す）。履歴は増やさない。 */
 export function replacePageQuery(key: string, value: string): void {
   const query = readPageQuery();
