@@ -112,10 +112,11 @@ it("全国の単一区域を指定順で読み、夕方の欠測と同値の最�
     weather: "晴れ 時々 くもり",
     max: 22,
   });
+  // 日付が替わったら、並びの 1 本目ではなくその日の予報を今日にする
   expect(
     parseNationalWeather(fixture, new Date("2030-06-02T00:00:00+09:00"))!
-      .cities[0].pop,
-  ).toBeUndefined();
+      .cities[0],
+  ).toMatchObject({ today: { date: "2030-06-02", weather: "雨" }, pop: 100 });
   expect(parseNationalWeather([null, {}])).toBeNull();
   expect(parseNationalWeather(null)).toBeNull();
 });

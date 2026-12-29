@@ -192,8 +192,8 @@ describe("todayWeather/prefForecast", () => {
     expect(weather?.prefectureCode).toBe(13);
     expect(weather?.areaName).toBe("東京地方");
     expect(weather?.pop).toBe(30);
-    expect(weather?.today.date).toBe("2026-12-05");
-    expect(weather?.today.max).toBe(14);
+    expect(weather?.today?.date).toBe("2026-12-05");
+    expect(weather?.today?.max).toBe(14);
     expect(weather?.tomorrow?.min).toBe(5);
     expect(weather?.tomorrow?.max).toBe(13);
   });

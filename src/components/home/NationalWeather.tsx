@@ -22,6 +22,20 @@ import {
   wideViewBox,
 } from "@/lib/todayWeather/mapProjection";
 
+/** 「2026-12-23T17:00:00+09:00」→「12月23日17時」。気象庁の時刻は日本時間。 */
+export function reportLabel(reportDatetime: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):/.exec(reportDatetime);
+  return m ? `${Number(m[1])}月${Number(m[2])}日${Number(m[3])}時` : "";
+}
+
+/** 今日の予報を出せないときの断り。届いているのが古い発表なら、いつのものかを書く。 */
+export function noWeatherText(data: NationalWeather | null): string {
+  const report = data ? reportLabel(data.reportDatetime) : "";
+  return report
+    ? `今日の予報がまだ届いていません（最後に届いたのは${report}の発表）。時間をおいて開き直してください。`
+    : "いま天気を取得できません。時間をおいて開き直してください。";
+}
+
 export function weatherEmoji(text: string): string {
   const first = text.trim();
   if (first.startsWith("晴")) return "☀️";
@@ -415,11 +429,9 @@ export function NationalWeatherCards({
   data: NationalWeather | null;
   directions?: CityDirections;
 }) {
-  if (!data)
+  if (!data?.cities.length)
     return (
-      <p className="text-sm text-ink dark:text-ink">
-        いま天気を取得できません。時間をおいて開き直してください。
-      </p>
+      <p className="text-sm text-ink dark:text-ink">{noWeatherText(data)}</p>
     );
   return (
     <div className="space-y-3">

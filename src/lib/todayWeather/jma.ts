@@ -3,6 +3,7 @@
  * https://www.jma.go.jp/bosai/forecast/data/forecast/{office}.json
  * 出典の表記は「出典：気象庁」とし、気象庁の天気予報ページへリンクする。
  */
+import { todayInJapan } from "@/utils/japanDate";
 import type { Prefecture } from "./prefectures";
 
 export const JMA_REVALIDATE_SECONDS = 1800;
@@ -132,5 +133,23 @@ export function parseJmaForecast(
     areaName: weatherArea?.area?.name ?? "",
     days,
     pops,
+  };
+}
+
+/**
+ * 予報の日付から「今日」と「明日」を選ぶ（日本時間）。無い日は undefined。
+ *
+ * 並び順で選んではいけない。発表は 5 時・11 時・17 時なので、0 時から 5 時の
+ * 発表までは前の日の 17 時の発表が最新で、その 1 本目は前の日の予報になる。
+ * `parseJmaForecast` には 3 日ぶん（maxDays = 3）を読ませてから渡す。
+ */
+export function pickTodayAndTomorrow(
+  days: readonly JmaDay[],
+  now: Date,
+): { today?: JmaDay; tomorrow?: JmaDay } {
+  const on = (date: string) => days.find((day) => day.date === date);
+  return {
+    today: on(todayInJapan(now)),
+    tomorrow: on(todayInJapan(new Date(now.getTime() + 24 * 3600000))),
   };
 }
