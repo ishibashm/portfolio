@@ -1,7 +1,6 @@
 import type { OriginType, PostalLookup } from "./parsers";
 
 export type LineDeliveryMode = "daily_push" | "reply_only" | "paused";
-export type LineDialogState = "awaiting_star" | "awaiting_origin" | null;
 export type LinePushLogStatus = "sending" | "sent" | "failed" | "skipped";
 
 export interface LineSubscriberRecord {
@@ -14,19 +13,9 @@ export interface LineSubscriberRecord {
   originPref: number | null;
   originLon: number | null;
   deliveryMode: LineDeliveryMode;
-  dialogState: LineDialogState;
   lastPushedDate: string | null;
   createdAt: Date;
   updatedAt: Date;
-}
-
-export interface UpsertDraftInput {
-  userIdHash: string;
-  userIdEnc: Buffer;
-  honmeiStar?: number | null;
-  dialogState: LineDialogState;
-  defaultDeliveryMode: LineDeliveryMode;
-  now: Date;
 }
 
 export interface CompleteRegistrationInput {
@@ -39,6 +28,8 @@ export interface CompleteRegistrationInput {
   originPref: number;
   originLon: number;
   maxPushUsers: number;
+  /** 登録した日（日本時間）。この日は配信しない。 */
+  todayJst: string;
   now: Date;
 }
 
@@ -50,7 +41,6 @@ export interface CompleteRegistrationResult {
 
 export interface LineStore {
   getSubscriber(userIdHash: string): Promise<LineSubscriberRecord | null>;
-  upsertDraft(input: UpsertDraftInput): Promise<LineSubscriberRecord>;
   completeRegistrationWithQuota(
     input: CompleteRegistrationInput,
   ): Promise<CompleteRegistrationResult>;
@@ -59,11 +49,13 @@ export interface LineStore {
     mode: LineDeliveryMode,
     now: Date,
   ): Promise<boolean>;
-  deleteSubscriber(userIdHash: string): Promise<boolean>;
+  /** 登録と配信の記録を、両方消えるか両方残るかのどちらかで消す。 */
+  deleteSubscriberData(userIdHash: string): Promise<void>;
   listDueDailyPushSubscribers(
     todayJst: string,
     limit: number,
   ): Promise<LineSubscriberRecord[]>;
+  /** 送る直前に 1 日 1 回の権利を取る。一覧を読んだ後に削除・停止した人は取れない。 */
   claimDailyPush(
     dayJst: string,
     userIdHash: string,
@@ -105,7 +97,6 @@ type RawSubscriberRow = {
   origin_pref: number | null;
   origin_lon: number | null;
   delivery_mode: string;
-  dialog_state: string | null;
   last_pushed_date: string | null;
   created_at: Date | string;
   updated_at: Date | string;
@@ -128,7 +119,6 @@ function mapSubscriberRow(raw: RawSubscriberRow): LineSubscriberRecord {
     originPref: raw.origin_pref === null ? null : Number(raw.origin_pref),
     originLon: raw.origin_lon === null ? null : Number(raw.origin_lon),
     deliveryMode: raw.delivery_mode as LineDeliveryMode,
-    dialogState: (raw.dialog_state as LineDialogState) ?? null,
     lastPushedDate: raw.last_pushed_date
       ? String(raw.last_pushed_date).trim()
       : null,
@@ -145,6 +135,10 @@ async function resolveDb(injected?: LineDbClient): Promise<LineDbClient> {
 /**
  * Prisma の Raw SQL による LineStore 実装。
  * 5 人上限の割り当ては pg_advisory_xact_lock により同時登録の競合を直列化する。
+ *
+ * 登録した日は last_pushed_date にその日を入れ、翌日から配信する。
+ * 「データ削除」は配信の記録も消すので、これが無いと、消してすぐ登録し直した
+ * 人に同じ日の 2 通目が届き、空いた枠に入った人の分だけ 1 日の人数上限も超える。
  */
 export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
   return {
@@ -161,7 +155,6 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
           origin_pref,
           origin_lon,
           delivery_mode,
-          dialog_state,
           last_pushed_date,
           created_at,
           updated_at
@@ -170,51 +163,6 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
         LIMIT 1
       `;
       return rows[0] ? mapSubscriberRow(rows[0]) : null;
-    },
-
-    async upsertDraft(input) {
-      const db = await resolveDb(injectedDb);
-      const star = input.honmeiStar ?? null;
-      const rows = await db.$queryRaw<RawSubscriberRow[]>`
-        INSERT INTO line_subscribers (
-          user_id_hash,
-          user_id_enc,
-          honmei_star,
-          delivery_mode,
-          dialog_state,
-          created_at,
-          updated_at
-        )
-        VALUES (
-          ${input.userIdHash},
-          ${input.userIdEnc},
-          ${star},
-          ${input.defaultDeliveryMode},
-          ${input.dialogState},
-          ${input.now},
-          ${input.now}
-        )
-        ON CONFLICT (user_id_hash) DO UPDATE
-        SET user_id_enc = EXCLUDED.user_id_enc,
-            honmei_star = COALESCE(EXCLUDED.honmei_star, line_subscribers.honmei_star),
-            dialog_state = EXCLUDED.dialog_state,
-            updated_at = EXCLUDED.updated_at
-        RETURNING
-          user_id_hash,
-          user_id_enc,
-          honmei_star,
-          origin_type,
-          origin_code,
-          origin_label,
-          origin_pref,
-          origin_lon,
-          delivery_mode,
-          dialog_state,
-          last_pushed_date,
-          created_at,
-          updated_at
-      `;
-      return mapSubscriberRow(rows[0]);
     },
 
     async completeRegistrationWithQuota(input) {
@@ -244,7 +192,7 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
             origin_pref,
             origin_lon,
             delivery_mode,
-            dialog_state,
+            last_pushed_date,
             created_at,
             updated_at
           )
@@ -258,7 +206,7 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
             ${input.originPref},
             ${input.originLon},
             ${assignedMode},
-            NULL,
+            ${canDailyPush ? input.todayJst : null},
             ${input.now},
             ${input.now}
           )
@@ -271,6 +219,12 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
               origin_pref = EXCLUDED.origin_pref,
               origin_lon = EXCLUDED.origin_lon,
               delivery_mode = EXCLUDED.delivery_mode,
+              last_pushed_date = CASE
+                WHEN EXCLUDED.delivery_mode = 'daily_push'
+                  AND line_subscribers.delivery_mode <> 'daily_push'
+                THEN EXCLUDED.last_pushed_date
+                ELSE line_subscribers.last_pushed_date
+              END,
               dialog_state = NULL,
               updated_at = EXCLUDED.updated_at
           RETURNING
@@ -283,7 +237,6 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
             origin_pref,
             origin_lon,
             delivery_mode,
-            dialog_state,
             last_pushed_date,
             created_at,
             updated_at
@@ -308,13 +261,20 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
       return count > 0;
     },
 
-    async deleteSubscriber(userIdHash) {
+    async deleteSubscriberData(userIdHash) {
       const db = await resolveDb(injectedDb);
-      const count = await db.$executeRaw`
-        DELETE FROM line_subscribers
-        WHERE user_id_hash = ${userIdHash}
-      `;
-      return count > 0;
+      // 登録を先に消す。配信中（claimDailyPush）なら行の錠で待つので、
+      // そこで入った記録も次の DELETE で消える。
+      await db.$transaction(async (tx) => {
+        await tx.$executeRaw`
+          DELETE FROM line_subscribers
+          WHERE user_id_hash = ${userIdHash}
+        `;
+        await tx.$executeRaw`
+          DELETE FROM line_push_daily_log
+          WHERE user_id_hash = ${userIdHash}
+        `;
+      });
     },
 
     async listDueDailyPushSubscribers(todayJst, limit) {
@@ -331,7 +291,6 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
           origin_pref,
           origin_lon,
           delivery_mode,
-          dialog_state,
           last_pushed_date,
           created_at,
           updated_at
@@ -358,13 +317,17 @@ export function createPrismaLineStore(injectedDb?: LineDbClient): LineStore {
           status,
           created_at
         )
-        VALUES (
+        SELECT
           ${dayJst},
-          ${userIdHash},
+          user_id_hash,
           ${retryKey}::uuid,
           'sending',
-          ${now}
-        )
+          ${now}::timestamptz
+        FROM line_subscribers
+        WHERE user_id_hash = ${userIdHash}
+          AND delivery_mode = 'daily_push'
+          AND (last_pushed_date IS NULL OR last_pushed_date <> ${dayJst})
+        FOR SHARE
         ON CONFLICT (day_jst, user_id_hash) DO NOTHING
         RETURNING user_id_hash
       `;

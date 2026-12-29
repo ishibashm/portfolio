@@ -63,6 +63,15 @@ export type LineBotConfig =
     };
 
 /**
+ * 「毎日吉方位」の登録を受け付けているか。サイトの説明文の切り替えに使う。
+ * 頁はビルド時に作られるので、旗を変えて出し直した時点で文も変わる
+ * （鍵はビルドに渡らないため、ここでは見ない）。
+ */
+export function lineRegistrationOpen(env: Env = process.env): boolean {
+  return env.LINE_BOT_ENABLED === "true";
+}
+
+/**
  * Webhook 応答（Reply API + 登録対話）の有効状態と鍵を読む。
  * LINE_BOT_ENABLED === "true" かつ必須 3 鍵がそろったときだけ有効。
  */
