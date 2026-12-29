@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminDocumentGate } from "@/components/admin/AdminDocumentBoundary";
 
 /**
  * 管理画面は検索に出さない。
@@ -11,5 +12,6 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  // 広告を読み込んだ頁から画面内の移動で来たら、読み直すまで中身を出さない。
+  return <AdminDocumentGate>{children}</AdminDocumentGate>;
 }
