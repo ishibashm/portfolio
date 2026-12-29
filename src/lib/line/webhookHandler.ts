@@ -1,4 +1,5 @@
 import { TtlCache } from "@/lib/apiGuard";
+import { jstToday } from "@/lib/reminders";
 import { replyLineMessage } from "./client";
 import { LINE_EVENT_DEDUPE_TTL_MS, type LineBotConfig } from "./config";
 import { encryptLineUserId, hashLineUserId } from "./crypto";
@@ -7,6 +8,7 @@ import {
   buildAskStarMessage,
   buildAskYearRisshunMessage,
   buildCurrentHourReplyFlexMessage,
+  buildDeleteFailedMessage,
   buildDeletedMessage,
   buildHelpMessage,
   buildNotRegisteredMessage,
@@ -15,9 +17,17 @@ import {
   buildRegistrationCompleteFlexMessage,
   buildTodayReplyFlexMessage,
   buildTomorrowReplyFlexMessage,
+  buildTypeOriginMessage,
   type LineOutboundMessage,
 } from "./flexBuilder";
-import { parseHonmeiInput, resolveOriginInput } from "./parsers";
+import {
+  parseHonmeiInput,
+  resolveOriginInput,
+  splitStarAndOrigin,
+  starDisplayName,
+  type OriginResolveResult,
+  type ResolvedOrigin,
+} from "./parsers";
 import type { LineStore, LineSubscriberRecord } from "./store";
 
 export interface LineWebhookEvent {
@@ -47,6 +57,8 @@ export interface WebhookProcessStats {
   replied: number;
   deleted: number;
   ignored: number;
+  /** 処理に失敗したイベント。1 件でもあれば route が 500 を返す。 */
+  failed: number;
 }
 
 const defaultDedupeCache = new TtlCache<true>(LINE_EVENT_DEDUPE_TTL_MS, 2000);
@@ -84,30 +96,31 @@ async function handleTextOrPostback(params: {
   const { inputText, isPostback, lineUserId, userIdHash, config, store, now } =
     params;
   const cmd = normalizeCommand(inputText);
+
+  // 登録を読めないときでも試せるよう、読む前に扱う。
+  if (!isPostback && ["データ削除", "登録削除", "削除"].includes(cmd)) {
+    try {
+      await store.deleteSubscriberData(userIdHash);
+      return [buildDeletedMessage()];
+    } catch {
+      console.error(
+        JSON.stringify({ severity: "ERROR", event: "line_data_delete_failed" }),
+      );
+      return [buildDeleteFailedMessage()];
+    }
+  }
+
   const existing = await store.getSubscriber(userIdHash);
 
-  // Explicit commands always take precedence over dialog state.
+  // 決まった言葉を、本命星や地名の読み取りより先に見る。
   if (!isPostback) {
     if (["設定", "登録", "はじめる", "設定変更"].includes(cmd)) {
-      const enc = encryptLineUserId(lineUserId, config.keys.encKey, userIdHash);
-      await store.upsertDraft({
-        userIdHash,
-        userIdEnc: enc,
-        dialogState: "awaiting_star",
-        defaultDeliveryMode: existing?.deliveryMode ?? "reply_only",
-        now,
-      });
       return [buildAskStarMessage(false)];
     }
 
     if (["配信停止", "停止"].includes(cmd)) {
       await store.setDeliveryMode(userIdHash, "paused", now);
       return [buildPausedMessage()];
-    }
-
-    if (["データ削除", "登録削除", "削除"].includes(cmd)) {
-      await store.deleteSubscriber(userIdHash);
-      return [buildDeletedMessage()];
     }
 
     if (["今日の方位", "今日"].includes(cmd)) {
@@ -156,110 +169,102 @@ async function handleTextOrPostback(params: {
     }
   }
 
-  // Postback star:<1-9> or dialog awaiting_star
-  if (
-    (isPostback && inputText.startsWith("star:")) ||
-    existing?.dialogState === "awaiting_star"
-  ) {
-    const parsed = parseHonmeiInput(inputText);
-    if (parsed.kind === "star") {
-      const enc = encryptLineUserId(lineUserId, config.keys.encKey, userIdHash);
-      await store.upsertDraft({
-        userIdHash,
-        userIdEnc: enc,
-        honmeiStar: parsed.star,
-        dialogState: "awaiting_origin",
-        defaultDeliveryMode: existing?.deliveryMode ?? "reply_only",
-        now,
-      });
-      return [buildAskOriginMessage(parsed.star)];
-    }
-    if (parsed.kind === "year_ambiguous") {
-      return [
-        buildAskYearRisshunMessage(
-          parsed.year,
-          parsed.beforeRisshun,
-          parsed.afterRisshun,
-        ),
-      ];
-    }
+  const complete = async (star: number, origin: ResolvedOrigin) => {
+    const completed = await store.completeRegistrationWithQuota({
+      userIdHash,
+      userIdEnc: encryptLineUserId(lineUserId, config.keys.encKey, userIdHash),
+      honmeiStar: star,
+      ...origin,
+      maxPushUsers: config.maxPushUsers,
+      todayJst: jstToday(now),
+      now,
+    });
     return [
-      {
-        type: "text",
-        text: "生年月日（例：1985-04-12）または下のボタンから本命星を選んでください。",
-        quickReply: buildAskStarMessage(false).quickReply,
-      },
+      buildRegistrationCompleteFlexMessage({
+        honmeiStar: star,
+        origin,
+        deliveryMode: completed.assignedMode,
+        quotaExceeded: completed.quotaExceeded,
+      }),
     ];
+  };
+
+  if (isPostback) {
+    const register = /^reg:([1-9]):((?:city|pref|area):[a-z0-9]+)$/.exec(
+      inputText,
+    );
+    if (register) {
+      const star = Number(register[1]);
+      const resolved = await resolveOriginInput(`origin:${register[2]}`);
+      return resolved.kind === "resolved"
+        ? complete(star, resolved.origin)
+        : [buildAskOriginMessage(star)];
+    }
+    const typing = /^typing:([1-9])$/.exec(inputText);
+    if (typing) return [buildTypeOriginMessage(Number(typing[1]))];
   }
 
-  // Postback origin:* or dialog awaiting_origin
-  if (
-    ((isPostback && inputText.startsWith("origin:")) ||
-      existing?.dialogState === "awaiting_origin") &&
-    existing?.honmeiStar !== null &&
-    existing?.honmeiStar !== undefined
-  ) {
+  // 本命星と出発地が 1 通にそろっている
+  const both = splitStarAndOrigin(inputText);
+  if (both) {
     const resolved = await resolveOriginInput(
-      inputText,
+      both.originText,
       store.lookupPostalCode,
     );
-    if (resolved.kind === "resolved") {
-      const enc = encryptLineUserId(lineUserId, config.keys.encKey, userIdHash);
-      const completed = await store.completeRegistrationWithQuota({
-        userIdHash,
-        userIdEnc: enc,
-        honmeiStar: existing.honmeiStar,
-        originType: resolved.origin.originType,
-        originCode: resolved.origin.originCode,
-        originLabel: resolved.origin.originLabel,
-        originPref: resolved.origin.originPref,
-        originLon: resolved.origin.originLon,
-        maxPushUsers: config.maxPushUsers,
-        now,
-      });
-      return [
-        buildRegistrationCompleteFlexMessage({
-          honmeiStar: existing.honmeiStar,
-          origin: {
-            originLabel: resolved.origin.originLabel,
-            originPref: resolved.origin.originPref,
-          },
-          deliveryMode: completed.assignedMode,
-          quotaExceeded: completed.quotaExceeded,
-        }),
-      ];
-    }
-    if (resolved.kind === "ambiguous") {
-      return [buildOriginCandidatesMessage(resolved.candidates)];
-    }
-    if (resolved.kind === "too_many") {
-      return [
-        {
-          type: "text",
-          text: `候補が ${resolved.count} 件見つかりました。都道府県名もあわせて送ってください（例：東京都府中市、神奈川県横浜市）。`,
-          quickReply: buildAskOriginMessage(existing.honmeiStar).quickReply,
-        },
-      ];
-    }
-    if (resolved.kind === "postal_unavailable") {
-      return [
-        {
-          type: "text",
-          text: "いま郵便番号の検索が混み合っています。都道府県名・市区町村名、または下の代表都市から選んでください。",
-          quickReply: buildAskOriginMessage(existing.honmeiStar).quickReply,
-        },
-      ];
-    }
+    return resolved.kind === "resolved"
+      ? complete(both.star, resolved.origin)
+      : [originRetryMessage(resolved, both.star)];
+  }
+
+  // 本命星だけ。何も保存せず、次のボタンに本命星を持たせる
+  const parsed = parseHonmeiInput(inputText);
+  if (parsed.kind === "star") return [buildAskOriginMessage(parsed.star)];
+  if (parsed.kind === "year_ambiguous") {
     return [
-      {
-        type: "text",
-        text: "その地名を見つけられませんでした。代表都市・都道府県名・市区町村名・7桁郵便番号のいずれかを送ってください。",
-        quickReply: buildAskOriginMessage(existing.honmeiStar).quickReply,
-      },
+      buildAskYearRisshunMessage(
+        parsed.year,
+        parsed.beforeRisshun,
+        parsed.afterRisshun,
+      ),
     ];
   }
 
-  return [buildHelpMessage()];
+  // 出発地だけ。同じく、次のボタンに出発地を持たせて本命星を尋ねる
+  const resolved = await resolveOriginInput(inputText, store.lookupPostalCode);
+  if (resolved.kind === "resolved") {
+    return [buildAskStarMessage(false, resolved.origin)];
+  }
+  if (resolved.kind !== "not_found") return [originRetryMessage(resolved)];
+  if (isRegistered(existing)) return [buildHelpMessage()];
+  return [
+    {
+      type: "text",
+      text: "生年月日（例：1985-04-12）を送るか、下のボタンから本命星を選んでください。",
+      quickReply: buildAskStarMessage(false).quickReply,
+    },
+  ];
+}
+
+/** 出発地を 1 つに決められなかったときの返事。本命星が分かっていれば引き継ぐ。 */
+function originRetryMessage(
+  result: Exclude<OriginResolveResult, { kind: "resolved" }>,
+  star?: number,
+): LineOutboundMessage {
+  if (result.kind === "ambiguous") {
+    return buildOriginCandidatesMessage(result.candidates, star);
+  }
+  const prefix = star ? `${starDisplayName(star)}／` : "";
+  const text =
+    result.kind === "too_many"
+      ? `候補が ${result.count} 件見つかりました。都道府県名もあわせて送ってください（例：${prefix}東京都府中市）。`
+      : result.kind === "postal_unavailable"
+        ? `いま郵便番号の検索が混み合っています。都道府県名か市区町村名で送ってください（例：${prefix}渋谷区）。`
+        : `その地名を見つけられませんでした。都道府県名・市区町村名・7桁郵便番号のいずれかで送ってください（例：${prefix}渋谷区）。`;
+  return {
+    type: "text",
+    text,
+    ...(star ? { quickReply: buildAskOriginMessage(star).quickReply } : {}),
+  };
 }
 
 export async function processLineWebhookEvents(params: {
@@ -285,40 +290,26 @@ export async function processLineWebhookEvents(params: {
     replied: 0,
     deleted: 0,
     ignored: 0,
+    failed: 0,
   };
 
-  for (const event of events) {
-    if (event.webhookEventId) {
-      if (dedupeCache.get(event.webhookEventId, now.getTime())) {
-        stats.deduped++;
-        continue;
-      }
-      dedupeCache.set(event.webhookEventId, true, now.getTime());
-    }
-
+  const processEvent = async (event: LineWebhookEvent): Promise<void> => {
     const lineUserId = event.source?.userId;
     if (!lineUserId) {
       stats.ignored++;
-      continue;
+      return;
     }
     const userIdHash = hashLineUserId(config.keys.idKey, lineUserId);
 
     if (event.type === "unfollow") {
-      await store.deleteSubscriber(userIdHash);
+      await store.deleteSubscriberData(userIdHash);
       stats.deleted++;
       stats.processed++;
-      continue;
+      return;
     }
 
     if (event.type === "follow") {
-      const enc = encryptLineUserId(lineUserId, config.keys.encKey, userIdHash);
-      await store.upsertDraft({
-        userIdHash,
-        userIdEnc: enc,
-        dialogState: "awaiting_star",
-        defaultDeliveryMode: "reply_only",
-        now,
-      });
+      // ここでは何も保存しない（登録が終わるまで識別子を持たない）。
       if (event.replyToken) {
         const res = await replyLineMessage(
           config.accessToken,
@@ -329,7 +320,7 @@ export async function processLineWebhookEvents(params: {
         if (res.ok) stats.replied++;
       }
       stats.processed++;
-      continue;
+      return;
     }
 
     if (event.type === "postback" && event.postback?.data) {
@@ -352,7 +343,7 @@ export async function processLineWebhookEvents(params: {
         if (res.ok) stats.replied++;
       }
       stats.processed++;
-      continue;
+      return;
     }
 
     if (event.type === "message") {
@@ -370,7 +361,7 @@ export async function processLineWebhookEvents(params: {
           if (res.ok) stats.replied++;
         }
         stats.processed++;
-        continue;
+        return;
       }
 
       const messages = await handleTextOrPostback({
@@ -392,10 +383,26 @@ export async function processLineWebhookEvents(params: {
         if (res.ok) stats.replied++;
       }
       stats.processed++;
-      continue;
+      return;
     }
 
     stats.ignored++;
+  };
+
+  for (const event of events) {
+    const id = event.webhookEventId;
+    if (id && dedupeCache.get(id, now.getTime())) {
+      stats.deduped++;
+      continue;
+    }
+    try {
+      await processEvent(event);
+      // 処理できたものだけ覚える。先に覚えると、友だち解除の削除に失敗した
+      // イベントが再送されても「処理済み」として捨て、登録が残る。
+      if (id) dedupeCache.set(id, true, now.getTime());
+    } catch {
+      stats.failed++;
+    }
   }
 
   return stats;

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { UserRound } from "lucide-react";
 import { AccountPanel } from "@/components/account/AccountPanel";
 import { RemindersPanel } from "@/components/account/RemindersPanel";
+import { lineRegistrationOpen } from "@/lib/line/config";
 import { pageOpenGraph } from "@/lib/siteUrl";
 
 /**
@@ -58,7 +59,7 @@ export default function Page() {
           </p>
         </header>
 
-        <AccountPanel />
+        <AccountPanel lineOpen={lineRegistrationOpen()} />
 
         <RemindersPanel />
 
