@@ -19,7 +19,6 @@ const {
   getUser,
   queryRaw,
   userConfigCount,
-  favCount,
   histCount,
   simCount,
   loadGcpBillingCost,
@@ -27,7 +26,6 @@ const {
   getUser: vi.fn(),
   queryRaw: vi.fn(),
   userConfigCount: vi.fn(),
-  favCount: vi.fn(),
   histCount: vi.fn(),
   simCount: vi.fn(),
   loadGcpBillingCost: vi.fn(),
@@ -41,7 +39,6 @@ vi.mock("@/lib/prisma", () => ({
   default: {
     $queryRaw: queryRaw,
     user_configs: { count: userConfigCount },
-    favoriteProperty: { count: favCount },
     relocationHistory: { count: histCount },
     relocationSimulation: { count: simCount },
   },
@@ -199,7 +196,6 @@ describe("metrics summary の認可", () => {
       .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(3)
       .mockResolvedValueOnce(7);
-    favCount.mockResolvedValue(6);
     histCount.mockResolvedValue(4);
     simCount.mockResolvedValue(2);
 
@@ -244,7 +240,7 @@ describe("metrics summary の認可", () => {
 
     expect(d.registeredUsers).toBe(10);
     expect(d.newUsers.beforeTracking).toBe(7);
-    expect(d.usage).toEqual({ favorites: 6, histories: 4, simulations: 2 });
+    expect(d.usage).toEqual({ histories: 4, simulations: 2 });
     expect(d.externalApi).toEqual({
       status: "ok",
       message: null,
@@ -349,7 +345,6 @@ describe("metrics summary の認可", () => {
       .mockResolvedValueOnce([{ n: BigInt(0) }])
       .mockResolvedValueOnce([{ since: null }]);
     userConfigCount.mockResolvedValue(0);
-    favCount.mockResolvedValue(0);
     histCount.mockResolvedValue(0);
     simCount.mockResolvedValue(0);
 
@@ -372,7 +367,6 @@ describe("metrics summary の認可", () => {
       rows: [],
     });
     expect(json.data.usage).toEqual({
-      favorites: 0,
       histories: 0,
       simulations: 0,
     });

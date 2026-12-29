@@ -178,7 +178,6 @@ export async function GET(request: Request) {
       newUsers7d,
       newUsers30d,
       usersBeforeTracking,
-      favoritesTotal,
       historiesTotal,
       simulationsTotal,
       blogPaths,
@@ -257,7 +256,6 @@ export async function GET(request: Request) {
       prisma.user_configs.count({ where: { created_at: { gte: ago30 } } }),
       prisma.user_configs.count({ where: { created_at: null } }),
       // 機能の利用量。件数だけで、誰のものかは出さない。
-      prisma.favoriteProperty.count(),
       prisma.relocationHistory.count(),
       prisma.relocationSimulation.count(),
       // ── ブログの効果検証 ──
@@ -404,7 +402,6 @@ export async function GET(request: Request) {
           beforeTracking: usersBeforeTracking,
         },
         usage: {
-          favorites: favoritesTotal,
           histories: historiesTotal,
           simulations: simulationsTotal,
         },
