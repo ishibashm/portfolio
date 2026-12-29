@@ -11,6 +11,11 @@ import {
   type UserSpot,
 } from "@/lib/userSpots";
 import { deleteAccountData } from "@/lib/accountData";
+import {
+  MAX_SPOT_MEMO_LENGTH,
+  normalizeSpotMemo,
+  normalizeSpotUrl,
+} from "@/lib/userSpotKey";
 
 /*
   端末（localStorage）と DB の同期。
@@ -312,5 +317,150 @@ describe("一括削除のあと", () => {
     await erase();
     addUserSpot({ name: "新しい場所", lat: 36.5, lon: 138.2 });
     await vi.waitFor(() => expect(db.size).toBe(1));
+  });
+});
+
+/**
+ * URL とメモを失わないこと。サーバーは API と同じ整え方をする代用品。
+ */
+describe("URL とメモの同期", () => {
+  const URL_A = "https://example.com/room/1";
+  const db = new Map<string, UserSpot>();
+  let posts: UserSpot[] = [];
+  /** POST の結果。lost はサーバーに保存されたが応答が届かない場合 */
+  let mode: "ok" | "lost" | number = "ok";
+  let serial = 0;
+  let onPost: (() => void) | null = null;
+
+  beforeEach(() => {
+    db.clear();
+    posts = [];
+    mode = "ok";
+    serial = 0;
+    onPost = null;
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method !== "POST")
+        return jsonResponse({ spots: [...db.values()] });
+      const body = JSON.parse(String(init.body)) as UserSpot;
+      posts.push(body);
+      onPost?.();
+      if (typeof mode === "number") return jsonResponse({}, mode);
+      const key = `${body.lat},${body.lon}`;
+      const saved: UserSpot = {
+        ...body,
+        url: normalizeSpotUrl(body.url),
+        memo: normalizeSpotMemo(body.memo),
+        id: db.get(key)?.id ?? `cserver${++serial}`,
+        createdAt: "2026-09-13T00:00:00.000Z",
+      };
+      db.set(key, saved);
+      if (mode === "lost") throw new Error("disconnected");
+      return jsonResponse({ spot: saved });
+    });
+  });
+
+  /** 頁を開き直して同期する */
+  async function reopen() {
+    resetUserSpotsSyncForTest();
+    await syncUserSpots();
+  }
+  const local = () => readUserSpots()[0];
+  const onServer = () => [...db.values()][0];
+
+  it("ログイン前の地点は、URL とメモごと保存され、開き直しても残る", async () => {
+    seedLocal([spot({ url: URL_A, memo: "2LDK\n駅8分" })]);
+    await reopen();
+    expect(onServer()).toMatchObject({
+      name: "実家",
+      lat: 35.1,
+      lon: 139.1,
+      url: URL_A,
+      memo: "2LDK\n駅8分",
+    });
+    await reopen();
+    expect(local()).toMatchObject({ url: URL_A, memo: "2LDK\n駅8分" });
+  });
+
+  it.each([400, 409, 429, 503, "lost"] as const)(
+    "保存できなくても（%s）端末に残り、次に開いたとき保存される",
+    async (failure) => {
+      seedLocal([spot({ url: URL_A, memo: "メモ" })]);
+      mode = failure;
+      await reopen();
+      expect(local()).toMatchObject({ url: URL_A, memo: "メモ" });
+      mode = "ok";
+      await reopen();
+      expect(onServer()).toMatchObject({ url: URL_A, memo: "メモ" });
+      expect(local()).toMatchObject({ url: URL_A, memo: "メモ" });
+    },
+  );
+
+  it("サーバーが受け付けない URL や長いメモは、端末に元のまま残る", async () => {
+    const memo = "あ".repeat(MAX_SPOT_MEMO_LENGTH + 20);
+    seedLocal([spot({ url: "http://example.com/a", memo })]);
+    await reopen();
+    await reopen();
+    expect(onServer().url).toBeNull();
+    expect(onServer().memo).toHaveLength(MAX_SPOT_MEMO_LENGTH);
+    expect(local()).toMatchObject({ url: "http://example.com/a", memo });
+    expect(posts).toHaveLength(1);
+  });
+
+  it("サーバーに同じ地点があれば、空いている欄だけ端末の値で埋める", async () => {
+    db.set("35.1,139.1", spot({ id: "cs", name: "サーバー名", memo: "先" }));
+    seedLocal([spot({ url: URL_A, memo: "端末" })]);
+    await reopen();
+    const expected = { name: "サーバー名", url: URL_A, memo: "先" };
+    expect(onServer()).toMatchObject(expected);
+    expect(local()).toMatchObject(expected);
+  });
+
+  it("保存済みの地点を直した内容は、送れなくても次に開いたとき保存される", async () => {
+    seedLocal([spot()]);
+    await reopen();
+    mode = 503;
+    addUserSpot({ name: "実家", lat: 35.1, lon: 139.1, url: URL_A });
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    mode = "ok";
+    await reopen();
+    expect(onServer().url).toBe(URL_A);
+    expect(local().url).toBe(URL_A);
+    /* 送り終えたら、もう送らない */
+    await reopen();
+    expect(posts).toHaveLength(3);
+  });
+
+  it("送っている間に直した内容も失わない", async () => {
+    seedLocal([spot()]);
+    onPost = () => {
+      onPost = null;
+      addUserSpot({ name: "実家", lat: 35.1, lon: 139.1, memo: "後から" });
+    };
+    await reopen();
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    await reopen();
+    expect(onServer().memo).toBe("後から");
+    expect(local().memo).toBe("後から");
+  });
+
+  it("別の端末で空にした欄は、この端末でも空になる", async () => {
+    seedLocal([spot({ url: URL_A, memo: "メモ" })]);
+    await reopen();
+    db.set("35.1,139.1", { ...onServer(), url: null, memo: null });
+    await reopen();
+    expect(local()).toMatchObject({ url: null, memo: null });
+  });
+
+  it("よそで消された地点は、直した内容が残っていても自動では送らない", async () => {
+    seedLocal([spot()]);
+    await reopen();
+    mode = 503;
+    addUserSpot({ name: "実家", lat: 35.1, lon: 139.1, url: URL_A });
+    await vi.waitFor(() => expect(posts).toHaveLength(2));
+    mode = "ok";
+    db.clear();
+    await reopen();
+    expect(db.size).toBe(0);
+    expect(local().url).toBe(URL_A);
   });
 });

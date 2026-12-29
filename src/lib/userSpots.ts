@@ -4,7 +4,9 @@ import { useEffect, useSyncExternalStore } from "react";
 import { hasAuthCookie } from "@/lib/authCookie";
 import {
   MAX_USER_SPOTS as SHARED_MAX,
+  normalizeSpotMemo,
   normalizeSpotName,
+  normalizeSpotUrl,
   pointKey,
 } from "@/lib/userSpotKey";
 
@@ -62,6 +64,11 @@ export interface UserSpot {
   memo?: string | null;
   /** 登録した日時（ISO）。並びに使う */
   createdAt: string;
+  /**
+   * サーバーに載せたあと端末で直し、まだ送れていない。端末の控えだけが持つ。
+   * これが無いと、送れなかった変更が次の同期でサーバーの古い内容に戻る。
+   */
+  pending?: boolean;
 }
 
 const EMPTY: readonly UserSpot[] = Object.freeze([]);
@@ -105,6 +112,7 @@ export function parseUserSpots(raw: string | null): UserSpot[] {
       url: typeof o.url === "string" ? o.url : null,
       memo: typeof o.memo === "string" ? o.memo : null,
       createdAt: typeof o.createdAt === "string" ? o.createdAt : "",
+      ...(o.pending === true ? { pending: true } : {}),
     });
   }
   return out.slice(0, MAX_USER_SPOTS);
@@ -151,6 +159,7 @@ export function withUserSpot(
       name,
       ...(spot.url !== undefined ? { url: spot.url || null } : {}),
       ...(spot.memo !== undefined ? { memo: spot.memo || null } : {}),
+      ...(isUnsentSpot(next[idx]) ? {} : { pending: true }),
     };
     return { list: next, added: false, reason: "renamed" };
   }
@@ -230,15 +239,7 @@ export function addUserSpot(spot: {
   write(r.list);
   /* 端末に書けたものだけ送る（上限で入らなかったものは送らない） */
   if (r.added || r.reason === "renamed") {
-    const saved = r.list.find((s) => sameSpot(s, spot));
-    void pushSpot({
-      id: saved?.id,
-      name: normalizeSpotName(spot.name),
-      lat: spot.lat,
-      lon: spot.lon,
-      url: spot.url ?? null,
-      memo: spot.memo ?? null,
-    });
+    void pushSpot(spot);
   }
   return r;
 }
@@ -279,22 +280,73 @@ export function isUnsentSpot(spot: Pick<UserSpot, "id">): boolean {
 /** 応答が返らないまま順番を握り続けないための打ち切り。 */
 const REQUEST_TIMEOUT_MS = 15_000;
 
+let tabQueue: Promise<unknown> = Promise.resolve();
+
 /**
  * 地点の送受信と一括削除を、同じブラウザの全タブで 1 つずつ行う。
  *
  * 一括削除の最中に別のタブ（や直前に開いた地図）が送信を続けていると、
- * サーバーが消した直後に届いて復活する。Web Locks が無い環境では素通しする。
+ * サーバーが消した直後に届いて復活する。Web Locks が無い環境では、同じタブの
+ * 中だけで順番を守る。
  */
 export async function withUserSpotsLock<T>(run: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !navigator.locks) return run();
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    const turn = tabQueue.then(run);
+    tabQueue = turn.catch(() => undefined);
+    return turn;
+  }
   return navigator.locks.request("user-spots", run);
+}
+
+/**
+ * サーバーの値を採るか。**サーバーが整えて欠けただけなら、端末の元の値を残す。**
+ * https でない URL は null に、長いメモは途中までになって返ってくる。
+ */
+function keepOriginal(
+  local: string | null | undefined,
+  server: string | null | undefined,
+  normalize: (raw: unknown) => string | null,
+): string | null {
+  return (normalize(local) === (server ?? null) ? local : server) ?? null;
+}
+
+/** 同じ地点が両方にあるとき。send は、端末の内容をサーバーへ送る必要があるか。 */
+function mergeSameSpot(
+  local: UserSpot,
+  server: UserSpot,
+): { spot: UserSpot; send: boolean } {
+  /* 直したまま送れていない。端末の内容が新しい */
+  if (local.pending)
+    return {
+      spot: { ...local, id: server.id, createdAt: server.createdAt },
+      send: true,
+    };
+  /* まだ載せたことのない控え。サーバーで空いている欄だけ端末の値で埋める */
+  const unsent = isUnsentSpot(local);
+  const fillUrl = unsent && !server.url && !!normalizeSpotUrl(local.url);
+  const fillMemo = unsent && !server.memo && !!normalizeSpotMemo(local.memo);
+  const send = fillUrl || fillMemo;
+  return {
+    spot: {
+      ...server,
+      url: fillUrl
+        ? local.url
+        : keepOriginal(local.url, server.url, normalizeSpotUrl),
+      memo: fillMemo
+        ? local.memo
+        : keepOriginal(local.memo, server.memo, normalizeSpotMemo),
+      ...(send ? { pending: true } : {}),
+    },
+    send,
+  };
 }
 
 /**
  * 端末の一覧とサーバーの一覧を合わせる。**純粋関数**（テストのため）。
  *
  * - 同じ地点（5 桁で丸めた鍵）は 1 件にする。**名前はサーバー側を採る**
- *   （そちらが後から意図して保存された値）
+ *   （そちらが後から意図して保存された値）。端末で直してまだ送れていない
+ *   ものだけは端末側を採る（`mergeSameSpot`）
  * - 端末にしか無い地点のうち、まだ載せたことのないものだけ「送る」側に
  *   入れる。載せたことがあるのに無いものは、よそで消された地点。画面を
  *   開いただけでは端末から消さず、送り直しもしない
@@ -312,7 +364,13 @@ export function mergeUserSpots(
   const toPush: UserSpot[] = [];
   for (const s of local) {
     const key = pointKey(s.lat, s.lon);
-    if (byKey.has(key)) continue;
+    const existing = byKey.get(key);
+    if (existing) {
+      const { spot, send } = mergeSameSpot(s, existing);
+      byKey.set(key, spot);
+      if (send) toPush.push(spot);
+      continue;
+    }
     if (byKey.size >= max) break;
     byKey.set(key, s);
     if (isUnsentSpot(s)) toPush.push(s);
@@ -359,29 +417,23 @@ function parseServerSpots(data: unknown): UserSpot[] {
 }
 
 /**
- * 1 件をサーバーへ。保存された行（id はサーバーが決める）を返す。
+ * その座標の地点を、**端末にあるとおりに**サーバーへ送る。
+ *
+ * 送る内容は順番が来てから端末を読んで決める。待つ間に消した地点（一括削除
+ * など）は送らず、直した地点は直した内容で送る。
  *
  * **戻ってきた id で端末側の id を差し替える。**端末で作る id は
  * その端末だけのもので、これをしないと**消しても DB に残る**
  * （DELETE は id で指すため）。
  */
-async function pushSpot(spot: {
-  id?: string;
-  name: string;
-  lat: number;
-  lon: number;
-  url?: string | null;
-  memo?: string | null;
-}): Promise<UserSpot | null> {
-  if (remote === "off") return null;
-  return withUserSpotsLock(() => sendSpot(spot));
+async function pushSpot(point: { lat: number; lon: number }): Promise<void> {
+  if (remote === "off") return;
+  await withUserSpotsLock(() => sendSpot(point));
 }
 
-async function sendSpot(
-  spot: Parameters<typeof pushSpot>[0],
-): Promise<UserSpot | null> {
-  /* 順番を待つ間に端末から消えた地点（一括削除など）は送らない */
-  if (spot.id && !readUserSpots().some((s) => s.id === spot.id)) return null;
+async function sendSpot(point: { lat: number; lon: number }): Promise<void> {
+  const spot = readUserSpots().find((s) => sameSpot(s, point));
+  if (!spot) return;
   try {
     const res = await fetch("/api/spots", {
       method: "POST",
@@ -399,31 +451,37 @@ async function sendSpot(
     });
     if (res.status === 401) {
       remote = "off";
-      return null;
+      return;
     }
-    if (!res.ok) return null;
+    if (!res.ok) return;
     remote = "on";
     const data = (await res.json()) as { spot?: unknown };
     const [saved] = parseServerSpots({ spots: [data.spot] });
-    if (saved && spot.id && saved.id !== spot.id)
-      replaceLocalId(spot.id, saved);
-    return saved ?? null;
+    if (saved) markSent(spot, saved);
   } catch {
     /* 通信の失敗。端末の値は書けているので画面はそのまま */
-    return null;
   }
 }
 
-/** 端末側の 1 件を、サーバーが決めた id と作成時刻に差し替える。 */
-function replaceLocalId(localId: string, saved: UserSpot): void {
+/**
+ * 送れた 1 件に、サーバーの id と作成時刻を入れる。**名前・URL・メモは端末の
+ * まま。**送っている間に直されていたら、まだ送れていない印を付ける。
+ */
+function markSent(sent: UserSpot, saved: UserSpot): void {
   const list = readUserSpots();
-  if (!list.some((s) => s.id === localId)) return;
+  if (!list.some((s) => s.id === sent.id)) return;
   write(
-    list.map((s) =>
-      s.id === localId
-        ? { ...s, id: saved.id, createdAt: saved.createdAt || s.createdAt }
-        : s,
-    ),
+    list.map((s) => {
+      if (s.id !== sent.id) return s;
+      const edited =
+        s.name !== sent.name || s.url !== sent.url || s.memo !== sent.memo;
+      return {
+        ...s,
+        id: saved.id,
+        createdAt: saved.createdAt || s.createdAt,
+        pending: edited || undefined,
+      };
+    }),
   );
 }
 
@@ -459,7 +517,7 @@ export function syncUserSpots(): Promise<void> {
       /* 端末にしか無かった地点を上げる。1 件ずつ順に送る（まとめて
          投げると、上限に当たったときにどれが入ったか分からない） */
       for (const s of toPush) {
-        await pushSpot({ id: s.id, name: s.name, lat: s.lat, lon: s.lon });
+        await pushSpot(s);
       }
     } catch {
       /* 通信の失敗。端末の値だけで動く */
