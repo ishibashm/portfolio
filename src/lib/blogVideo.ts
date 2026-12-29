@@ -5,6 +5,20 @@ export function isValidYouTubeId(id: unknown): id is string {
   );
 }
 
+const DEFAULT_NARRATION = "VOICEVOX:玄野武宏";
+
+/** 既定の声と違う動画だけを書く。概要欄のクレジットと同じ表記にする。 */
+const IRODORI_NARRATION =
+  "Irodori-TTS v4.1-Small（Aratako・MIT）による合成音声";
+const NARRATION_BY_VIDEO: Readonly<Record<string, string>> = {
+  "_6fYdnZ-aZ4": IRODORI_NARRATION,
+  "5TZk7_KZHv8": IRODORI_NARRATION,
+};
+
+export function videoNarration(youtubeId: string): string {
+  return NARRATION_BY_VIDEO[youtubeId] ?? DEFAULT_NARRATION;
+}
+
 /** Frontmatter wins; otherwise recognize explicit embed URLs, not ordinary references. */
 export function blogCardVideoId(post: {
   youtubeId?: string;
