@@ -25,6 +25,9 @@ import {
  * 端末だけにあった地点がサーバーへ移る、ということなので、利用者の依頼
  * 「お気に入りの場所も DB に保存してほしい」の範囲であることを明記しておく。
  *
+ * **一度サーバーに載った地点は、自動では送り直さない**（`isUnsentSpot`）。
+ * 別の端末で消した地点や一括削除した地点が、この端末の控えから戻るため。
+ *
  * ## 形
  *
  * `useSyncExternalStore` で読む（map_theme と同じ作法。効果の中で
@@ -263,11 +266,39 @@ let remote: "unknown" | "on" | "off" = "unknown";
 let pulled: Promise<void> | null = null;
 
 /**
+ * まだサーバーに載せたことのない地点か。
+ *
+ * 端末で作る id は「時刻-乱数」で必ず `-` を含み（`withUserSpot`）、サーバーの
+ * id（cuid）は含まない。載せたときに id を差し替えているので、id の形だけで
+ * 見分けられ、印の無い古い控えにも効く。
+ */
+export function isUnsentSpot(spot: Pick<UserSpot, "id">): boolean {
+  return spot.id.includes("-");
+}
+
+/** 応答が返らないまま順番を握り続けないための打ち切り。 */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/**
+ * 地点の送受信と一括削除を、同じブラウザの全タブで 1 つずつ行う。
+ *
+ * 一括削除の最中に別のタブ（や直前に開いた地図）が送信を続けていると、
+ * サーバーが消した直後に届いて復活する。Web Locks が無い環境では素通しする。
+ */
+export async function withUserSpotsLock<T>(run: () => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) return run();
+  return navigator.locks.request("user-spots", run);
+}
+
+/**
  * 端末の一覧とサーバーの一覧を合わせる。**純粋関数**（テストのため）。
  *
  * - 同じ地点（5 桁で丸めた鍵）は 1 件にする。**名前はサーバー側を採る**
  *   （そちらが後から意図して保存された値）
- * - 端末にしか無い地点は「送る」側に入れる。上限を超える分は送らない
+ * - 端末にしか無い地点のうち、まだ載せたことのないものだけ「送る」側に
+ *   入れる。載せたことがあるのに無いものは、よそで消された地点。画面を
+ *   開いただけでは端末から消さず、送り直しもしない
+ * - 上限を超える分は送らない
  * - 並びは登録した順
  */
 export function mergeUserSpots(
@@ -284,7 +315,7 @@ export function mergeUserSpots(
     if (byKey.has(key)) continue;
     if (byKey.size >= max) break;
     byKey.set(key, s);
-    toPush.push(s);
+    if (isUnsentSpot(s)) toPush.push(s);
   }
 
   const list = [...byKey.values()].sort((a, b) =>
@@ -343,6 +374,14 @@ async function pushSpot(spot: {
   memo?: string | null;
 }): Promise<UserSpot | null> {
   if (remote === "off") return null;
+  return withUserSpotsLock(() => sendSpot(spot));
+}
+
+async function sendSpot(
+  spot: Parameters<typeof pushSpot>[0],
+): Promise<UserSpot | null> {
+  /* 順番を待つ間に端末から消えた地点（一括削除など）は送らない */
+  if (spot.id && !readUserSpots().some((s) => s.id === spot.id)) return null;
   try {
     const res = await fetch("/api/spots", {
       method: "POST",
@@ -356,6 +395,7 @@ async function pushSpot(spot: {
         url: spot.url ?? "",
         memo: spot.memo ?? "",
       }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (res.status === 401) {
       remote = "off";
@@ -401,18 +441,21 @@ export function syncUserSpots(): Promise<void> {
       return;
     }
     try {
-      const res = await fetch("/api/spots", {
-        headers: { accept: "application/json" },
+      /* 読んでから端末に書くまでを一続きにする。間に一括削除が入ると、
+         消した地点を端末に書き戻してしまう */
+      const toPush = await withUserSpotsLock(async () => {
+        const res = await fetch("/api/spots", {
+          headers: { accept: "application/json" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        if (res.status === 401) remote = "off";
+        if (!res.ok) return [];
+        remote = "on";
+        const server = parseServerSpots(await res.json());
+        const merged = mergeUserSpots(readUserSpots(), server);
+        write(merged.list);
+        return merged.toPush;
       });
-      if (res.status === 401) {
-        remote = "off";
-        return;
-      }
-      if (!res.ok) return;
-      remote = "on";
-      const server = parseServerSpots(await res.json());
-      const { list, toPush } = mergeUserSpots(readUserSpots(), server);
-      write(list);
       /* 端末にしか無かった地点を上げる。1 件ずつ順に送る（まとめて
          投げると、上限に当たったときにどれが入ったか分からない） */
       for (const s of toPush) {

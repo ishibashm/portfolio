@@ -10,6 +10,7 @@ import {
   USER_SPOTS_STORAGE_KEY,
   type UserSpot,
 } from "@/lib/userSpots";
+import { deleteAccountData } from "@/lib/accountData";
 
 /*
   端末（localStorage）と DB の同期。
@@ -79,6 +80,14 @@ describe("端末とサーバーの突き合わせ（純粋関数）", () => {
     const { list, toPush } = mergeUserSpots(local, []);
     expect(list).toHaveLength(1);
     expect(toPush.map((s) => s.id)).toEqual(["local-2"]);
+  });
+
+  it("載せたことのある地点は、サーバーに無くても送り直さない", () => {
+    /* 別の端末で一括削除・1 件削除した地点。端末からは勝手に消さない */
+    const local = [spot({ id: "cm5abc0000server", lat: 36.5, lon: 138.2 })];
+    const { list, toPush } = mergeUserSpots(local, []);
+    expect(list).toHaveLength(1);
+    expect(toPush).toEqual([]);
   });
 
   it("上限を超える分は送らない", () => {
@@ -188,5 +197,120 @@ describe("同期のふるまい", () => {
     );
     await syncUserSpots();
     expect(readUserSpots().map((s) => s.id)).toEqual(["ok"]);
+  });
+});
+
+/**
+ * 一括削除のあとに地点が戻らないこと。サーバーは手元の Map で代用する。
+ */
+describe("一括削除のあと", () => {
+  const db = new Map<string, UserSpot>();
+  let failDelete = false;
+  let serial = 0;
+  /** POST がサーバーに届く直前に挟む処理 */
+  let beforePost: (() => void) | null = null;
+
+  beforeEach(() => {
+    db.clear();
+    failDelete = false;
+    serial = 0;
+    beforePost = null;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/annai/go") return jsonResponse({});
+      if (url === "/api/user-config") {
+        if (failDelete) return jsonResponse({}, 500);
+        db.clear();
+        return jsonResponse({ success: true });
+      }
+      if (init?.method === "POST") {
+        beforePost?.();
+        await new Promise((r) => setTimeout(r, 5));
+        const body = JSON.parse(String(init.body)) as UserSpot;
+        const key = `${body.lat},${body.lon}`;
+        const saved = {
+          ...body,
+          id: db.get(key)?.id ?? `cserver${++serial}`,
+          createdAt: "2026-09-13T00:00:00.000Z",
+        };
+        db.set(key, saved);
+        return jsonResponse({ spot: saved });
+      }
+      return jsonResponse({ spots: [...db.values()] });
+    });
+  });
+
+  const erase = () => deleteAccountData(fetch, localStorage);
+
+  /** 全タブで共有される Web Locks の代わり（1 つずつ順に走らせる） */
+  function stubLocks() {
+    let tail: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: (_name: string, run: () => Promise<unknown>) => {
+          const next = tail.then(run);
+          tail = next.catch(() => undefined);
+          return next;
+        },
+      },
+    });
+  }
+
+  it("端末からもサーバーからも消え、開き直しても戻らない", async () => {
+    seedLocal([spot()]);
+    await syncUserSpots();
+    expect(db.size).toBe(1);
+
+    expect(await erase()).toBe("cleared");
+    expect(localStorage.getItem(USER_SPOTS_STORAGE_KEY)).toBeNull();
+
+    resetUserSpotsSyncForTest(); // 読み直し・再ログイン
+    await syncUserSpots();
+    expect(readUserSpots()).toHaveLength(0);
+    expect(db.size).toBe(0);
+  });
+
+  it("サーバーで消せなければ、端末の地点も残る", async () => {
+    seedLocal([spot()]);
+    await syncUserSpots();
+    failDelete = true;
+    expect(await erase()).toBe("failed");
+    expect(readUserSpots()).toHaveLength(1);
+    expect(db.size).toBe(1);
+  });
+
+  it("別の端末に残った控えを開いても、サーバーに戻らない", async () => {
+    seedLocal([spot()]);
+    await syncUserSpots();
+    const otherDevice = localStorage.getItem(USER_SPOTS_STORAGE_KEY);
+    await erase();
+
+    localStorage.setItem(USER_SPOTS_STORAGE_KEY, otherDevice ?? "");
+    resetUserSpotsSyncForTest();
+    await syncUserSpots();
+    expect(db.size).toBe(0);
+    expect(readUserSpots()).toHaveLength(1);
+  });
+
+  it("別のタブが送信している最中に消しても、戻らない", async () => {
+    stubLocks();
+    seedLocal(
+      [1, 2, 3].map((n) => spot({ id: `local-${n}`, lat: 35 + n * 0.1 })),
+    );
+    let erasing: Promise<unknown> | null = null;
+    beforePost = () => {
+      erasing ??= erase();
+    };
+    await syncUserSpots();
+    await erasing;
+    expect(erasing).not.toBeNull();
+    expect(db.size).toBe(0);
+    expect(readUserSpots()).toHaveLength(0);
+  });
+
+  it("消したあとに登録した地点は、ふつうに保存される", async () => {
+    await syncUserSpots();
+    await erase();
+    addUserSpot({ name: "新しい場所", lat: 36.5, lon: 138.2 });
+    await vi.waitFor(() => expect(db.size).toBe(1));
   });
 });

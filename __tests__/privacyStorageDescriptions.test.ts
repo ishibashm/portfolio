@@ -23,15 +23,15 @@ describe("/privacy の保存の説明", () => {
     expect(read("src/app/annai/page.tsx")).toContain("入力を消す");
   });
 
-  it("登録した地点は、一括削除で端末からは消えない", () => {
+  it("登録した地点は、一括削除で操作した端末からも消える", () => {
     expect(read("src/app/api/user-config/route.ts")).toContain(
       "tx.userSpot.deleteMany",
     );
-    expect(ACCOUNT_LOCAL_KEYS as readonly string[]).not.toContain(
+    expect(ACCOUNT_LOCAL_KEYS as readonly string[]).toContain(
       USER_SPOTS_STORAGE_KEY,
     );
     expect(page).toContain(
-      "データベースの地点は削除しますが、端末の地点は残ります",
+      "登録内容の一括削除では、データベースと、操作した端末の両方から削除します",
     );
   });
 
@@ -51,6 +51,8 @@ describe("/privacy の保存の説明", () => {
     const geocode = read("src/app/api/geocode/route.ts");
     expect(geocode).toContain("lookupGsi(");
     expect(geocode).toContain("nominatim.openstreetmap.org");
+    expect(geocode).toContain("await normalize(q)");
+    expect(page).toContain("都道府県と市区町村の名前だけを");
     expect(page).toContain("国土地理院の住所検索へ送信します");
     expect(page).toContain("OpenStreetMapの検索サービス（Nominatim）");
   });

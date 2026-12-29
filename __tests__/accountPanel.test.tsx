@@ -204,3 +204,49 @@ describe("AccountPanel", () => {
     );
   });
 });
+
+describe("登録した内容を消す", () => {
+  async function pressDelete(status: number) {
+    document.cookie = "sb-test-auth-token=1";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => ({
+        ok: init?.method === "DELETE" && status === 200,
+        status: init?.method === "DELETE" ? status : 503,
+        json: async () => ({}),
+      })),
+    );
+    seed();
+    render(<AccountPanel />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "登録した内容を消す" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "本当に消す" }));
+    const message = await screen.findByRole("status");
+    document.cookie = "sb-test-auth-token=; max-age=0";
+    return message;
+  }
+
+  it("失敗したら端末の内容を残し、もう一度押せる", async () => {
+    expect(await pressDelete(500)).toHaveTextContent(
+      "この端末の内容は消さずに残しています",
+    );
+    expect(window.localStorage.getItem(SETTINGS_KEY)).not.toBeNull();
+    expect(screen.getByText(/家族A/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "登録した内容を消す" }),
+    ).toBeInTheDocument();
+  });
+
+  it("期限切れなら、ログインし直すよう伝えて何も消さない", async () => {
+    expect(await pressDelete(401)).toHaveTextContent("まだ何も消していません");
+    expect(window.localStorage.getItem(SETTINGS_KEY)).not.toBeNull();
+  });
+
+  it("消せたら目的地と一覧も画面から消える", async () => {
+    expect(await pressDelete(200)).toHaveTextContent("両方から消えています");
+    expect(window.localStorage.getItem(SETTINGS_KEY)).toBeNull();
+    expect(screen.queryByText(/家族A/)).toBeNull();
+    expect(screen.queryByText(/北海道札幌市中央区/)).toBeNull();
+  });
+});
