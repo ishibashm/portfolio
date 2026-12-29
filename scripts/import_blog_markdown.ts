@@ -276,7 +276,7 @@ main()
       console.error(
         "\nヒント: BlogPost の列がまだ当たっていない可能性があります。" +
           "\n先に GitHub Actions の " +
-          '"Setup Database Schema and Seed Data" を実行してください。',
+          '"Apply additive SQL" で、足りない列を足してください。',
       );
     }
     process.exit(1);
