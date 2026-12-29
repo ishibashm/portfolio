@@ -5,6 +5,7 @@ import {
   METRICS_OPT_OUT_KEY,
   isMetricsOptedOut,
 } from "@/components/PageViewBeacon";
+import { ContactInboxLink } from "@/components/admin/ContactInboxLink";
 import {
   Loader2,
   Users,
@@ -911,7 +912,8 @@ export default function AdminMetricsPage() {
               pending={scopePending}
             />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <ContactInboxLink />
             {/* 記事の編集への導線。管理ページはどこからも遷移できない
                 設計なので、管理ページ同士だけは行き来できるようにする */}
             <a

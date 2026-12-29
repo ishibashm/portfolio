@@ -48,7 +48,8 @@ export function PageViewBeacon() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname) return;
+    // お問い合わせの管理画面は個人情報が並ぶので、閲覧も記録しない。
+    if (!pathname || pathname.startsWith("/admin/contact")) return;
     const body = JSON.stringify({
       path: pathname,
       referrer: document.referrer,
