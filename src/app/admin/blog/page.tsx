@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2, PenSquare, Plus, Trash2 } from "lucide-react";
+import { ContactInboxLink } from "@/components/admin/ContactInboxLink";
 import { toJapanDateString } from "@/utils/japanDate";
 
 /**
@@ -220,7 +221,8 @@ export default function AdminBlogPage() {
               下書きは公開側（/blog）に出ません。公開のチェックを入れて保存した時点で見えます。
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ContactInboxLink />
             <Link
               href="/admin/metrics"
               className="px-3.5 py-1.5 rounded-xl border border-theme-border bg-theme-surface text-xs font-semibold text-ink-muted hover:bg-theme-subtle"

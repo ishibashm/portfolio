@@ -6,6 +6,29 @@ const OG_FONTS = [
   "./src/lib/og/NotoSerifJP-Bold.subset.otf",
 ];
 
+/*
+  お問い合わせの管理画面（/admin/contact）だけに掛ける CSP。
+
+  広告のタグは共通の layout の <head> にあり、頁ごとには外せない。この頁には
+  他人の名前・メールアドレス・本文が並ぶので、外部のプログラムと通信を
+  ブラウザ側で止める。layout の行内スクリプトとスタイルは自サイトのもの。
+  通信を許すのは自サイトと、共通メニューがログイン状態を見る Supabase だけ。
+*/
+const contactAdminCsp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'" +
+    (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}`.trim(),
+  "frame-src 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -274,6 +297,15 @@ const nextConfig: NextConfig = {
             value:
               "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss:; media-src 'self' blob: https:; worker-src 'self' blob:; frame-src https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
           },
+        ],
+      },
+      // 同じ名前のヘッダは後に書いたほうが勝つので、共通の設定より後に置く。
+      {
+        source: "/admin/contact",
+        headers: [
+          { key: "Content-Security-Policy", value: contactAdminCsp },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
         ],
       },
       {
