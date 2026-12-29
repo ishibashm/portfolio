@@ -4,6 +4,7 @@
  * 数値はすべて src/utils/ephemerisEngine.ts の計算結果をそのまま使う。
  * ここで独自に定数表を持つと、ツール側の判定と食い違う記事ができてしまう。
  */
+import { houiPublishedMonthYears } from "@/lib/houiCanonicalPath";
 import { jstNoonOf } from "@/utils/boardInstant";
 import { HIWA_VERDICT_NOTE, isHiwaPartner } from "@/utils/compatibleStars";
 import { DIRECTION_LABELS } from "@/utils/directionGeo";
@@ -279,7 +280,10 @@ export function starForBirthYear(
   使っている）。ここで書き直さず、そちらを呼ぶ。
 */
 
-/** 記事を用意する年。ビルド時に静的生成する対象になる。 */
+/**
+ * 記事を用意する年。ビルド時に静的生成する対象になる。
+ * 過ぎた年も含めて開ける年は houiPublishedYears（lib/houiCanonicalPath）。
+ */
 export function contentYears(): number[] {
   const current = currentYearInJapan();
   return [current, current + 1, current + 2];
@@ -302,7 +306,7 @@ export function houiMonthHref(
   star: number,
   month: number,
 ): string | null {
-  if (!monthContentYears().includes(year)) return null;
+  if (!houiPublishedMonthYears().includes(year)) return null;
   if (!STARS.includes(star) || !MONTHS.includes(month)) return null;
   return `/houi/${year}/${star}/${month}`;
 }

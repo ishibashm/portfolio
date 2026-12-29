@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { contentYears } from "@/lib/kigakuContent";
+import { houiPublishedYears } from "@/lib/houiCanonicalPath";
 import { HOUI_OG_CATEGORY, OG_HEIGHT, OG_WIDTH, ogImage } from "@/lib/og/card";
 
 export const alt = "九星気学の本命星別・吉方位と凶方位";
@@ -14,7 +14,8 @@ export default async function Image({
 }) {
   const { year: yearParam } = await params;
   const year = Number(yearParam);
-  if (!/^\d{4}$/.test(yearParam) || !contentYears().includes(year)) notFound();
+  if (!/^\d{4}$/.test(yearParam) || !houiPublishedYears().includes(year))
+    notFound();
   // C 案の見本（2027年 / 吉方位早見表）に合わせ、年で改行する。補足は出さない。
   return ogImage({
     eyebrow: HOUI_OG_CATEGORY,

@@ -88,11 +88,19 @@ RSS から見出しと要約の冒頭を取って並べる頁で、各社の RSS
 索引とサイトマップに載せるのは、その月の月盤の適用期間が終わる日（節入りの前日、
 日本時間、当日を含む）まで。過ぎた月は頁を残し、`noindex, follow` にする。
 
+**過ぎた年の頁は消さない**（2026-12-29）。`/houi/{年}` 以下と `/calendar/{年}` で
+200 になる年は `lib/houiCanonicalPath` の `houiPublishedYears` /
+`houiPublishedMonthYears` だけで決める。始まりは 2026 年（月別の暦と同じ）、終わりは
+今年から 2 年先（月盤は 1 年先）。ビルドで作るのは今年からの年だけで、過ぎた年は
+開かれたときに作る。年が明けると、年盤が翌年の立春まで有効なこと、立春の後は記録で
+あることを頁に出す（`PastYearNotice`）。過ぎた年も自己 canonical の索引対象のままで、
+年明け後のデプロイからサイトマップには載せない。
+
 **年間の一覧 `/calendar/{年}`**（2026-11-14）は、月別の頁と同じ計算
 （`buildMonthlyCalendar`）を 12 か月ぶん集めた頁。集計は
 `src/lib/yearlyCalendar.ts` の `buildYearlyCalendar` ただ 1 つで、
 年の頁では数え直さない（年と月で同じ日の答えが割れないようにする）。
-対象の年は `/houi/{年}` と同じ `contentYears()`。URL は月別と同じ段
+対象の年は `/houi/{年}` と同じ（下）。URL は月別と同じ段
 （`src/app/calendar/[month]`）で、4 桁なら年、`YYYY-MM` なら月と綴りで
 分ける。頁に出す問答と FAQPage は同じ配列（`yearlyCalendarFaq`）から
 作る。同じ集計を `llms-full.txt` にも年ごとに載せる。自己 canonical の

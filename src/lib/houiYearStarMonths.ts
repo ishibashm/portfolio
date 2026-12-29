@@ -72,6 +72,17 @@ export function movingMonthRows(
   return yearStarMonthRows(year, star).filter((row) => row.bothGood.length > 0);
 }
 
+/** その年の年盤が終わる時刻（翌年の立春）。renderedAt は頁を描いた時刻。 */
+export function yearBoardEnd(year: number, now = new Date()) {
+  const term = solarTermsForYear(year + 1).find((t) => t.name === "立春");
+  if (!term) return null;
+  return {
+    at: Date.parse(term.atJst),
+    label: risshunLabel(year + 1),
+    renderedAt: now.getTime(),
+  };
+}
+
 /**
  * その年の立春の時刻（日本時間・計算値）を「2027年2月4日 5時46分」の形で返す。
  * 盤の切り替えと同じ太陽黄経の計算（kanshi の solarTermsForYear）から引く。

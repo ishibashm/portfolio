@@ -7,15 +7,19 @@ import {
   WebPageJsonLd,
 } from "@/components/JsonLd";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
+import { PastYearNotice } from "@/components/houi/PastYearNotice";
 import { MonthlyDirectionsLink } from "@/components/houi/MonthlyDirectionsLink";
 import { HouiCalcRules } from "@/components/houi/HouiCalcRules";
 import { movingMonthRows, risshunLabel } from "@/lib/houiYearStarMonths";
+import {
+  houiPublishedMonthYears,
+  houiPublishedYears,
+} from "@/lib/houiCanonicalPath";
 import { isPublishedCalendarMonth } from "@/lib/calendarMonths";
 import {
   HOUI_BREADCRUMB_LABEL,
   contentYears,
   getYearDirections,
-  monthContentYears,
   MONTHS,
   STARS,
   STAR_NAMES,
@@ -48,7 +52,7 @@ export function generateStaticParams() {
 function parse(params: { year: string }) {
   if (!/^\d{4}$/.test(params.year)) return null;
   const year = Number(params.year);
-  return contentYears().includes(year) ? { year } : null;
+  return houiPublishedYears().includes(year) ? { year } : null;
 }
 
 export async function generateMetadata({
@@ -96,7 +100,7 @@ export default async function Page({
     isPublishedCalendarMonth(year, m),
   );
   const movingArticle = YEAR_MOVING_ARTICLES[year];
-  const hasMonths = monthContentYears().includes(year);
+  const hasMonths = houiPublishedMonthYears().includes(year);
   const commonBad = summaries[0].verdicts.filter(
     (verdict) =>
       verdict.kind === "bad" &&
@@ -143,7 +147,7 @@ export default async function Page({
     },
   ];
   const adjacentYears = [year - 1, year + 1].filter((y) =>
-    contentYears().includes(y),
+    houiPublishedYears().includes(y),
   );
 
   return (
@@ -175,6 +179,7 @@ export default async function Page({
         <h1 className="text-3xl md:text-4xl font-bold font-serif leading-snug">
           {year}年の吉方位・凶方位と引越しのタイミング（本命星別）
         </h1>
+        <PastYearNotice year={year} />
         <p
           data-testid="houi-year-answer"
           className="mt-5 text-sm font-bold leading-relaxed text-ink"

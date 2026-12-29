@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { AdBanner } from "@/components/ads/AdBanner";
 import { ContentDisclaimer } from "@/components/houi/ContentDisclaimer";
+import { PastYearNotice } from "@/components/houi/PastYearNotice";
 import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
 import {
   calendarMonthSlug,
   publishedCalendarMonths,
 } from "@/lib/calendarMonths";
-import { STAR_NAMES, contentYears } from "@/lib/kigakuContent";
+import { houiPublishedYears } from "@/lib/houiCanonicalPath";
+import { STAR_NAMES } from "@/lib/kigakuContent";
 import type { CalendarDay } from "@/lib/monthlyCalendar";
 import { coreRouteLabel } from "@/lib/siteStructure";
 import {
@@ -63,6 +65,11 @@ export function YearCalendarView({ cal }: { cal: YearlyCalendar }) {
         <h1 className="text-3xl md:text-4xl font-bold font-serif tracking-tight leading-snug">
           {eraYearLabel(year)}の天赦日・一粒万倍日と、引越しに向く日
         </h1>
+        <PastYearNotice
+          year={year}
+          basePath="/calendar"
+          about={`${year}年の日取りはすべて過ぎました。`}
+        />
 
         <p className="mt-5 max-w-[70ch] text-sm leading-relaxed text-ink">
           {year}年の天赦日は<b>{cal.tensha.length}日</b>、一粒万倍日は
@@ -312,7 +319,7 @@ export function YearCalendarView({ cal }: { cal: YearlyCalendar }) {
             ほかの年
           </h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            {contentYears().map((y) => (
+            {houiPublishedYears().map((y) => (
               <Link
                 prefetch={false}
                 key={y}

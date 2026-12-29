@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { msUntilNextJapanDay, todayInJapan } from "@/utils/japanDate";
 
 /** 開いたまま日本時間の 0 時をまたいだ画面と、裏から戻った画面でも読み直す。 */
-function subscribe(onChange: () => void) {
+export function subscribeJapanDay(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout>;
   const arm = () => {
     timer = setTimeout(() => {
@@ -31,7 +31,7 @@ function subscribe(onChange: () => void) {
  */
 export function useJapanToday(renderedOn: string): string {
   return useSyncExternalStore(
-    subscribe,
+    subscribeJapanDay,
     () => todayInJapan(),
     () => renderedOn,
   );
@@ -42,7 +42,7 @@ export function useJapanToday(renderedOn: string): string {
  */
 export function useJapanYear(renderedYear: number): number {
   return useSyncExternalStore(
-    subscribe,
+    subscribeJapanDay,
     () => Math.max(renderedYear, Number(todayInJapan().slice(0, 4))),
     () => renderedYear,
   );
