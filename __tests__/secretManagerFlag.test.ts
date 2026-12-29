@@ -32,9 +32,6 @@ function parsed(args: string[] = []) {
 
 it("optional keys are a subset of the Secret Manager map", () => {
   expect(optionalKeys).toContain("XAI_API_KEY");
-  expect(optionalKeys).toContain("LINE_CHANNEL_SECRET");
-  expect(optionalKeys).toContain("LINE_CHANNEL_ACCESS_TOKEN");
-  expect(optionalKeys).toContain("LINE_SUBSCRIBER_ENC_KEY");
   optionalKeys.forEach((key) => expect(secretMap).toHaveProperty(key));
 });
 
@@ -47,10 +44,25 @@ it("omits optional secrets from --update-secrets and keeps required ones", () =>
     expect(secrets).not.toHaveProperty(optionalKey);
   }
   expect(flag()).not.toContain("xai-api-key");
-  expect(flag()).not.toContain("line-channel-secret");
   expect(Object.keys(secrets).sort()).toEqual(required.sort());
   expect(secrets.NEXTAUTH_SECRET).toBe("nextauth-secret:latest");
   expect(secrets.GEMINI_API_KEY).toBe("gemini-api-key:latest");
+});
+
+it("always loads the three LINE secrets and leaves the feature flags off", () => {
+  expect(parsed()).toMatchObject({
+    LINE_CHANNEL_SECRET: "line-channel-secret:latest",
+    LINE_CHANNEL_ACCESS_TOKEN: "line-channel-access-token:latest",
+    LINE_SUBSCRIBER_ENC_KEY: "line-subscriber-enc-key:latest",
+  });
+  const workflow = readFileSync(
+    resolve(".github/workflows/deploy.yml"),
+    "utf8",
+  );
+  for (const name of ["LINE_BOT_ENABLED", "LINE_DAILY_PUSH_ENABLED"]) {
+    expect(workflow).toContain(`${name}: \${{ vars.${name} }}`);
+    expect(workflow).not.toMatch(new RegExp(`${name}=true`));
+  }
 });
 
 it("prints only optional env names, never values", () => {
