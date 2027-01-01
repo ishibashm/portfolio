@@ -227,6 +227,34 @@ export type LoadResult = {
 };
 
 /**
+ * いま飛んでいるアカウントの設定の読み取り。ホームは入力欄・使用中の
+ * プロフィールなどが同時に loadSettings を呼ぶので、同じ GET を 1 本にする。
+ *
+ * 共有するのは応答が返るまでの間だけ（結果は控えない）。端末で保存すると
+ * _savedAt が変わるので、保存の前に始めた読み取りには相乗りしない。
+ */
+let pendingRead: {
+  savedAt: string;
+  result: Promise<Settings | null>;
+} | null = null;
+
+/** 401 などで読めなければ null。通信の失敗は投げる。 */
+function readRemoteSettings(savedAt: string): Promise<Settings | null> {
+  if (pendingRead?.savedAt === savedAt) return pendingRead.result;
+  const result = (async () => {
+    const res = await fetch("/api/user-config");
+    return res.ok ? ((await res.json()) as Settings) : null;
+  })();
+  const entry = { savedAt, result };
+  pendingRead = entry;
+  const clear = () => {
+    if (pendingRead === entry) pendingRead = null;
+  };
+  result.then(clear, clear);
+  return result;
+}
+
+/**
  * 端末の値を土台に、ログイン中でクラウドのほうが新しければ上書きする。
  *
  * 「無い項目だけ補完する」方式にすると、別の端末で出発地を変えても
@@ -255,17 +283,17 @@ export async function loadSettings(): Promise<LoadResult> {
     if (!hasAuthCookie()) {
       return { settings: withoutTombstones(local), synced: false };
     }
-    const res = await fetch("/api/user-config");
-    if (!res.ok) return { settings: withoutTombstones(local), synced: false }; // 401 = 未ログイン
-    const remote = await res.json();
+    const savedAt = settingString(local, SAVED_AT);
+    const remote = await readRemoteSettings(savedAt ?? "");
+    if (!remote) return { settings: withoutTombstones(local), synced: false }; // 401 = 未ログイン
     // 同意は時刻による競合解決から外し、サーバーの最新の設定を採る。
     const optIn = remote.personal_cloud_opt_in === true;
     writeLocalSettings({ personal_cloud_opt_in: optIn }, false);
     local.personal_cloud_opt_in = optIn;
 
-    const savedAt = settingString(local, SAVED_AT);
     const localAt = savedAt ? Date.parse(savedAt) : 0;
-    const remoteAt = remote.updated_at ? Date.parse(remote.updated_at) : 0;
+    const remoteSavedAt = settingString(remote, "updated_at");
+    const remoteAt = remoteSavedAt ? Date.parse(remoteSavedAt) : 0;
 
     const remoteFields: Settings = {};
     /* クラウドで**消した**項目（null）。別の端末で出発地を消しても、
@@ -366,11 +394,16 @@ export async function saveSettings(patch: Settings): Promise<SaveResult> {
     return { settings, synced: false, reason: "nothing-to-sync" };
   }
 
+  // 書き終わる前に始めた読み取りへ、保存の後の読み取りを相乗りさせない。
+  // 同意（personal_cloud_opt_in）は時刻で比べずサーバーの値を採るため、
+  // 古い応答を拾うと押したばかりの同意が戻る。
   try {
     const res = await fetch("/api/user-config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    }).finally(() => {
+      pendingRead = null;
     });
     if (res.ok) return { settings, synced: true };
     return {

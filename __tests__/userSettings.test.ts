@@ -293,3 +293,65 @@ it("同意オフの端末の新しい編集は、クラウドの古い個人情�
     localStorage.clear();
   }
 });
+
+describe("同時の読み取りをまとめる", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.cookie = "sb-test-auth-token=1";
+  });
+
+  it("同時に呼ばれた読み取りは GET 1 本にまとめ、終わった後は取り直す", async () => {
+    const fetcher = vi.fn(async () => Response.json({ base_lat: 43.06 }));
+    vi.stubGlobal("fetch", fetcher);
+
+    const [a, b] = await Promise.all([loadSettings(), loadSettings()]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(a.settings.base_lat).toBe(43.06);
+    expect(b).toEqual(a);
+
+    await loadSettings();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("読み取りに失敗しても、次の読み取りは取り直す", async () => {
+    const fetcher = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(Response.json({ base_lat: 43.06 }));
+    vi.stubGlobal("fetch", fetcher);
+
+    expect((await loadSettings()).synced).toBe(false);
+    expect((await loadSettings()).settings.base_lat).toBe(43.06);
+  });
+
+  it("保存の前に始めた読み取りに、保存の後の読み取りは相乗りしない", async () => {
+    let optedIn = false;
+    const reads: (() => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          optedIn = true;
+          return Promise.resolve(Response.json({ success: true }));
+        }
+        // サーバーが読んだ時点の同意を、あとで返す
+        const seen = optedIn;
+        return new Promise<Response>((resolve) =>
+          reads.push(() =>
+            resolve(Response.json({ personal_cloud_opt_in: seen })),
+          ),
+        );
+      }),
+    );
+
+    const saving = saveSettings({ personal_cloud_opt_in: true });
+    // 保存と同じ _savedAt で、書き終わる前に始まった読み取り
+    const early = loadSettings();
+    await saving;
+    const late = loadSettings();
+    expect(reads).toHaveLength(2);
+    reads.forEach((answer) => answer());
+    await early;
+    expect((await late).settings.personal_cloud_opt_in).toBe(true);
+  });
+});
