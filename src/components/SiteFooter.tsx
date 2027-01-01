@@ -17,6 +17,9 @@ import { SITE_NAME, SITE_TAGLINE } from "@/lib/siteStructure";
  * 鑑定士・オーナーの入口も、記事側の導線が無い（鑑定士は掲載 0 件の
  * あいだ PractitionerStrip が何も描かない）ため、ここに置かないと
  * 辿り着けない。
+ *
+ * 先読みはしない。下まで送るだけで全頁から 9 件の要求が飛び、ログイン中は
+ * 1 件ごとに認証の確認が走る。移動は押した時に読む。
  */
 export const SITE_FOOTER_LINKS = [
   /* 記事一覧と吉方位の入口。どの頁からも辿れるようにフッターに置く。 */
@@ -45,6 +48,7 @@ export function SiteFooter() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             className="hover:text-accent transition-colors"
           >
             {item.label}
@@ -52,6 +56,7 @@ export function SiteFooter() {
         ))}
         <Link
           href="/llms.txt"
+          prefetch={false}
           target="_blank"
           className="hover:text-accent transition-colors font-mono text-[11px]"
         >

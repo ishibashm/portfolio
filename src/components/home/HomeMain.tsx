@@ -31,6 +31,10 @@ import {
 /**
  * ホームの中身。cookies も searchParams も読まない。
  * 起点は呼び出し側が渡す。渡さないときは東京（匿名の ISR）。
+ *
+ * 先読みするのは見出しの 2 つのボタン（物件の地図・今日の吉方位）だけ。
+ * 残りのリンクまで先読みすると、下へ送る間に数十件の要求が重なり、ログイン中は
+ * 1 件ごとに認証の確認が走って、画面の API と CPU を取り合う。
  */
 export function HomeMain({
   origin = TOKYO_ORIGIN,
@@ -122,6 +126,7 @@ export function HomeMain({
             <h2 className="mr-2 inline text-xs font-semibold">
               <Link
                 href={`/houi/${year}`}
+                prefetch={false}
                 className="text-accent underline underline-offset-4 dark:text-[#D8B76E]"
               >
                 {year}年の引越し吉方位
@@ -129,6 +134,7 @@ export function HomeMain({
             </h2>{" "}
             <Link
               href="/houi#honmei-lookup"
+              prefetch={false}
               className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"
             >
               今年の引越しの方位を本命星別に見る
@@ -136,6 +142,7 @@ export function HomeMain({
             <MonthlyDirectionsLink className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]" />{" "}
             <Link
               href="/houi/fengshui"
+              prefetch={false}
               className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"
             >
               八宅風水で本命卦と吉方位を見る
@@ -206,6 +213,7 @@ export function HomeMain({
                   <Link
                     key={r.href}
                     href={r.href}
+                    prefetch={false}
                     className="group bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl p-6 shadow-sm hover:shadow-lg hover:border-accent transition-all"
                   >
                     <h3 className="text-base font-bold text-ink font-serif flex items-center gap-2">

@@ -237,6 +237,7 @@ export function TodayLoveOutlook({
             </a>
             <Link
               href="/houi#honmei-lookup"
+              prefetch={false}
               className="underline underline-offset-2"
             >
               本命星の早見
@@ -280,6 +281,7 @@ export function TodayLoveOutlook({
                   >
                     <Link
                       href={href}
+                      prefetch={false}
                       className="whitespace-nowrap font-shippori text-sm font-semibold tracking-wide text-accent underline decoration-accent/45 decoration-1 underline-offset-4"
                     >
                       {name}
