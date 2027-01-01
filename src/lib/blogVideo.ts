@@ -13,6 +13,8 @@ const IRODORI_NARRATION =
 const NARRATION_BY_VIDEO: Readonly<Record<string, string>> = {
   "_6fYdnZ-aZ4": IRODORI_NARRATION,
   "5TZk7_KZHv8": IRODORI_NARRATION,
+  y9G7TtwX3yw:
+    "しるべ：VOICEVOX:玄野武宏／ほのか：AivisSpeech: コハク（©Oz Chat/Trippy）",
 };
 
 export function videoNarration(youtubeId: string): string {

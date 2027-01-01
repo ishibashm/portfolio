@@ -91,6 +91,15 @@ describe("blog YouTube video", () => {
     },
   );
 
+  it("声が2人の動画は、両方のクレジットを出す", () => {
+    const { container } = render(
+      <YouTubeFacade youtubeId="y9G7TtwX3yw" title="題" />,
+    );
+    expect(container.querySelector("figcaption")).toHaveTextContent(
+      "ナレーション：しるべ：VOICEVOX:玄野武宏／ほのか：AivisSpeech: コハク（©Oz Chat/Trippy）",
+    );
+  });
+
   it("emits complete safely escaped VideoObject", () => {
     const title = "</script><script>alert(1)</script>";
     const { container } = render(<BlogVideo {...video} title={title} />);
