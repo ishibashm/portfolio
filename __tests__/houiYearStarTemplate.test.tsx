@@ -134,7 +134,7 @@ describe("/houi/[year]/[star] 共通テンプレ（要点・引越しに向く�
         expect(rules.textContent).toContain("立春");
         expect(rules.textContent).toContain("住宅・土地統計調査");
         expect(rules.querySelector("time")?.getAttribute("dateTime")).toBe(
-          "2026-12-20",
+          "2027-01-01",
         );
 
         // PR 枠はタグが届くまで描かない（広告リンクを入れていない）

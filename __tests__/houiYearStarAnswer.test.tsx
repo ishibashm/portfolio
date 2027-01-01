@@ -84,7 +84,7 @@ describe("/houi/[year]/[star] 冒頭の結論と月別早見表", () => {
     expect(visible[0].answer).not.toMatch(/南西|南と/);
     expect(visible[0].answer).toContain("「算出方法による違い」");
     expect(doc.body.textContent).toContain("本サイト独自モデル");
-    expect(webPage.dateModified).toBe("2026-12-20");
+    expect(webPage.dateModified).toBe("2027-01-01");
   });
 
   it("すべての公開年×本命星で data-testid='houi-answer' と月別早見表を先頭に出す", async () => {
