@@ -33,6 +33,7 @@ import {
 import { risshunLabel, yearStarMonthRows } from "@/lib/houiYearStarMonths";
 import { isPublishedCalendarMonth } from "@/lib/calendarMonths";
 import { HouiCalcRules } from "@/components/houi/HouiCalcRules";
+import { YearBoardChange } from "@/components/houi/YearBoardChange";
 import { MovingQuotePrSlot } from "@/components/houi/MovingQuotePrSlot";
 
 /**
@@ -59,7 +60,7 @@ import { MovingQuotePrSlot } from "@/components/houi/MovingQuotePrSlot";
 export const dynamicParams = true;
 
 // このページの本文と構造化データを実際に見直した日。ビルド時刻にはしない。
-const CONTENT_MODIFIED_ON = "2026-12-20";
+const CONTENT_MODIFIED_ON = "2027-01-01";
 
 export function generateStaticParams() {
   return contentYears().flatMap((year) =>
@@ -477,6 +478,8 @@ export default async function Page({
             {year - 1}年）の年盤で判定しています。
           </p>
         </section>
+
+        <YearBoardChange year={year} star={star} />
 
         {adjacentYears.length > 0 && (
           <nav

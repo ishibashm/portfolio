@@ -422,6 +422,17 @@ export default function Page() {
             </li>
             <li>
               <Link
+                href={`/houi/${currentYearInJapan()}`}
+                className="font-semibold text-theme-link underline"
+              >
+                {currentYearInJapan()}年の吉方位・凶方位（本命星別）
+              </Link>
+              <span className="ml-1 text-slate-600 dark:text-ink-muted">
+                9つの本命星の吉方位と、引越しに向く月を一覧で比べます。
+              </span>
+            </li>
+            <li>
+              <Link
                 href="/houi/area"
                 className="font-semibold text-theme-link underline"
               >

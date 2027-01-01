@@ -142,6 +142,24 @@ export default function CalendarPage() {
 
           <div className="mt-6">
             <h3 className="text-sm font-bold font-serif text-ink">
+              年ごとの吉方位と引越しに向く月（本命星別）
+            </h3>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {contentYears().map((year) => (
+                <Link
+                  prefetch={false}
+                  key={year}
+                  href={`/houi/${year}`}
+                  className="px-3 py-1.5 rounded-full border border-theme-border bg-theme-surface text-xs font-bold text-ink hover:border-accent"
+                >
+                  {year}年の吉方位
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <h3 className="text-sm font-bold font-serif text-ink">
               月ごとの引越しに向く日
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">

@@ -124,11 +124,15 @@ export function CurrentDirections({ initial }: { initial?: Result } = {}) {
                   ? "一般向け（生年月日の登録なし）"
                   : "一般向け"}
             </p>
-            <p className="text-lg font-bold text-theme-good">
-              吉方位：
-              {result.lucky.join("・") ||
-                (result.starName ? "なし" : "個人の吉方位は未判定")}
-            </p>
+            {result.starName ? (
+              <p className="text-lg font-bold text-theme-good">
+                吉方位：{result.lucky.join("・") || "なし"}
+              </p>
+            ) : (
+              <p className="text-sm">
+                吉方位は本命星ごとに違います。時間別の表で、ご自身の本命星の列を見てください。
+              </p>
+            )}
             <p className="text-sm">
               避けたい方位：{result.unlucky.join("・") || "なし"}
             </p>

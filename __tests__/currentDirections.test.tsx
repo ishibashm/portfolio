@@ -179,8 +179,12 @@ describe("現在の刻", () => {
       expect(readFileSync(file, "utf8")).toContain('href="/houi/today"');
     const page = readFileSync("src/app/houi/today/page.tsx", "utf8");
     expect(page).not.toContain("open={star.star === 1}");
+    // 2027-01-01: 見出しと本命星別の答えを先に出し、今の刻はその次（時間別の表より前）。
+    expect(page.indexOf("<CurrentDirections")).toBeGreaterThan(
+      page.indexOf("<h1"),
+    );
     expect(page.indexOf("<CurrentDirections")).toBeLessThan(
-      page.indexOf("<header"),
+      page.indexOf('aria-labelledby="hours-overview-heading"'),
     );
   });
 });

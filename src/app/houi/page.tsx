@@ -23,6 +23,7 @@ import { ActiveProfileBadge } from "@/components/profile/ActiveProfileBadge";
 import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph } from "@/lib/siteUrl";
 import { BreadcrumbJsonLd, FaqJsonLd } from "@/components/JsonLd";
+import { isBoardStillValid, risshunLabel } from "@/lib/houiYearStarMonths";
 import { HIWA_EXPLANATION } from "@/utils/compatibleStars";
 
 // FAQPage と頁に表示する質問・回答を同じ配列から組み立てる。
@@ -90,6 +91,8 @@ export default function Page() {
   // このページはISRで再生成されるため、年越し後のリクエストで自動更新される。
   const year = currentYearInJapan();
   const birthYears = birthYearsThrough(year);
+  // 立春までは前の年の年盤がまだ有効。早見表は今年から始まるので、ここで案内する。
+  const lastBoardValid = isBoardStillValid(year - 1);
 
   // 生まれ年の表は本命星ごとにまとめたほうが引きやすい
   const byStar = new Map<number, number[]>();
@@ -160,6 +163,23 @@ export default function Page() {
           <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
             年盤の吉方位です。方位を押すと、その年と本命星の月別の方位・避けたい方位のページに進みます。引越しは年盤と月盤の両方が吉の方位を選びます。
           </p>
+          {lastBoardValid && (
+            <p
+              data-testid="houi-last-year-board"
+              className="mt-2 max-w-[70ch] text-sm leading-relaxed"
+            >
+              {year}年の年盤は立春の{risshunLabel(year)}
+              （日本時間・計算値）からです。それより前に引越す場合は、
+              <Link
+                prefetch={false}
+                href={`/houi/${year - 1}`}
+                className="text-accent underline"
+              >
+                {year - 1}年の吉方位（本命星別）
+              </Link>
+              を見てください。
+            </p>
+          )}
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[420px] border-collapse text-left text-sm">
               <caption className="sr-only">
