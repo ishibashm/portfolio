@@ -5,9 +5,11 @@ import { LineFriendLink } from "@/components/LineFriendLink";
 import { AiExportBox } from "@/components/AiExportBox";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { buildTodayAiExport } from "@/lib/aiExportPages";
 import {
   buildCurrentDirections,
+  buildTodayBoard,
   buildTodayDirections,
 } from "@/lib/todayDirections";
 import {
@@ -15,6 +17,7 @@ import {
   STAR_NAMES,
   getMonthlySummary,
 } from "@/lib/kigakuContent";
+import { isBoardStillValid } from "@/lib/houiYearStarMonths";
 import { coreRouteLabel } from "@/lib/siteStructure";
 import { pageOpenGraph, SITE_URL } from "@/lib/siteUrl";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
@@ -81,6 +84,13 @@ export default async function TodayPage({ searchParams }: Props) {
   const generatedAt = new Date();
   const now = buildCurrentDirections(generatedAt);
   const year = Number(data.date.slice(0, 4));
+  const [, monthNumber, dayNumber] = data.date.split("-").map(Number);
+  const dateLabel = `${year}年${monthNumber}月${dayNumber}日`;
+  // 立春までは前の年の年盤がまだ有効。
+  const lastBoardValid = isBoardStillValid(year - 1, generatedAt);
+  const commonBad = buildTodayBoard(generatedAt).common.map(
+    (item) => `${item.label}（${item.reason}）`,
+  );
   const markdown = buildTodayAiExport({
     date: data.date,
     tomorrow: data.tomorrow,
@@ -98,21 +108,58 @@ export default async function TodayPage({ searchParams }: Props) {
         ]}
       />
       <article className="mx-auto max-w-5xl space-y-6">
-        <CurrentDirections
-          initial={{
-            date: now.date,
-            branch: now.branch,
-            start: now.start,
-            end: now.end,
-            starName: now.starName,
-            lucky: now.lucky,
-            unlucky: now.unlucky,
-          }}
-        />
         <header className="space-y-3">
           <h1 className="font-serif text-3xl font-bold">
             今日の吉方位 時間別一覧
           </h1>
+          <p className="text-sm text-ink-muted">
+            <time dateTime={data.date}>{dateLabel}</time>
+            （日本時間）の日盤。毎日0時に切り替わります。
+          </p>
+          <section
+            aria-labelledby="today-answer-heading"
+            data-testid="today-answer"
+            className="wg-card space-y-3 p-4"
+          >
+            <h2 id="today-answer-heading" className="text-lg font-bold">
+              今日の方位：本命星別の吉方位
+            </h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto_1fr_auto_1fr]">
+              {data.stars.map((star) => (
+                <Fragment key={star.star}>
+                  <dt className="font-bold">{star.name}</dt>
+                  <dd className="text-theme-good">{list(star.today.lucky)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+            <p className="text-sm">
+              <b>全員が避けたい方位：</b>
+              <span className="text-theme-bad">{list(commonBad)}</span>
+            </p>
+            <p className="text-sm">
+              <a
+                href="#hours-overview-heading"
+                className="text-theme-link underline"
+              >
+                時間別の吉方位の表へ
+              </a>
+              <span className="mx-2">／</span>
+              <Link href="/houi" className="text-theme-link underline">
+                本命星が分からない方はこちら
+              </Link>
+            </p>
+          </section>
+          <CurrentDirections
+            initial={{
+              date: now.date,
+              branch: now.branch,
+              start: now.start,
+              end: now.end,
+              starName: now.starName,
+              lucky: now.lucky,
+              unlucky: now.unlucky,
+            }}
+          />
           <p className="text-sm leading-relaxed">
             今日の吉方位は、本命星ごとの日盤と、十二支の刻（約2時間）ごとの時盤で決まります。下の表で、十二支ごとの時間別の方位を、本命星を選ばずに一覧できます。明日の方位も掲載しています。これは占い上の目安で、効果を保証するものではありません。
           </p>
@@ -134,15 +181,23 @@ export default async function TodayPage({ searchParams }: Props) {
           <p className="text-sm">
             引越しで使う月盤は
             <MonthlyDirectionsLink className="text-theme-link underline" />
+            に、年盤は
+            {lastBoardValid && (
+              <>
+                <Link
+                  href={`/houi/${year - 1}`}
+                  className="text-theme-link underline"
+                >
+                  {year - 1}年の吉方位・凶方位（立春の前まで）
+                </Link>
+                と
+              </>
+            )}
+            <Link href={`/houi/${year}`} className="text-theme-link underline">
+              {year}年の吉方位・凶方位（本命星別）
+            </Link>
             にまとめています。
           </p>
-          <p className="text-sm text-ink-muted">
-            表示対象：<time dateTime={data.date}>{data.date}</time>
-            （日本時間）
-          </p>
-          <Link href="/houi" className="inline-block text-theme-link underline">
-            本命星が分からない方はこちら
-          </Link>
           <p className="text-sm leading-relaxed text-ink-muted">
             住まいの向きと本命卦から方位を見る場合は、九星気学とは別の
             <Link href="/houi/fengshui" className="text-theme-link underline">
@@ -151,48 +206,14 @@ export default async function TodayPage({ searchParams }: Props) {
             を使えます。
           </p>
         </header>
-        <TodayCompass
-          date={data.date}
-          generatedAt={generatedAt.toISOString()}
-          stars={data.stars.map((star) => ({
-            star: star.star,
-            name: star.name,
-            hours: [...star.hours, ...star.lateHours].map((hour) => ({
-              branch: hour.branch,
-              time: hour.time,
-              start: hour.start,
-              end: hour.end,
-              lucky: hour.lucky,
-              unlucky: hour.unlucky,
-              common: { unlucky: hour.common.unlucky },
-            })),
-          }))}
-          initialStar={birthYear ? honmeiForBirthYear(birthYear).main : null}
-          birthYear={birthYear}
-          region={{ prefCode: pref.code, prefName: pref.name, city: pref.city }}
-          prefectures={PREFECTURES.map(({ code, name }) => ({ code, name }))}
-          weather={{
-            text: weather?.today?.weather ?? null,
-            pop: weather?.pop ?? null,
-            updatedAt: weather?.reportDatetime ?? null,
-          }}
-          daylight={daylightWindow(data.date, coords.lat, coords.lon)}
-          calendar={{
-            rokuyo: calendar.rokuyo,
-            kanshiDay: calendar.kanshiDay,
-            labels: calendar.luckyLabels,
-          }}
-          selection={{
-            star: parseCompassStar(query.star),
-            koku: parseCompassKoku(query.koku),
-            dir: typeof query.dir === "string" ? query.dir : null,
-          }}
-        />
         <section
           aria-labelledby="hours-overview-heading"
           className="wg-card space-y-3 p-5"
         >
-          <h2 id="hours-overview-heading" className="text-xl font-bold">
+          <h2
+            id="hours-overview-heading"
+            className="scroll-mt-20 text-xl font-bold"
+          >
             今日（{data.date}）の吉方位を時間別に見る
           </h2>
           <p className="text-sm leading-relaxed">
@@ -262,6 +283,43 @@ export default async function TodayPage({ searchParams }: Props) {
             時間帯は東京（東経139.6917度）の真太陽時で区切り、時刻は日本標準時で表示します。子の刻は前日から始まります。吉・凶に挙げていない方位は平です。表は横にスクロールできます。
           </p>
         </section>
+        <TodayCompass
+          date={data.date}
+          generatedAt={generatedAt.toISOString()}
+          stars={data.stars.map((star) => ({
+            star: star.star,
+            name: star.name,
+            hours: [...star.hours, ...star.lateHours].map((hour) => ({
+              branch: hour.branch,
+              time: hour.time,
+              start: hour.start,
+              end: hour.end,
+              lucky: hour.lucky,
+              unlucky: hour.unlucky,
+              common: { unlucky: hour.common.unlucky },
+            })),
+          }))}
+          initialStar={birthYear ? honmeiForBirthYear(birthYear).main : null}
+          birthYear={birthYear}
+          region={{ prefCode: pref.code, prefName: pref.name, city: pref.city }}
+          prefectures={PREFECTURES.map(({ code, name }) => ({ code, name }))}
+          weather={{
+            text: weather?.today?.weather ?? null,
+            pop: weather?.pop ?? null,
+            updatedAt: weather?.reportDatetime ?? null,
+          }}
+          daylight={daylightWindow(data.date, coords.lat, coords.lon)}
+          calendar={{
+            rokuyo: calendar.rokuyo,
+            kanshiDay: calendar.kanshiDay,
+            labels: calendar.luckyLabels,
+          }}
+          selection={{
+            star: parseCompassStar(query.star),
+            koku: parseCompassKoku(query.koku),
+            dir: typeof query.dir === "string" ? query.dir : null,
+          }}
+        />
         <TodayFortunePanel
           birthYear={birthYear}
           invalidBirthYear={invalidBirthYear}
@@ -389,6 +447,15 @@ export default async function TodayPage({ searchParams }: Props) {
                     </tbody>
                   </table>
                 </div>
+                <p>
+                  <Link
+                    prefetch={false}
+                    href={`/houi/${year}/${star.star}`}
+                    className="text-theme-link underline"
+                  >
+                    {year}年の{star.name}の吉方位と引越しに向く月
+                  </Link>
+                </p>
                 <h3 className="font-bold">明日（{data.tomorrow}）の予告</h3>
                 <p>
                   <b>吉：</b>

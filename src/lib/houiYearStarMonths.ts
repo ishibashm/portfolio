@@ -1,3 +1,4 @@
+import { houiPublishedYears } from "@/lib/houiCanonicalPath";
 import { solarTermsForYear } from "@/lib/kanshi";
 import {
   getMonthDirections,
@@ -72,6 +73,30 @@ export function movingMonthRows(
   return yearStarMonthRows(year, star).filter((row) => row.bothGood.length > 0);
 }
 
+/**
+ * 年盤が替わると、その本命星の方位がどう変わるか（from 年 → to 年）。
+ * どちらの年も、本命星別ページの表と同じ getYearDirections の判定。
+ */
+export function yearBoardChange(from: number, to: number, star: number) {
+  const before = getYearDirections(from, star, "classical").verdicts;
+  const after = getYearDirections(to, star, "classical").verdicts;
+  const wasGood = (v: DirectionVerdict) =>
+    before.some((b) => b.direction === v.direction && b.kind === "good");
+  const rows = yearStarMonthRows(to, star);
+  return {
+    /** 続けて吉 */
+    kept: after.filter((v) => v.kind === "good" && wasGood(v)),
+    /** 新しく吉になる */
+    gained: after.filter((v) => v.kind === "good" && !wasGood(v)),
+    /** 吉ではなくなる（値は to 年の判定） */
+    lost: after.filter((v) => v.kind !== "good" && wasGood(v)),
+    /** to 年 1 月の月盤。年盤は from 年を使う（立春の前） */
+    january: rows[0],
+    /** 立春の後で、年盤と月盤が最初にそろう月 */
+    first: rows.slice(1).find((row) => row.bothGood.length > 0) ?? null,
+  };
+}
+
 /** その年の年盤が終わる時刻（翌年の立春）。renderedAt は頁を描いた時刻。 */
 export function yearBoardEnd(year: number, now = new Date()) {
   const term = solarTermsForYear(year + 1).find((t) => t.name === "立春");
@@ -81,6 +106,16 @@ export function yearBoardEnd(year: number, now = new Date()) {
     label: risshunLabel(year + 1),
     renderedAt: now.getTime(),
   };
+}
+
+/** 年が明けても立春までまだ使う年盤で、その年の頁が公開されているか。 */
+export function isBoardStillValid(year: number, now = new Date()): boolean {
+  const end = yearBoardEnd(year, now);
+  return (
+    end !== null &&
+    end.renderedAt < end.at &&
+    houiPublishedYears(now).includes(year)
+  );
 }
 
 /**
