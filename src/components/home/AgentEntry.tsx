@@ -23,7 +23,7 @@ export function AgentEntry() {
   */
   const questionHref = "/annai";
   return (
-    <section className="w-full max-w-[1700px] rounded-3xl border border-theme-border bg-theme-surface dark:bg-theme-surface p-6">
+    <section className="w-full max-w-[1700px] rounded-3xl border border-theme-border bg-theme-surface dark:bg-theme-surface p-4 sm:p-6">
       {/* 2026-11-15: 有料AIを止めているので「エージェント」をやめ、案内役の名前にする。
           しるべの指さしは常に出す（JSなしの初回描画でも出る）。 */}
       <h2 className="text-xl font-serif font-bold">しるべに案内してもらう</h2>

@@ -169,7 +169,7 @@ export function TodayLoveOutlook({
         <div className="grid gap-1 border-b border-theme-gold/40 px-3 pt-2 pb-1 @min-[56rem]:grid-cols-2 @min-[56rem]:items-center">
           <p
             aria-hidden="true"
-            className="font-sans text-[0.625rem] font-semibold tracking-[0.24em] text-theme-gold"
+            className="font-sans text-xs md:text-[0.625rem] font-semibold tracking-[0.24em] text-theme-gold"
           >
             DAILY HOROSCOPE
           </p>
@@ -290,7 +290,7 @@ export function TodayLoveOutlook({
                       <span className="whitespace-nowrap">{sitting}に回座</span>
                       {hasDifferentCounts &&
                         luckyHints.length === maxLuckyCount && (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-theme-gold bg-theme-gold-soft px-1 py-0.5 text-[0.625rem] leading-tight text-ink">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-theme-gold bg-theme-gold-soft px-1 py-0.5 text-xs leading-tight md:text-[0.625rem] text-ink">
                             <span
                               aria-hidden="true"
                               className="size-1 shrink-0 rotate-45 bg-theme-gold"

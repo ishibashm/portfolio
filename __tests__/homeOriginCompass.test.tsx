@@ -120,7 +120,8 @@ describe("短い自治体名", () => {
   it("字数で字の大きさを下げる（省略しない）", () => {
     expect(nameSizeClass("港")).toBe("text-[15px]");
     expect(nameSizeClass("大和高田")).toBe("text-sm");
-    expect(nameSizeClass("いちき串木")).toBe("text-xs");
+    expect(nameSizeClass("いちき串木")).toBe("text-sm");
+    expect(nameSizeClass("いちき串木野")).toBe("text-[12px]");
   });
 });
 

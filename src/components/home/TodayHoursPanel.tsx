@@ -62,7 +62,7 @@ function HourTable({
                 <th scope="row" className="whitespace-nowrap px-1.5 py-1">
                   {hour.branch} {hour.time}
                   {current ? (
-                    <span className="mt-0.5 block text-[10px] font-semibold text-amber-800 dark:text-theme-gold">
+                    <span className="mt-0.5 block text-xs font-semibold md:text-[10px] text-amber-800 dark:text-theme-gold">
                       今の刻
                     </span>
                   ) : null}
@@ -220,10 +220,10 @@ export function TodayHoursCard({
                 aria-hidden="true"
                 className={`rounded-md border px-0.5 py-2 text-xs ${bad ? "border-rose-400 dark:border-theme-border bg-theme-gold-soft dark:bg-theme-bad-soft text-rose-900 dark:text-theme-bad" : lucky ? "border-emerald-400 dark:border-theme-border bg-emerald-50 dark:bg-theme-good-soft text-emerald-900 dark:text-theme-good" : direction === "CENTER" ? "border-amber-300 dark:border-theme-border bg-amber-50 dark:bg-theme-gold-soft" : "border-theme-border dark:border-theme-border bg-theme-surface dark:bg-theme-surface"}`}
               >
-                <span className="block font-bold">
+                <span className="block whitespace-nowrap font-bold max-md:text-[13px]">
                   {direction === "CENTER" ? `${current.branch}の刻` : label}
                 </span>
-                <span className="block text-[10px]">
+                <span className="block text-balance text-[12px] md:text-[10px]">
                   {direction === "CENTER"
                     ? current.center
                     : bad

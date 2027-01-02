@@ -28,21 +28,23 @@ export interface MobileCompassCenter {
 /** 字数で字の大きさを決める（狭いマスで省略・改行しないため）。 */
 export function nameSizeClass(name: string): string {
   if (name.length <= 3) return "text-[15px]";
-  if (name.length === 4) return "text-sm";
-  if (name.length <= 6) return "text-xs";
+  if (name.length <= 5) return "text-sm";
+  // ここだけは 14px に上げない。幅 360px のマス（字が入るのは約 86px）に
+  // 1 行で収まらなくなる
+  if (name.length === 6) return "text-[12px]";
   return "text-[10px]";
 }
 
 function Badge({ cell }: { cell: CompassCell }) {
   if (cell.avoid)
     return (
-      <span className="rounded-full bg-theme-bad px-1 text-[10px] font-bold leading-4 text-white">
+      <span className="rounded-full bg-theme-bad px-1 text-[12px] font-bold leading-4 text-white">
         避
       </span>
     );
   if (cell.lucky)
     return (
-      <span className="rounded-full bg-theme-good px-1 text-[10px] font-bold leading-4 text-white">
+      <span className="rounded-full bg-theme-good px-1 text-[12px] font-bold leading-4 text-white">
         吉
       </span>
     );
