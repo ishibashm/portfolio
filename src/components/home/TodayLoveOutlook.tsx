@@ -183,7 +183,7 @@ export function TodayLoveOutlook({
           <div className="space-y-1">
             <h3
               id="today-love-heading"
-              className="font-shippori flex items-center gap-2 text-lg font-semibold tracking-wider text-accent @min-[56rem]:text-xl"
+              className="flex items-center gap-2 font-serif text-base font-bold leading-snug text-accent"
             >
               <svg
                 aria-hidden="true"

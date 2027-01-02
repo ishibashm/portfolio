@@ -1,3 +1,4 @@
+import { HOME_H2 } from "@/components/home/headings";
 import { OriginLinks } from "./OriginLinks";
 import { TOKYO_ORIGIN, type Origin } from "@/lib/todayWeather/origin";
 /**
@@ -127,7 +128,7 @@ export function TodayOverviewCard({
       className="@container scroll-mt-20 w-full max-w-[1700px] space-y-3 rounded-3xl border border-slate-300 dark:border-theme-border bg-white/95 dark:bg-theme-surface p-4 text-slate-900 dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:p-5 min-[1400px]:space-y-2 min-[1400px]:p-4"
     >
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h2 id="today-overview-heading" className="text-xl font-bold">
+        <h2 id="today-overview-heading" className={HOME_H2}>
           <span data-shirube-avoid>今日の天気と方位</span>
         </h2>
         <p className="text-xs text-slate-600 dark:text-ink-muted">

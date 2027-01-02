@@ -10,6 +10,7 @@
  * - 詳細カードは「伝統の見方」と「実測データ」を線で分ける。合算しない
  * - データはサーバーで組んだものを受け取るだけ（取得も計算もしない）
  */
+import { HOME_H3 } from "@/components/home/headings";
 import { useState } from "react";
 import Link from "next/link";
 import type { CompassCell } from "@/lib/home/directionGeo";
@@ -152,7 +153,7 @@ export function MobileCompass({
         aria-labelledby="mobile-compass-detail"
         className="rounded-xl border border-theme-border border-t-2 border-t-theme-gold bg-background px-3 py-2"
       >
-        <h3 id="mobile-compass-detail" className="text-sm font-bold text-ink">
+        <h3 id="mobile-compass-detail" className={HOME_H3}>
           選択中の方位：
           <span className="text-accent">{cell.label}</span>
         </h3>

@@ -12,6 +12,7 @@
  * - 大きさは HTML の属性とインラインでも決めておく。CSS が古いまま届いても
  *   縦書きや巨大化に崩れない
  */
+import { HOME_H3 } from "@/components/home/headings";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { weatherEmoji } from "@/components/home/NationalWeather";
@@ -202,10 +203,7 @@ export function DirectionGeoBoard({
         <CompassFrame />
         <div className="relative space-y-2">
           <div>
-            <h3
-              id="today-geo-heading"
-              className="font-serif text-base font-bold text-ink lg:text-lg"
-            >
+            <h3 id="today-geo-heading" className={HOME_H3}>
               方位×地理コンパス盤
             </h3>
             <p className="text-xs text-ink-muted">

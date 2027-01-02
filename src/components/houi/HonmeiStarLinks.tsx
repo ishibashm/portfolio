@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { currentYearInJapan, STAR_NAMES, STARS } from "@/lib/kigakuContent";
 
-function StarRow({ year }: { year: number }) {
+function StarRow({
+  year,
+  headingClassName,
+}: {
+  year: number;
+  headingClassName: string;
+}) {
   return (
     <nav
       aria-label={`${year}年の本命星別吉方位`}
       className="w-full max-w-[1700px] my-6"
     >
-      <h2 className="font-bold">本命星を選んで{year}年の吉方位を見る</h2>
+      <h2 className={headingClassName}>本命星を選んで{year}年の吉方位を見る</h2>
       <div className="mt-3 flex flex-wrap gap-2">
         {STARS.map((star) => (
           <Link
@@ -35,16 +41,20 @@ function StarRow({ year }: { year: number }) {
 export function HonmeiStarLinks({
   year = currentYearInJapan(),
   withNextYear = false,
+  headingClassName = "font-bold",
 }: {
   year?: number;
   withNextYear?: boolean;
+  /** 見出しの見た目。置く頁の見出しにそろえるとき（ホーム）に渡す */
+  headingClassName?: string;
 }) {
-  if (!withNextYear) return <StarRow year={year} />;
+  if (!withNextYear)
+    return <StarRow year={year} headingClassName={headingClassName} />;
   const next = year + 1;
   return (
     <div className="w-full max-w-[1700px]">
-      <StarRow year={year} />
-      <StarRow year={next} />
+      <StarRow year={year} headingClassName={headingClassName} />
+      <StarRow year={next} headingClassName={headingClassName} />
       <p
         data-testid="honmei-next-year-links"
         className="-mt-2 mb-6 flex flex-wrap gap-x-4 gap-y-2 text-sm"

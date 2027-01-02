@@ -1,3 +1,4 @@
+import { HOME_H2, HOME_H3 } from "@/components/home/headings";
 import { TodayShirubeBanner } from "@/components/houi/TodayShirubeBanner";
 import {
   TOKYO_ORIGIN,
@@ -58,7 +59,7 @@ export function HomeMain({
     // 代わりに、どの区画にも data-shirube-wander-away="mobile" を付け、見えて
     // いる間はしるべが退く（付けないと、右下のしるべが札の文字に重なる）。
     // 以前は下の区画にだけ余白を付け直していて、上下の札の右端が 52px ずれた。
-    <div className="home-mobile-text min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
+    <div className="home-mobile-text min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-3 md:gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
       <ScrollReset />
       <HomeDayRefresh renderedOn={renderedOn} />
       {/* Background Soft Glow Auras */}
@@ -81,7 +82,7 @@ export function HomeMain({
       >
         {/* 金の羅盤の線画（飾り）。h1 とは重ねず、右上の余白に小さく置く。 */}
         <CompassDial className="pointer-events-none absolute -right-6 -top-8 hidden h-24 w-24 opacity-30 md:block" />
-        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="relative flex flex-wrap items-center gap-x-4 gap-y-1.5">
           {/* 768px 未満は、名前と起点／見出し／ボタンの 3 行に分ける。1 行に
               並べると、縮まないボタンに押されて見出しが 1 行 2 文字になった。 */}
           <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1.5 md:flex-1 md:basis-0 md:gap-y-1">
@@ -121,10 +122,12 @@ export function HomeMain({
           </div>
           <div className="basis-full">
             <p className="text-xs font-semibold text-ink">{SITE_TAGLINE}</p>
-            <p className="text-xs text-ink-muted leading-relaxed max-w-[70ch] inline">
+            <p className="text-xs text-ink-muted leading-snug max-w-[70ch] md:inline">
               {SITE_DESCRIPTION}
-            </p>{" "}
-            <h2 className="mr-2 inline text-xs font-semibold">
+            </p>
+          </div>
+          <div className="flex basis-full flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h2 className={`w-full md:w-auto ${HOME_H2}`}>
               <Link
                 href={`/houi/${year}`}
                 prefetch={false}
@@ -132,15 +135,15 @@ export function HomeMain({
               >
                 {year}年の引越し吉方位
               </Link>
-            </h2>{" "}
+            </h2>
             <Link
               href="/houi#honmei-lookup"
               prefetch={false}
               className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]"
             >
               今年の引越しの方位を本命星別に見る
-            </Link>{" "}
-            <MonthlyDirectionsLink className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]" />{" "}
+            </Link>
+            <MonthlyDirectionsLink className="text-xs font-semibold text-accent underline underline-offset-4 hover:text-accent dark:text-[#D8B76E]" />
             <Link
               href="/houi/fengshui"
               prefetch={false}
@@ -192,7 +195,7 @@ export function HomeMain({
       >
         <AgentEntry />
         <PurposeLinks />
-        <HonmeiStarLinks year={year} withNextYear />
+        <HonmeiStarLinks year={year} withNextYear headingClassName={HOME_H2} />
 
         {/* 中核ページへの導線。siteStructure の定義がそのまま並ぶので、
           ナビ・メタデータ・llms.txt と説明がずれない。
@@ -204,9 +207,7 @@ export function HomeMain({
         <div className="w-full max-w-[1700px] space-y-5 sm:space-y-8">
           {ROUTE_GROUPS.map((g) => (
             <section key={g.key}>
-              <h2 className="text-lg font-bold text-ink font-serif">
-                {g.label}
-              </h2>
+              <h2 className={HOME_H2}>{g.label}</h2>
               <p className="text-xs text-ink-muted mt-1">{g.note}</p>
               {/* 幅を広げたぶん、2 列のままだと 1 枚が 800px を超えて説明文が
                 2 行しかない札が間延びする。広い画面では列を増やして、札の
@@ -219,7 +220,7 @@ export function HomeMain({
                     prefetch={false}
                     className="group bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl p-4 sm:p-6 shadow-sm hover:shadow-lg hover:border-accent transition-all"
                   >
-                    <h3 className="text-base font-bold text-ink font-serif flex items-center gap-2">
+                    <h3 className={`flex items-center gap-2 ${HOME_H3}`}>
                       {r.label}
                       <ArrowRight className="w-4 h-4 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </h3>

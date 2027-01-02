@@ -1,4 +1,5 @@
 "use client";
+import { HOME_H2 } from "@/components/home/headings";
 import FaqPanel from "@/components/FaqPanel";
 import Link from "next/link";
 import { coreRouteLabel } from "@/lib/siteStructure";
@@ -26,7 +27,7 @@ export function AgentEntry() {
     <section className="w-full max-w-[1700px] rounded-3xl border border-theme-border bg-theme-surface dark:bg-theme-surface p-4 sm:p-6">
       {/* 2026-11-15: 有料AIを止めているので「エージェント」をやめ、案内役の名前にする。
           しるべの指さしは常に出す（JSなしの初回描画でも出る）。 */}
-      <h2 className="text-xl font-serif font-bold">しるべに案内してもらう</h2>
+      <h2 className={HOME_H2}>しるべに案内してもらう</h2>
       <GuideCharacter
         pose="pointing"
         size="md"
