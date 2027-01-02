@@ -151,9 +151,13 @@ export function HomeMain({
           </div>
         </div>
       </header>
+      {/* 生年月日・現在地・生まれたところ。**このサイトの答えはこの 3 つで
+          決まる**ので、見出しのすぐ下に置く。1〜3 行に収め、今日の要点を
+          押し下げない（残りの欄は同じ場所で開く）。 */}
+      <QuickProfileBar />
       <nav
         aria-label="ホームの近道"
-        className="grid w-full max-w-[1700px] grid-cols-2 gap-2 md:hidden"
+        className="flex w-full max-w-[1700px] flex-wrap gap-1.5 md:hidden"
       >
         {(
           [
@@ -166,7 +170,7 @@ export function HomeMain({
           <a
             key={href}
             href={href}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-theme-gold/60 bg-theme-surface px-3 text-sm font-bold text-accent shadow-sm dark:bg-[#0B1222] dark:text-[#D8B76E]"
+            className="inline-flex min-h-11 flex-auto items-center justify-center whitespace-nowrap rounded-xl border border-theme-gold/60 bg-theme-surface px-1.5 text-sm font-bold text-accent shadow-sm dark:bg-[#0B1222] dark:text-[#D8B76E]"
           >
             {label}
           </a>
@@ -182,10 +186,6 @@ export function HomeMain({
         digestBudgetMs={digestBudgetMs}
       />
 
-      {/* 生年月日・現在地・生まれたところ。**このサイトの答えはこの 3 つで
-          決まる**ので、頁の一番上に置く。以前は下のダッシュボードの
-          「1. プロフィール」タブの中にあり、開いた人はまず未入力のままの
-          結果を見ていた（利用者の指摘）。 */}
       <div
         data-shirube-wander-away="mobile"
         className="flex w-full flex-col items-center gap-4"
@@ -193,7 +193,6 @@ export function HomeMain({
         <AgentEntry />
         <PurposeLinks />
         <HonmeiStarLinks year={year} withNextYear />
-        <QuickProfileBar />
 
         {/* 中核ページへの導線。siteStructure の定義がそのまま並ぶので、
           ナビ・メタデータ・llms.txt と説明がずれない。
