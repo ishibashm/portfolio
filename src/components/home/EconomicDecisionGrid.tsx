@@ -69,7 +69,7 @@ function Sparkline({
 }) {
   if (points.length < 2) {
     return (
-      <span className="flex h-7 items-center text-[10px] text-ink-muted">
+      <span className="flex h-7 items-center text-xs md:text-[10px] text-ink-muted">
         観測不足
       </span>
     );
@@ -175,7 +175,7 @@ export function EconomicDecisionGrid({
                 <span className="block truncate text-xs font-bold text-ink">
                   {item.label}
                 </span>
-                <span className="block truncate text-[10px] text-ink-muted">
+                <span className="block truncate text-xs md:text-[10px] text-ink-muted">
                   {item.subLabel ?? observationLabel(item)}
                 </span>
               </span>
@@ -185,7 +185,7 @@ export function EconomicDecisionGrid({
                 </span>
                 {/* 観測日は省略しない。月次の年月が「2026-0…」で切れていた。
                     狭いときは左の項目名の側が先に縮む。 */}
-                <span className="block whitespace-nowrap text-[10px] text-ink-muted">
+                <span className="block whitespace-nowrap text-xs md:text-[10px] text-ink-muted">
                   {observationLabel(item)}
                 </span>
               </span>

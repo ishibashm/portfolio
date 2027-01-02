@@ -732,14 +732,14 @@ export function MoneyFlowHomeMini() {
               key={id}
               className="rounded-lg border border-theme-border bg-theme-subtle/30 p-2"
             >
-              <span className="block text-[10px] font-semibold text-ink-muted">
+              <span className="block text-xs font-semibold text-ink-muted md:text-[10px]">
                 {item.kind === "stock" ? "残高" : "物価"}
               </span>
               <span className="block text-xs font-bold">{item.label}</span>
-              <span className="block truncate font-mono text-xs text-accent dark:text-[#D8B76E]">
+              <span className="block truncate font-mono text-xs text-accent max-md:whitespace-normal dark:text-[#D8B76E]">
                 {latest ? `${fmt(latest.value)} ${item.unit}` : "欠測"}
               </span>
-              <span className="block text-[10px] text-ink-muted">
+              <span className="block text-xs text-ink-muted md:text-[10px]">
                 {item.observedAt}
               </span>
               {sparkPoints.length > 1 ? (

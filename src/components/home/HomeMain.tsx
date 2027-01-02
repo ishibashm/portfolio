@@ -58,7 +58,7 @@ export function HomeMain({
     // 代わりに、どの区画にも data-shirube-wander-away="mobile" を付け、見えて
     // いる間はしるべが退く（付けないと、右下のしるべが札の文字に重なる）。
     // 以前は下の区画にだけ余白を付け直していて、上下の札の右端が 52px ずれた。
-    <div className="min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
+    <div className="home-mobile-text min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
       <ScrollReset />
       <HomeDayRefresh renderedOn={renderedOn} />
       {/* Background Soft Glow Auras */}
@@ -201,7 +201,7 @@ export function HomeMain({
           日取りを選ぶ など）の区別が付かない。意思決定の 3 つの問い
           （どこへ・いつ・いくら）で群にして、見出しを立てる。群の定義は
           siteStructure（サイドバーと同じもの）。 */}
-        <div className="w-full max-w-[1700px] space-y-8">
+        <div className="w-full max-w-[1700px] space-y-5 sm:space-y-8">
           {ROUTE_GROUPS.map((g) => (
             <section key={g.key}>
               <h2 className="text-lg font-bold text-ink font-serif">
@@ -211,20 +211,20 @@ export function HomeMain({
               {/* 幅を広げたぶん、2 列のままだと 1 枚が 800px を超えて説明文が
                 2 行しかない札が間延びする。広い画面では列を増やして、札の
                 縦横比を今までの見え方に近づける。 */}
-              <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              <div className="mt-3 grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {CORE_ROUTES.filter((r) => r.group === g.key).map((r) => (
                   <Link
                     key={r.href}
                     href={r.href}
                     prefetch={false}
-                    className="group bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl p-6 shadow-sm hover:shadow-lg hover:border-accent transition-all"
+                    className="group bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl p-4 sm:p-6 shadow-sm hover:shadow-lg hover:border-accent transition-all"
                   >
                     <h3 className="text-base font-bold text-ink font-serif flex items-center gap-2">
                       {r.label}
                       <ArrowRight className="w-4 h-4 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </h3>
                     <p
-                      className="line-clamp-2 text-xs text-ink-muted mt-2 leading-relaxed"
+                      className="line-clamp-2 text-xs text-ink-muted mt-1 sm:mt-2 leading-relaxed"
                       title={r.summary}
                     >
                       {r.summary}
