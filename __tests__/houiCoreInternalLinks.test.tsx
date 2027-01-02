@@ -34,7 +34,7 @@ describe("中核ページへの内部リンク", () => {
     expect(links).toContain("/calendar/2027");
     expect(links).toContain("/houi/tenchusatsu");
     expect(readFileSync("src/components/home/HomeMain.tsx", "utf8")).toContain(
-      "<HonmeiStarLinks year={year} withNextYear />",
+      "<HonmeiStarLinks year={year} withNextYear ",
     );
   });
 

@@ -14,6 +14,7 @@
  * - /bunseki への入口は先読みしない（prefetch={false}）。重い頁なので
  * - 色は紺と金。緑・赤は吉凶の判定にだけ使う
  */
+import { HOME_H2, HOME_H3 } from "@/components/home/headings";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -373,7 +374,7 @@ export function TodayTiles({
             id={
               showDirection ? TODAY_TILES_HEADING_ID : "today-decisions-heading"
             }
-            className="font-serif text-base font-bold text-ink md:text-xl"
+            className={HOME_H2}
           >
             <span data-shirube-avoid>
               {showDirection ? "今日の吉方位" : "8指標と次に決める時期"}
@@ -465,10 +466,7 @@ export function TodayTiles({
               data-shirube-avoid
               className="pointer-events-none absolute inset-y-0 -left-24 hidden w-24 lg:block"
             />
-            <h3
-              id="today-when-heading"
-              className="font-serif text-base font-bold text-ink lg:text-lg"
-            >
+            <h3 id="today-when-heading" className={HOME_H3}>
               いつ動くか
             </h3>
             <KoyomiCard prefCode={prefCode} />

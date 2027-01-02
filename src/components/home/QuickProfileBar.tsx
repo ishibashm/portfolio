@@ -27,6 +27,7 @@
  * サーバーが「今日の吉方位」に出す（/home-origin/registered）。
  */
 
+import { HOME_H2 } from "@/components/home/headings";
 import React, { useEffect, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -197,10 +198,7 @@ export function QuickProfileBar() {
       {/* スマホは「見出しと欄の名前／欄とボタン／開くボタン」の 3 行、PC は 1 行。 */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <div className="flex w-full flex-wrap items-baseline gap-x-3 md:w-auto">
-          <h2
-            id="quick-profile-heading"
-            className="text-lg font-bold text-ink font-serif"
-          >
+          <h2 id="quick-profile-heading" className={HOME_H2}>
             まずここを入れる
           </h2>
           <label

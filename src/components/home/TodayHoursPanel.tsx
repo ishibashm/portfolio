@@ -3,6 +3,7 @@
  * 選択中の起点の経度を使い、位置情報・
  * ブラウザの JavaScript は使わない。詳しい表は /houi/today へ。
  */
+import { HOME_H2, HOME_H3 } from "@/components/home/headings";
 import Link from "next/link";
 import { TOKYO_ORIGIN, type Origin } from "@/lib/todayWeather/origin";
 import {
@@ -138,7 +139,7 @@ export function TodayHoursCard({
       className="@container w-full max-w-[1700px] space-y-3 rounded-3xl border border-theme-border dark:border-theme-border bg-theme-surface/95 dark:bg-theme-surface p-4 text-ink dark:text-ink shadow-lg shadow-slate-200/50 dark:shadow-black/20 md:space-y-4 md:p-5"
     >
       <div>
-        <h2 id="today-hours-heading" className="text-xl font-bold">
+        <h2 id="today-hours-heading" className={HOME_H2}>
           <span data-shirube-avoid>今日の吉方位と時間</span>
         </h2>
         <p className="text-xs text-slate-600 dark:text-ink-muted">
@@ -152,13 +153,15 @@ export function TodayHoursCard({
       {/* 左に今の刻と方位の一覧、右に方位盤、下に横幅いっぱいの折りたたみ。
           以前は右が折りたたみの 1 行だけで、札の右半分が空いていた。列の幅は
           画面ではなく札の幅で決める（2 列のホームでは札が画面の半分以下）。 */}
-      <h3 className="text-base font-bold">
+      <h3 className={HOME_H3}>
         今の刻：{current.branch}の刻{" "}
         <span className="whitespace-nowrap">{currentTime}</span>
       </h3>
       <div className="grid items-start gap-4 @min-[20rem]:grid-cols-2">
         <div className="min-w-0 space-y-3">
-          <p className="text-xs font-semibold">全員に共通の避けたい方位</p>
+          <p className="text-balance text-xs font-semibold">
+            全員に共通の避けたい方位
+          </p>
           <ul className="flex flex-wrap gap-1 text-xs">
             {current.unlucky.length ? (
               current.unlucky.map((item) => (
@@ -176,9 +179,7 @@ export function TodayHoursCard({
 
           {selected ? (
             <div className="space-y-2">
-              <h3 className="font-bold">
-                あなたの今の刻（{selected.starName}）
-              </h3>
+              <h3 className={HOME_H3}>あなたの今の刻（{selected.starName}）</h3>
               <LuckyChips items={selected.lucky} />
               {!selected.lucky.length ? (
                 <p className="text-xs">
@@ -188,18 +189,7 @@ export function TodayHoursCard({
                 </p>
               ) : null}
             </div>
-          ) : (
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold">今の刻に吉がある星</h3>
-              <LuckyChips
-                items={current.stars
-                  .filter((star) => star.lucky.length)
-                  .map(
-                    (star) => `${star.name.slice(0, 2)}：${list(star.lucky)}`,
-                  )}
-              />
-            </div>
-          )}
+          ) : null}
         </div>
         <div
           role="img"
@@ -237,6 +227,18 @@ export function TodayHoursCard({
           })}
         </div>
       </div>
+      {/* 9 星ぶんは半分の幅の列に積むと、スマホで 1 つずつ折り返し、PC でも
+          盤の下が空いた。札の横幅いっぱいに並べる。 */}
+      {selected ? null : (
+        <div className="space-y-2">
+          <h3 className={HOME_H3}>今の刻に吉がある星</h3>
+          <LuckyChips
+            items={current.stars
+              .filter((star) => star.lucky.length)
+              .map((star) => `${star.name.slice(0, 2)}：${list(star.lucky)}`)}
+          />
+        </div>
+      )}
       <details className="min-w-0 text-xs">
         <summary className="min-h-11 cursor-pointer rounded-lg bg-slate-100 dark:bg-theme-subtle p-3 font-semibold text-slate-800 dark:text-ink">
           本命星別の今の刻と、十二支の時間帯を見る
