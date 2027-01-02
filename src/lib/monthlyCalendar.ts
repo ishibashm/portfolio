@@ -107,7 +107,13 @@ function noonJst(year: number, month: number, day: number): Date {
   なので、同じものを返して壊れることはない。件数は上限を置き、古いものから
   捨てる（Map は挿入順）。
 */
-const CACHE_LIMIT = 600;
+/*
+  上限は 120（2026-12-28 に 600 から下げた）。**実測で 600 か月ぶんは
+  26.8MB**。/bunseki が見るのは 60 か月、/calendar は 29 か月ぶんなので、
+  120 あれば実際に使う範囲は収まる。1GiB の Cloud Run でメモリ不足の
+  停止が起きたため（#2049）、使わないぶんを抱えない。
+*/
+const CACHE_LIMIT = 120;
 const monthCache = new Map<string, MonthlyCalendar>();
 const daysCache = new Map<string, CalendarDay[]>();
 
