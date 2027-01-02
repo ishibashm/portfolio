@@ -127,6 +127,12 @@ RSS から見出しと要約の冒頭を取って並べる頁で、各社の RSS
 `/contact` と `/login` は noindex・サイトマップ非掲載。robots.txt では
 塞がず、クローラーが noindex を取得できるようにする。
 
+`/youtube-growth` `/youtube-growth/privacy` `/youtube-growth/terms` は、運営者だけが使う
+YouTube 分析ツールの説明（Google の認証アプリの審査用）。引越しとは別の話題なので
+noindex・サイトマップ非掲載で、サイト内のほかの頁からはリンクしない。共通の layout を通さず
+Route Handler が HTML を返すので、広告・閲覧の計測・共通メニュー・サービスワーカーの登録は入らない。
+文面は審査に出すものなので言い回しを直さない（`src/lib/youtubeGrowthPages.ts`）。
+
 案内リンク（このサイトについて・編集方針・問い合わせ・プライバシーポリシー・
 利用規約）は `SiteFooter` に置き、全ページから辿れるようにする。トップページ
 専用のフッターには置かない。
