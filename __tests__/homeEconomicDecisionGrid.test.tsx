@@ -53,7 +53,7 @@ describe("EconomicDecisionGrid", () => {
     expect(screen.getByText(/1年で↗上向き/)).toBeInTheDocument();
     expect(screen.getByText("項目8の理由")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "/bunsekiで詳しく →" }),
+      screen.getByRole("link", { name: "詳しい分析を見る →" }),
     ).toHaveAttribute("href", "/bunseki#housing");
   });
 });

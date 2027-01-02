@@ -53,10 +53,11 @@ export function HomeMain({
   const renderedOn = todayInJapan();
   const year = featuredMovingYear();
   return (
-    // スマホの main には、しるべの通り道として右に 52px の余白がある。見出しと
-    // 札の区画では左右がそろわず見出しも細く折れたので、ここで打ち消して横幅
-    // いっぱいに使う（その区画が見えている間、しるべは退く）。しるべが歩く
-    // 下の区画には、同じ余白を付け直してある。
+    // スマホの main には、しるべの通り道として右に 52px の余白がある。左右が
+    // そろわず見出しも細く折れたので、ここで打ち消して横幅いっぱいに使う。
+    // 代わりに、どの区画にも data-shirube-wander-away="mobile" を付け、見えて
+    // いる間はしるべが退く（付けないと、右下のしるべが札の文字に重なる）。
+    // 以前は下の区画にだけ余白を付け直していて、上下の札の右端が 52px ずれた。
     <div className="min-h-screen bg-background text-ink relative flex flex-col items-center justify-start overflow-y-auto pb-5 lg:pt-5 px-4 md:px-8 gap-4 font-sans max-sm:-mr-[var(--shirube-mobile-content-gutter)]">
       <ScrollReset />
       <HomeDayRefresh renderedOn={renderedOn} />
@@ -185,7 +186,10 @@ export function HomeMain({
           決まる**ので、頁の一番上に置く。以前は下のダッシュボードの
           「1. プロフィール」タブの中にあり、開いた人はまず未入力のままの
           結果を見ていた（利用者の指摘）。 */}
-      <div className="flex w-full flex-col items-center gap-4 max-sm:pr-[var(--shirube-mobile-content-gutter)]">
+      <div
+        data-shirube-wander-away="mobile"
+        className="flex w-full flex-col items-center gap-4"
+      >
         <AgentEntry />
         <PurposeLinks />
         <HonmeiStarLinks year={year} withNextYear />

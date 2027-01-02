@@ -218,7 +218,7 @@ export function EconomicDecisionGrid({
               prefetch={false}
               className="text-xs font-semibold text-accent hover:underline dark:text-[#D8B76E]"
             >
-              /bunsekiで詳しく →
+              詳しい分析を見る →
             </Link>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-ink">
