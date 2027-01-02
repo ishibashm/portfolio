@@ -424,18 +424,16 @@ describe("ホームへの置き方", () => {
     expect(at("<TodayHoursPanel")).toBeLessThan(at("<TodaySources"));
   });
 
-  it("スマホで右の余白を打ち消すのは見出しと札だけ。下の区画には付け直す", () => {
+  it("スマホで右の余白を打ち消した頁では、どの区画でもしるべが退く", () => {
     const page = src("src/components/home/HomeMain.tsx");
     const gutter = "[var(--shirube-mobile-content-gutter)]";
     expect(page).toContain(`max-sm:-mr-${gutter}`);
-    expect(page.indexOf("<TodayOverview\n")).toBeLessThan(
-      page.indexOf(`max-sm:pr-${gutter}`),
-    );
-    expect(page.indexOf(`max-sm:pr-${gutter}`)).toBeLessThan(
-      page.indexOf("<AgentEntry"),
-    );
+    // 下の区画にだけ付け直すと、上下の札の右端が 52px ずれる（2027-01-03）
+    expect(page).not.toContain(`max-sm:pr-${gutter}`);
     // 余白を打ち消した区画では、しるべが文字に重ならないよう退く
-    expect(page).toContain('data-shirube-wander-away="mobile"');
+    expect(page).toMatch(
+      /<div\s+data-shirube-wander-away="mobile"[^>]*>\s*<AgentEntry/,
+    );
     expect(overview).toContain('data-shirube-wander-away="mobile"');
   });
 

@@ -58,9 +58,9 @@ export function SiteFooter() {
           href="/llms.txt"
           prefetch={false}
           target="_blank"
-          className="hover:text-accent transition-colors font-mono text-[11px]"
+          className="hover:text-accent transition-colors"
         >
-          AI Agent Spec (/llms.txt)
+          AI向けのサイト案内
         </Link>
       </nav>
       <div className="mt-4 text-center">
