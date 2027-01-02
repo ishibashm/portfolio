@@ -1,12 +1,16 @@
 "use client";
 
 /**
- * ホームの一番上に置く入力欄。生年月日・現在地・生まれたところの 3 つ。
+ * ホームの見出しのすぐ下に置く入力欄。生年月日・現在地・生まれたところの 3 つ。
  *
- * このサイトの答えは、この 3 つが決まった時点でほぼ決まる。それなのに
- * これまでは下のダッシュボードの「1. プロフィール」タブの中にあり、
- * **ホームを開いた人は、まず何も入力していない状態の結果を見ていた**。
- * 利用者の指示で、頁を開いて最初に目に入るところへ出す。
+ * このサイトの答えは、この 3 つが決まった時点でほぼ決まる。利用者の指示で、
+ * 頁を開いて最初に目に入るところへ出す。
+ *
+ * 2026-12 に上へ札が増えて、スマホでは約 6,700px 下（8 画面先）まで
+ * 下がっていた（2027-01-03 に実測）。見出しの直後へ戻し、今日の要点を
+ * 押し下げないよう、**最初に見せるのは生年月日とボタンだけ**にする。残りの
+ * 2 つと説明・プロフィールの切り替えは、ボタン 1 つで同じ場所に開く。
+ * 高さは未入力でも入力済みでも同じにする（後から値が入っても下が動かない）。
  *
  * 詳しい設定（天中殺の上書き・判定に使う要素・体調の基準値・API キー）は
  * ここには出さない。ここは「これだけ入れれば動く」を担い、残りは
@@ -14,15 +18,17 @@
  *
  * **保存先は既存の 1 か所（lib/userSettings）。**別に持たない。
  * 保存したら `metaphysical-config-updated` を投げ、同じ頁の
- * ダッシュボードと物件検索の設定バーが読み直す。この行事名は
+ * ほかの部品が読み直す。この行事名は
  * MetaphysicalConfigBar が既に使っているものをそのまま使う。
  *
  * 本命星や天中殺の表示はここでは出さない。出すには ephemerisEngine を
  * 読むことになり、タブを分割して減らした初期の読み込みが戻ってしまう
- * （#327〜#334）。算出結果は下のプロフィールのタブが出す。
+ * （#327〜#334）。アカウントに保存した人の吉方位は、次に開いたときから
+ * サーバーが「今日の吉方位」に出す（/home-origin/registered）。
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { PROFILE_FIELDS } from "@/lib/profileFields";
 import { normalizeBirthDateTimeLocal } from "@/utils/japanDate";
@@ -62,6 +68,10 @@ export function QuickProfileBar() {
   const [baseLabel, setBaseLabel] = useState<string | undefined>(undefined);
   const [birthLabel, setBirthLabel] = useState<string | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
+  /** 住まい・生まれたところ・説明を開いているか。 */
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const helpId = useId();
   const [saved, setSaved] = useState<"none" | "local" | "cloud">("none");
 
   /*
@@ -162,7 +172,7 @@ export function QuickProfileBar() {
         localStorage,
       );
     }
-    // 同じ頁のダッシュボードと設定バーに読み直させる。
+    // 同じ頁のほかの部品に読み直させる。
     window.dispatchEvent(new CustomEvent("metaphysical-config-updated"));
   };
 
@@ -175,157 +185,181 @@ export function QuickProfileBar() {
     }
   };
 
-  // 生年月日が空のときだけ案内を出す。入っている人に毎回見せない。
   const needsBirthDate = !birthDate;
 
   return (
-    <section className="w-full max-w-[1700px] bg-theme-surface/95 dark:bg-theme-surface backdrop-blur-xl border border-theme-border dark:border-theme-border rounded-3xl shadow-lg shadow-slate-200/50 dark:shadow-black/20 p-6 md:p-8">
-      <div className="flex items-baseline justify-between gap-3 mb-1">
-        <h2 className="text-lg font-bold text-ink dark:text-ink font-serif">
-          まずここを入れる
-        </h2>
-        {saved !== "none" && (
-          <span className="text-[11px] text-theme-link shrink-0">
-            {saved === "cloud"
-              ? "保存しました（他の端末でも使えます）"
-              : "この端末に保存しました"}
-          </span>
-        )}
-      </div>
-      <p className="text-sm text-slate-600 dark:text-ink-muted mb-6 leading-relaxed max-w-[70ch]">
-        方位も日取りも、この 3
-        つから決まります。入れておくと、下のダッシュボードと街探し・地図・カレンダーが同じ設定で動きます。
-        {/* 落ち着いて入れたい人の行き先。/profile は同じ値を書くので、
-            どちらから入れても結果は同じ（利用者の依頼、2026-09-04） */}
-        <Link
-          href="/profile"
-          className="ml-1 font-semibold text-accent underline"
-        >
-          引越し先の候補も含めてまとめて登録する
-        </Link>
-      </p>
-
-      {needsBirthDate && (
-        <p className="text-xs text-accent bg-theme-accent-soft border border-theme-border rounded-xl px-4 py-3 mb-6 leading-relaxed">
-          {
-            "生年月日がまだ入っていません。入れるまで、下に出ている吉凶は仮の値（2000-01-01・東京）で計算した結果です。"
-          }
-        </p>
-      )}
-
-      {/* 使用中のプロフィールの切り替え。作る・直す・消すは /profile と
-          /account（利用者の指摘、2026-09-12。独自の保存 UI をやめた） */}
-      <ProfilePicker
-        className="mb-6 pb-5 border-b border-theme-border dark:border-theme-border"
-        onApplied={(p) => {
-          setBirthDate(p.birthDate);
-          setBaseLat(p.baseLat);
-          setBaseLon(p.baseLon);
-          setBirthLat(p.birthLat ?? null);
-          setBirthLon(p.birthLon ?? null);
-        }}
-      />
-
-      {/*
-        3 つ横並び。1700px の器に 1 列で積むと、入力欄が 1 本だけ横に
-        伸びて幅が何も買わない（CLAUDE.md 3 節「器を広げるときは、中の
-        並べ方も一緒に見る」）。
-      */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
-        <div className="flex min-w-0 flex-col gap-2">
+    <section
+      aria-labelledby="quick-profile-heading"
+      data-quick-profile
+      data-shirube-wander-away="mobile"
+      className="w-full max-w-[1700px] rounded-3xl border border-theme-border bg-theme-surface px-3 py-2.5 shadow-sm sm:px-4 md:px-5"
+    >
+      {/* スマホは「見出しと欄の名前／欄とボタン／開くボタン」の 3 行、PC は 1 行。 */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <div className="flex w-full flex-wrap items-baseline gap-x-3 md:w-auto">
+          <h2
+            id="quick-profile-heading"
+            className="text-lg font-bold text-ink font-serif"
+          >
+            まずここを入れる
+          </h2>
           <label
             htmlFor="quick-birth-date"
-            className="text-sm font-bold text-slate-800 dark:text-ink"
+            className="text-sm font-bold text-ink"
           >
             {PROFILE_FIELDS.birthDate.label}
           </label>
-          {/*
-            保存されている値は**日付だけのことがある。**
-            /profile の欄は
-            `type="date"` なので "1990-01-02" が入る。`datetime-local` に
-            その文字列を渡すと、ブラウザは形の合わない値を**空欄として
-            描く**ので、登録済みなのに未入力に見えていた（逆向きの
-            食い違いが /profile 側にもあった）。
-
-            欄に出すときだけ正午を補う（`normalizeBirthDateTimeLocal`。
-            物件検索の同行者欄と同じ扱い）。**持っている値は書き換えない**
-            ので、触らずに保存しても日付だけのまま残る。ここで勝手に
-            正午へ寄せると時柱が変わる（判定が動く）。
-          */}
-          <input
-            id="quick-birth-date"
-            type="datetime-local"
-            value={normalizeBirthDateTimeLocal(birthDate)}
-            onChange={(e) => {
-              touched.current = true;
-              setBirthDate(e.target.value);
-            }}
-            className="w-full bg-theme-surface dark:bg-theme-surface border border-theme-border dark:border-theme-border rounded-xl px-3 py-2.5 text-sm text-ink dark:text-ink outline-none focus:border-accent transition-colors"
-          />
-          <p className="text-xs text-ink-muted leading-relaxed">
-            {PROFILE_FIELDS.birthDate.help}
-          </p>
         </div>
+        <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
+          <div className="min-w-0 flex-1 md:w-60 md:flex-none">
+            {/*
+              保存されている値は**日付だけのことがある。**
+              /profile の欄は
+              `type="date"` なので "1990-01-02" が入る。`datetime-local` に
+              その文字列を渡すと、ブラウザは形の合わない値を**空欄として
+              描く**ので、登録済みなのに未入力に見えていた（逆向きの
+              食い違いが /profile 側にもあった）。
 
-        <PlaceInput
-          variant="form"
-          label={PROFILE_FIELDS.base.label}
-          lat={baseLat}
-          lon={baseLon}
-          onChange={(lat, lon, name) => {
-            touched.current = true;
-            setBaseLat(lat);
-            setBaseLon(lon);
-            /* 名前が無ければ undefined。前の地名を持ち越さない */
-            setBaseLabel(name);
-          }}
-          help={PROFILE_FIELDS.base.help}
-          /* 地名で言えない家（番地が分からない・棟が違う）は地図で指す。
-             /profile と同じ共有の地図（利用者の依頼、2026-09-23） */
-          allowMapPick
-          onUseCurrentLocation={() => {
-            if (!navigator.geolocation) return;
-            navigator.geolocation.getCurrentPosition((pos) => {
-              touched.current = true;
-              setBaseLat(pos.coords.latitude);
-              setBaseLon(pos.coords.longitude);
-              /* 現在地には名前が無い */
-              setBaseLabel(undefined);
-            });
-          }}
-        />
-
-        <PlaceInput
-          variant="form"
-          label={PROFILE_FIELDS.birthPlace.label}
-          lat={birthLat}
-          lon={birthLon}
-          onChange={(lat, lon, name) => {
-            touched.current = true;
-            setBirthLat(lat);
-            setBirthLon(lon);
-            setBirthLabel(name);
-          }}
-          optional
-          help={PROFILE_FIELDS.birthPlace.help}
-          allowMapPick
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-4 mt-6 pt-5 border-t border-theme-border dark:border-theme-border">
-        <span className="text-xs text-ink-muted">
-          {
-            "出生地が未入力のあいだは、天体ライン（太陽・金星・木星）の加点を付けずに判定します"
-          }
-        </span>
+              欄に出すときだけ正午を補う（`normalizeBirthDateTimeLocal`。
+              物件検索の同行者欄と同じ扱い）。**持っている値は書き換えない**
+              ので、触らずに保存しても日付だけのまま残る。ここで勝手に
+              正午へ寄せると時柱が変わる（判定が動く）。
+            */}
+            <input
+              id="quick-birth-date"
+              type="datetime-local"
+              value={normalizeBirthDateTimeLocal(birthDate)}
+              onChange={(e) => {
+                touched.current = true;
+                setBirthDate(e.target.value);
+              }}
+              aria-describedby={helpId}
+              className="min-h-11 w-full min-w-0 bg-theme-surface border border-theme-border rounded-xl px-2.5 py-2 text-sm text-ink dark:text-ink outline-none focus:border-accent transition-colors"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving}
+            className="min-h-11 shrink-0 rounded-full bg-accent px-4 text-sm font-bold text-on-accent shadow-sm transition-all hover:brightness-110 active:scale-95 disabled:opacity-40"
+          >
+            {isSaving ? "保存中..." : "この設定で見る"}
+          </button>
+        </div>
         <button
           type="button"
-          onClick={handleSave}
-          disabled={isSaving}
-          className="px-6 py-3 rounded-full bg-accent text-on-accent hover:brightness-110 disabled:opacity-40 font-bold text-sm transition-all shadow-md active:scale-95"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
+          className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent hover:underline"
         >
-          {isSaving ? "保存中..." : "この設定で見る"}
+          住まい・生まれたところも入れる
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+          />
         </button>
+        <p
+          role="status"
+          className={saved === "none" ? "sr-only" : "text-sm text-theme-link"}
+        >
+          {saved === "none"
+            ? ""
+            : saved === "cloud"
+              ? "保存しました（他の端末でも使えます）"
+              : "この端末に保存しました"}
+        </p>
+      </div>
+
+      <div
+        id={panelId}
+        hidden={!open}
+        className="mt-2 space-y-4 border-t border-theme-border pt-3"
+      >
+        <div className="space-y-1 text-sm leading-relaxed text-ink-muted">
+          <p>
+            方位も日取りも、生年月日・いま住んでいるところ・生まれたところの 3
+            つから決まります。入れておくと、街探し・地図・カレンダーが同じ設定で動きます。アカウントに保存した場合は、次に開いたときから下の「今日の吉方位」にもあなたの吉方位が出ます。
+            {/* 落ち着いて入れたい人の行き先。/profile は同じ値を書くので、
+                どちらから入れても結果は同じ（利用者の依頼、2026-09-04） */}
+            <Link
+              href="/profile"
+              prefetch={false}
+              className="ml-1 font-semibold text-accent underline"
+            >
+              引越し先の候補も含めてまとめて登録する
+            </Link>
+          </p>
+          <p id={helpId}>{PROFILE_FIELDS.birthDate.help}</p>
+          {needsBirthDate && (
+            <p className="text-accent">
+              生年月日がまだ入っていません。入れるまで、下の「今日の吉方位」には全員に共通の見方だけが出ます。
+            </p>
+          )}
+        </div>
+
+        {/* 使用中のプロフィールの切り替え。作る・直す・消すは /profile と
+            /account（利用者の指摘、2026-09-12。独自の保存 UI をやめた） */}
+        <ProfilePicker
+          className="border-b border-theme-border pb-3"
+          onApplied={(p) => {
+            setBirthDate(p.birthDate);
+            setBaseLat(p.baseLat);
+            setBaseLon(p.baseLon);
+            setBirthLat(p.birthLat ?? null);
+            setBirthLon(p.birthLon ?? null);
+          }}
+        />
+
+        {/* 生年月日は上の行にあるので、ここは 2 つ横並び。 */}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <PlaceInput
+            variant="form"
+            label={PROFILE_FIELDS.base.label}
+            lat={baseLat}
+            lon={baseLon}
+            onChange={(lat, lon, name) => {
+              touched.current = true;
+              setBaseLat(lat);
+              setBaseLon(lon);
+              /* 名前が無ければ undefined。前の地名を持ち越さない */
+              setBaseLabel(name);
+            }}
+            help={PROFILE_FIELDS.base.help}
+            /* 地名で言えない家（番地が分からない・棟が違う）は地図で指す。
+               /profile と同じ共有の地図（利用者の依頼、2026-09-23） */
+            allowMapPick
+            onUseCurrentLocation={() => {
+              if (!navigator.geolocation) return;
+              navigator.geolocation.getCurrentPosition((pos) => {
+                touched.current = true;
+                setBaseLat(pos.coords.latitude);
+                setBaseLon(pos.coords.longitude);
+                /* 現在地には名前が無い */
+                setBaseLabel(undefined);
+              });
+            }}
+          />
+
+          <PlaceInput
+            variant="form"
+            label={PROFILE_FIELDS.birthPlace.label}
+            lat={birthLat}
+            lon={birthLon}
+            onChange={(lat, lon, name) => {
+              touched.current = true;
+              setBirthLat(lat);
+              setBirthLon(lon);
+              setBirthLabel(name);
+            }}
+            optional
+            help={PROFILE_FIELDS.birthPlace.help}
+            allowMapPick
+          />
+        </div>
+        <p className="text-sm text-ink-muted">
+          出生地が未入力のあいだは、天体ライン（太陽・金星・木星）の加点を付けずに判定します。入れたら、上の「この設定で見る」で保存してください。
+        </p>
       </div>
     </section>
   );
