@@ -248,6 +248,10 @@ const NOT_A_PAGE = [
   "/contact", // 連絡用フォーム。公開は続けるが検索の入口にはしない
   // ホームの起点切り替え。ブラウザの URL は / と /?from= のまま。
   "/home-origin/registered",
+  // YouTube 分析ツールの説明（認証アプリの審査用）。引越しとは別の話題で noindex。
+  "/youtube-growth",
+  "/youtube-growth/privacy",
+  "/youtube-growth/terms",
 ];
 
 /**
